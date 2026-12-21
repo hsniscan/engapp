@@ -41,7 +41,7 @@ import {
   Spinner,
   Term,
 } from '@/ui';
-import { levelColor, nf } from './deckUi';
+import { knownLeftLine, levelColor, nf } from './deckUi';
 import { type DeckCard, deckCard, useDeckView } from './deckView';
 import { SegBar } from './parts';
 import { type BankData, falseFriendLemmas, specHref, specTitle } from './suggested';
@@ -266,7 +266,7 @@ function Featured({ deck, idx }: { deck: DeckCard; idx: OwnedIndex }) {
       <div className="flex flex-col gap-1.5">
         <ProgressBar value={share} label={t('deckHub.discover.featured')} valueText={`%${share}`} />
         <span className="text-meta text-fg-muted">
-          {t('deckHub.discover.knownLeft', { pct: share, left: nf.format(deck.progress.fresh) })}
+          {knownLeftLine(t, deck.progress)}
         </span>
       </div>
       <Link
@@ -314,10 +314,7 @@ function TopSection({
               </span>
             }
             title={specTitle(t, d.spec)}
-            description={t('deckHub.discover.knownLeft', {
-              pct: knownPct(d),
-              left: nf.format(d.progress.fresh),
-            })}
+            description={knownLeftLine(t, d.progress)}
             trailing={
               <span className="flex shrink-0 items-center gap-2">
                 {inMine(d.spec) && <Badge tone="accent">{t('deckHub.discover.inDeck')}</Badge>}

@@ -7,7 +7,7 @@ export interface ChipProps extends Omit<ComponentPropsWithRef<'button'>, 'childr
   /** Toggle/filter state (aria-pressed). Leave undefined for an action chip. */
   selected?: boolean;
   icon?: IconName;
-  /** Trailing count, e.g. "Kelime 12". */
+  /** Trailing count, e.g. "Kelime 12"; shown with thousands separators ("B1 2.390"). */
   count?: number;
 }
 
@@ -43,7 +43,9 @@ export function Chip({
       {icon && <Icon name={icon} size={16} />}
       {children}
       {count != null && (
-        <span className={cn('tabular', selected ? 'opacity-75' : 'text-fg-muted')}>{count}</span>
+        <span className={cn('tabular', selected ? 'opacity-75' : 'text-fg-muted')}>
+          {count.toLocaleString('tr-TR')}
+        </span>
       )}
     </button>
   );

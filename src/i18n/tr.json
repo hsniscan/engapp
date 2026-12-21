@@ -3283,6 +3283,7 @@
         "adverb": "Nasıl, ne zaman, ne kadar: cümleye incelik katar."
       },
       "knownLeft": "%{{pct}} biliyorsun · kalan {{left}} kelime",
+      "knownNoneLeft": "%{{pct}} biliyorsun · eklenecek kelime kalmadı",
       "inspect": "Desteyi incele",
       "forYou": "Senin için",
       "forYouBody": "{{level}} seviyene ve ilgi alanlarına göre",

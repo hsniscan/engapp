@@ -60,7 +60,8 @@ export function StorageNotice({ native = isNativeApp() }: { native?: boolean }) 
           }}
         />
       </div>
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+      {/* The card's right padding is 8 px short for the close button; the buttons keep it full. */}
+      <div className="mr-2 flex flex-col gap-2 sm:flex-row sm:justify-end">
         <Button
           variant="secondary"
           size="sm"

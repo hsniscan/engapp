@@ -1,12 +1,25 @@
 // Constants and helpers shared by the Kelimelerim screens (no components here, for fast refresh).
 // Colours come only from the design tokens (stage scale, docs/design.md); none are defined here.
+import type { TFunction } from 'i18next';
 import { type DeckFilter, soleDeckTag } from '@/domain/deckFilter';
+import { type DeckProgress, knownShare } from '@/domain/suggestedDecks';
 import { openAddSheet } from '@/features/add/addSheetStore';
 import type { CefrLevel } from '@/domain/types';
 import { stageColor, type UiStage } from '@/ui';
 
 export const nf = new Intl.NumberFormat('tr-TR');
 export const pct = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
+
+/**
+ * A suggested deck's line in the catalogue: "%40 biliyorsun · kalan 60 kelime". With nothing
+ * left to add (every word is in the cards or known) it says so instead of "kalan 0 kelime".
+ */
+export const knownLeftLine = (t: TFunction, p: DeckProgress): string => {
+  const known = Math.round(knownShare(p) * 100);
+  return p.fresh > 0
+    ? t('deckHub.discover.knownLeft', { pct: known, left: nf.format(p.fresh) })
+    : t('deckHub.discover.knownNoneLeft', { pct: known });
+};
 
 /**
  * "Çalış" of a deck: today's word study of its words only (due and new cards, under the daily

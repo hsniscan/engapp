@@ -3283,6 +3283,7 @@
         "adverb": "How, when, how much: nuance for your sentences."
       },
       "knownLeft": "You know {{pct}}% · {{left}} words left",
+      "knownNoneLeft": "You know {{pct}}% · no words left to add",
       "inspect": "Look at the deck",
       "forYou": "For you",
       "forYouBody": "For your level {{level}} and your interests",

@@ -61,6 +61,9 @@ export function GoalsSection() {
             variant={hasGoals ? 'ghost' : 'tonal'}
             size="sm"
             leadingIcon={hasGoals ? 'pencil' : 'target'}
+            // SectionHeader pulls its action 8 px out so a ghost label lines up with the
+            // margin; a filled button has to stay inside it.
+            className={hasGoals ? undefined : 'mr-2'}
             onClick={() => setOpen(true)}
           >
             {hasGoals ? t('goals.change') : t('goals.set')}
