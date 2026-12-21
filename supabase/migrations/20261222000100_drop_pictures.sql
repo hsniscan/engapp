@@ -16,6 +16,12 @@
 -- Every drop is explicit and without CASCADE or IF EXISTS: something unknown that still depends
 -- on one of these objects, or a database that differs from the migrations, must fail here.
 
+-- Dropping a table with a foreign key to auth.users locks auth.users, and sign-ins queue behind a
+-- lock that waits. Give up after 5 seconds: the whole file rolls back and the deploy can be run
+-- again. `supabase db push` runs a file as one implicit transaction, so `set local` holds until its
+-- end (Postgres only warns that there is no BEGIN); with psql use --single-transaction.
+set local lock_timeout = '5s';
+
 -- ---------------------------------------------------------------------------
 -- 1. the nightly picture jobs (the two GitHub ones went in 20261221000100; again in case that
 --    step only raised its notice)
@@ -38,8 +44,10 @@ $$;
 -- ---------------------------------------------------------------------------
 -- 2. budget reservations of picture batches that were never collected
 --    Only image_requests.hold_id knows them, and image_budget_release_stale() skips 'batch'
---    holds, so without this they would block the month's shared budget. Counted as spent in
---    full, the safe side, as image_budget_release_stale() does. Other jobs' holds stay.
+--    holds, so once that table is gone nobody could settle them. Each moves from reserved to
+--    spent at its full amount, as image_budget_release_stale() does: the real cost is unknown.
+--    The month's total (spent + reserved) does not change, so this frees no budget; it only
+--    leaves no hold behind that looks like a running batch. Other jobs' holds stay.
 -- ---------------------------------------------------------------------------
 
 do $$

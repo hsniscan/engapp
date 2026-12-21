@@ -27,8 +27,11 @@ Migration `20261222000100_drop_pictures.sql`:
    would lose rows. `app_admins` and `is_app_admin()`: no feature uses them now, but they are not
    picture data and v0.5.3 still asks. `cards` and `review_logs` are not touched.
 4. **Reservations** of picture batches that were never collected are settled at their full amount,
-   as `image_budget_release_stale()` does; their holds could not be found once `image_requests` is gone.
+   as `image_budget_release_stale()` does; their holds could not be found once `image_requests` is
+   gone. The amount moves from reserved to spent, so the month's total does not change and no budget
+   is freed: only collecting the batches first books their real, lower cost.
 5. Every drop is explicit, without `cascade` or `if exists`: an unknown dependency stops the deploy.
+   `lock_timeout` is 5 seconds, so a busy `auth.users` fails the deploy cleanly (run it again).
 
 ## Consequences
 
@@ -38,7 +41,10 @@ Migration `20261222000100_drop_pictures.sql`:
   now fails with "no such table", the app catches it and keeps the pictures already on the
   device; new words get none. It tries again after each sync and every 30 minutes and writes
   `images.fetch` into its error log each time, so `client_errors_24h` in the health check may rise
-  (at most 20 rows per user and day) until the devices update. The admin's review page shows its
-  load error.
+  (at most 20 rows per user and day) until the devices update. These rows can use up the user's
+  20 a day, so other errors of someone still on v0.5.3 may go unreported that day. The admin's
+  review page shows its load error.
 - **No way back.** The deploy takes an encrypted backup right before the migration; copies with the
-  pictures expire after 56 days at most (`docs/runbook-backup-restore.md`).
+  pictures expire after 56 days at most, because the nightly backup now removes old copies of every
+  kind; until now only the next migration removed pre-migration copies
+  (`docs/runbook-backup-restore.md`).

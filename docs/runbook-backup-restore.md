@@ -12,8 +12,9 @@ Never paste the database URL, the passphrase or keys into an issue, a chat or a 
 | weekly | the Sunday daily copy, again | last 8 | `backups/weekly/…` |
 | pre-migration | every deploy, right before `supabase db push` | last 10 | `backups/pre-migration/…` |
 
-No copy older than 56 days is kept (the privacy policy says so; `MAX_AGE_DAYS` in
-`scripts/db-backup.sh`). The bucket is `R2_BACKUP_BUCKET`, or the audio bucket when that secret
+No copy older than 56 days is kept (the privacy policy says so): every nightly run deletes copies
+of all three kinds older than 55 days (`MAX_AGE_DAYS` in `scripts/db-backup.sh`). When the nightly
+backup fails, nothing is deleted until it works again. The bucket is `R2_BACKUP_BUCKET`, or the audio bucket when that secret
 is missing. Every file is `tar.gz` encrypted with `gpg --symmetric --cipher-algo AES256` and the
 passphrase in the secret `BACKUP_PASSPHRASE`. Inside:
 
