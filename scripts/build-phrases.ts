@@ -23,7 +23,7 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { parseArgs } from 'node:util';
 import { parseLevelIndex } from './lib/example-match.ts';
-import { log, serviceClient } from './lib/image-env.ts';
+import { log, serviceClient } from './lib/claude-env.ts';
 import { checkPhrases, type PhraseCandidate } from './lib/phrase-check.ts';
 import { createSystemTextProvider, serviceClientFromEnv, systemTextAiAvailable } from './lib/system-ai.ts';
 import {

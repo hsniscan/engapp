@@ -15,13 +15,12 @@ copied here; `src/ai/docs-sync.test.ts` fails when this file and the code differ
 (budget used up, outage, no key): see "Provider chain" below. Only the pronunciation audio of a
 missing word still uses Gemini TTS first.
 
-Pictures (v0.4: `image-v2`, `visual-v1`, `imagecheck-v2`) use Claude, not Gemini, and have
-their own page: [ai-image.md](ai-image.md) (decisions 0029, 0030). The word bank job
+Pictures were removed (decision 0091). The word bank job
 (`wordbank-v1`, decision 0038) also uses Claude: see "Word bank" below.
 
 ## Content made once, not on request (v0.5.2, decision 0061)
 
-Example sentences and word pictures are **shared content produced once, in bulk, on the
+Example sentences are **shared content produced once, in bulk, on the
 server, and shipped** to every user. The app only displays them; it never asks a model for
 one. The on-demand edge functions `ai-examples` (sentences, prompt `examples-v1`, with the
 device queue `example_jobs`, "Yenisini üret", "Bağlam ekle" and "Tüm kartlarım için hazırla")
@@ -29,11 +28,6 @@ and `ai-image` ("Görsel üret" / "Yeniden üret", 10 a day) were removed at the
 (2026-11-01). The last version of the sentence prompt and its contract is in git history
 (`docs/ai-examples.md` and `supabase/functions/_shared/examples*.ts` before v0.5.2).
 
-- **Pictures** come from the nightly bulk job (`scripts/img-batch.ts`,
-  `.github/workflows/images.yml`, [ai-image.md](ai-image.md)); new ones pass the admin review
-  screen (`/admin/images`). The client downloads them into the Dexie `images` cache
-  (`src/features/images/fetcher.ts`), so cards, the word detail and guests/offline keep showing
-  the cached copies.
 - **Sentences** live in `public.lexicon_examples`, written by the service-role bulk job
   `scripts/examples-bulk.ts` (v0.5.3, decision 0074; see "Bulk example sentences" below; the
   pre-generated audio reads the same table). Clients pull
@@ -1198,11 +1192,11 @@ The Kelime Bankası job (decision 0038), a system job with no user input:
   Only words with no lexicon sense get new meanings, which are stored in the lexicon through
   `lexicon_upsert` before the bank row links them.
 - **Model.** `CLAUDE_WORDBANK_MODEL`, else `CLAUDE_CHECK_MODEL`, else the default check model
-  of `_shared/image-models.ts` (Haiku), via the **Message Batches API** (half price),
+  of `_shared/claude-models.ts` (Haiku), via the **Message Batches API** (half price),
   `max_tokens` 3000, adaptive thinking, effort `low`, structured output with the schema below,
   the system prompt cached.
 - **Budget.** The batch's upper bound is reserved on the monthly Claude budget (purpose
-  `wordbank`, 80 % of `CLAUDE_MONTHLY_CREDIT_USD`, shared with pictures) before it is sent and
+  `wordbank`, 80 % of `CLAUDE_MONTHLY_CREDIT_USD`) before it is sent and
   settled with the real cost at collect. Expected ≈ $0.0002 per word.
 - **Checks** (`parseWordAnswer`): the schema; Turkish meaning ≤ 120 characters of clean text;
   English definition present; example ≤ 20 words, clean, containing the word (exact, a
@@ -1288,7 +1282,7 @@ names the meanings that are wrong, odd or redundant. No user input.
   definition when the Turkish meaning changes) or `drop`, with a short reason. Meanings not
   named are kept.
 - **Model.** `CLAUDE_WORDBANK_REVIEW_MODEL`, else `DEFAULT_WORDBANK_REVIEW_MODEL` in
-  `_shared/image-models.ts` (Claude Sonnet 5.5), Message Batches API (half price),
+  `_shared/claude-models.ts` (Claude Sonnet 5.5), Message Batches API (half price),
   `max_tokens` 6000, no extended thinking (Sonnet 5.5: `thinking: between_tools`; another
   model: adaptive), effort `low`, structured output with the schema below, the system prompt
   cached. Expected ≈ $0.005 per request (≈ $1.9 for ~9,545 rows, a deliberately high

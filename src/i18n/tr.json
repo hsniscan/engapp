@@ -41,7 +41,6 @@
     "knownWords": "Bildiğin kelimeler",
     "sources": "Kaynaklar",
     "levelTest": "Seviye testi",
-    "adminImages": "Görsel inceleme",
     "auth": "Giriş yap",
     "share": "Paylaş",
     "notFound": "Sayfa bulunamadı"
@@ -132,8 +131,8 @@
     "cardsLeft_one": "{{count}} kart kaldı",
     "cardsLeft_other": "{{count}} kart kaldı",
     "split": "{{due}} tekrar · {{fresh}} yeni",
-    "aboutMinutes_one": "yaklaşık {{count}} dk",
-    "aboutMinutes_other": "yaklaşık {{count}} dk",
+    "aboutMinutes_one": "yaklaşık {{count}}\u00a0dk",
+    "aboutMinutes_other": "yaklaşık {{count}}\u00a0dk",
     "continue": "Devam et",
     "start": "Çalışmaya başla",
     "goTo": {
@@ -345,13 +344,12 @@
     "moreStudy": "Biraz daha çalış",
     "aheadBadge": "Yarının kartları",
     "aheadEmptyTitle": "Yarının kartları bitti",
-    "promptImage": "Görseldeki kelimeyi bul",
     "deckBadge": "Deste: {{name}}"
   },
   "study": {
     "title": "Çalış",
     "pickerTitle": "Çalış",
-    "leftToday": "Bugün {{count}} kart kaldı · yaklaşık {{min}} dk",
+    "leftToday": "Bugün {{count}} kart kaldı · yaklaşık {{min}}\u00a0dk",
     "allDone": "Bugünlük kelime çalışman bitti",
     "mainBadge": "Günlük",
     "cardsUnit": "kart",
@@ -370,12 +368,12 @@
     "mode": {
       "word": {
         "name": "Kelime çalışma",
-        "dir": "İngilizce → Türkçe",
+        "dir": "İngilizce\u00a0→\u00a0Türkçe",
         "desc": "Kelimeyi görürsün, anlamını hatırlarsın. Yeni kelimeler burada başlar."
       },
       "production": {
         "name": "Üretim",
-        "dir": "Türkçe → İngilizce",
+        "dir": "Türkçe\u00a0→\u00a0İngilizce",
         "desc": "Türkçesini görürsün, İngilizcesini yazarsın ya da aklından söylersin.",
         "note": "Kelime çalışmada oturan kelimeler açılır"
       },
@@ -1269,7 +1267,7 @@
       },
       "gorunum": {
         "title": "Görünüm",
-        "keywords": "tema karanlık koyu açık sistem görsel resim ön yüz resimli kart yazı boyutu büyük yazı harf boyutu yakınlaştır"
+        "keywords": "tema karanlık koyu açık sistem yazı boyutu büyük yazı harf boyutu yakınlaştır"
       },
       "hesap": {
         "title": "Hesap ve eşitleme",
@@ -1285,7 +1283,7 @@
       },
       "gelismis": {
         "title": "Gelişmiş",
-        "keywords": "veri bütünlüğü onar hata kaydı sürüm görsel inceleme"
+        "keywords": "veri bütünlüğü onar hata kaydı sürüm"
       },
       "ilgi-alanlari": {
         "title": "İlgi alanların",
@@ -3003,93 +3001,6 @@
     "target_level": "Hedef seviye",
     "targetLevelHint": "Şu anki seviyen {{level}}. Seçmezsen bir sonraki seviye hedeflenir.",
     "targetLevelAuto": "Bir sonraki seviye"
-  },
-  "imageCard": {
-    "pos": "Sözcük türü: {{pos}}",
-    "settings": {
-      "label": "Görselden hatırlama kartları",
-      "hint": "Onaylı görseli olan bir anlamı tanımayı öğrendiğinde yeni bir kart açılır: önde görsel, sen İngilizcesini hatırlarsın. Gizlediğin ya da beğenmediğin görsellerde kart çıkmaz."
-    },
-    "progress": {
-      "title": "Görsel kartlarının etkisi",
-      "with": "Görsel kartı olan anlamlar",
-      "without": "Görsel kartı olmayan anlamlar",
-      "sentence": "Görsel kartı olan kelimelerin İngilizcesini {{with}} oranında hatırlıyorsun; görsel kartı olmayanlarda bu oran {{without}}.",
-      "few": "Karşılaştırma için iki tarafta da en az {{min}} cevap gerekiyor. Çalıştıkça burada görünecek.",
-      "own": "Görsel kartlarının kendisi: {{rate}} · {{answers}}",
-      "hint": "Türkçeden İngilizceye kartlarındaki cevaplar sayılır. Görseli olanlar çoğunlukla somut kelimeler, bu yüzden fark yalnızca görselden gelmeyebilir."
-    }
-  },
-  "images": {
-    "newBadge": "Yeni",
-    "newBadgeLabel": "Yeni görsel, henüz gözden geçirilmedi",
-    "section": {
-      "title": "Görsel",
-      "intro": "Anlamı bir resimle birlikte görmek kelimeyi akılda tutmayı kolaylaştırır.",
-      "senseLabel": "Görseli gösterilen anlam",
-      "loading": "Görsel yükleniyor…",
-      "none": "Bu anlam için henüz bir görsel yok.",
-      "noneGuest": "Bu anlam için henüz bir görsel yok. Hazır görseller Google ile giriş yapınca bu cihaza indirilir.",
-      "noneOffline": "Bu anlam için henüz bir görsel yok. Hazır görseller internete bağlanınca indirilir.",
-      "noLexicon": "Bu anlam ortak sözlükte olmadığı için görseli yok.",
-      "hidden": "Bu anlamın görselini gizledin; kartlarında görünmüyor.",
-      "show": "Görseli göster",
-      "hide": "Görseli gizle",
-      "hiddenToast": "Görsel gizlendi",
-      "shownToast": "Görsel yeniden kartlarında",
-      "saveFailed": "Kaydedilemedi. Tekrar dene."
-    },
-    "reasons": {
-      "wrong_meaning": "Başka bir anlamı gösteriyor",
-      "unclear": "Ne olduğu anlaşılmıyor",
-      "ugly": "Çizim kötü görünüyor",
-      "other": "Başka bir sebep"
-    },
-    "settings": {
-      "front": "Görseli ön yüzde de göster",
-      "frontHint": "Görsel, kartın ön yüzünde de çıkar. Anlamı ele verebileceği için varsayılan olarak kapalı.",
-      "stored_one": "Bu cihazda {{count}} görsel kayıtlı ({{size}}); internet olmadan da görünür.",
-      "stored_other": "Bu cihazda {{count}} görsel kayıtlı ({{size}}); internet olmadan da görünür.",
-      "review": "Görsel onayı",
-      "reviewHint": "Yeni çizilen görselleri gözden geçir: onayla, reddet ya da yeniden çizdir.",
-      "reviewOpen": "Aç"
-    },
-    "leech": {
-      "title": "Görselle çalış",
-      "body": "Kelimeyi bir resimle eşleştir; resim, anlamı hatırlamana yardım eder."
-    }
-  },
-  "imageReview": {
-    "close": "Görsel onayından çık",
-    "title": "Görsel onayı",
-    "intro": "Sağa kaydır: onayla. Sola: reddet. Aşağı: yeniden çizdir.",
-    "shortcuts": "Klavyeyle: → onayla, ← reddet, ↓ yeniden çizdir, Z geri al.",
-    "signIn": "Bu sayfa için Google ile giriş yapmalısın.",
-    "notAdmin": "Bu sayfa yalnızca yöneticiler için.",
-    "back": "Ayarlara dön",
-    "offline": "İnternet bağlantısı yok. Bağlanınca kaldığın yerden devam edebilirsin.",
-    "loading": "Görseller yükleniyor…",
-    "loadFailed": "Görseller alınamadı.",
-    "retry": "Tekrar dene",
-    "empty": "Bekleyen görsel yok. Hepsini gözden geçirdin.",
-    "left_one": "{{count}} görsel kaldı",
-    "left_other": "{{count}} görsel kaldı",
-    "leftMore": "{{count}}+ görsel kaldı",
-    "meaning": "Anlamı",
-    "cardLabel": "{{lemma}} ({{pos}}): {{gloss}}",
-    "approve": "Onayla",
-    "reject": "Reddet",
-    "redraw": "Yeniden çiz",
-    "undo": "Geri al",
-    "whyReject": "Neden reddediyorsun?",
-    "cancel": "Vazgeç",
-    "done": {
-      "approve": "Onaylandı: {{lemma}}",
-      "reject": "Reddedildi: {{lemma}}",
-      "redraw": "Yeniden çizilecek: {{lemma}}"
-    },
-    "undone": "Son karar geri alındı: {{lemma}}",
-    "failed": "Karar kaydedilemedi; görsel yeniden sıraya kondu."
   },
   "wordBank": {
     "countSearch_one": "{{count}} kelime bulundu",

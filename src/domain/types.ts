@@ -420,7 +420,7 @@ export interface Settings extends SyncedRow {
     day_minutes?: number | null;
     /** Redesign: the level the user aims for ("Hedef B2"); absent/null = the next level. */
     target_level?: CefrLevel | null;
-  } | null; /** v0.4 İP3: show the sense's picture on the front of the card too (absent/null = off). */
+  } | null; /** Legacy (pictures removed, decision 0091): kept so that the synced row round-trips. */
   show_image_front?: boolean | null;
   /**
    * v0.4 İP8: picture cards ("Görselden hatırlama", decision 0036). Absent/null = on; only a

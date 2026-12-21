@@ -1,5 +1,5 @@
 // The word sheet (docs/design.md §4.7): opens in a calm read view (term, IPA and its voice,
-// stage, meanings, examples, memory, picture, memory aids) with the word's actions; "Düzenle"
+// stage, meanings, examples, memory, memory aids) with the word's actions; "Düzenle"
 // switches the same sheet to the edit form. Reversible actions (suspend, Biliyorum, reset,
 // delete) happen at once and offer "Geri al" (ADR 0063); deleting a meaning still asks.
 // On-demand AI pictures and sentences are gone (ADR 0061); what is cached is still shown.
@@ -54,7 +54,6 @@ import {
 import { LevelSection } from '@/features/levels/LevelSection';
 import { EncounterLine } from '@/features/reader/EncounterLine';
 import { ExamplesSection } from '@/features/examples/ExamplesPanel';
-import { ImageSection } from '@/features/images/ImageSection';
 import { MnemonicSection } from '@/features/mnemonics';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import { useSpeech } from '@/features/review/useSpeech';
@@ -485,9 +484,6 @@ function ReadView({
         <EncounterLine noteId={note.id} />
       </Card>
 
-      {senses.some((s) => s.lexicon_sense_id) &&
-        note.term_type !== 'affix' &&
-        note.term_type !== 'contrast' && <ImageSection senses={senses} headingId={`${id}-image`} />}
       {senses.length > 0 && note.term_type !== 'affix' && (
         <MnemonicSection termNorm={note.term_norm} senses={senses} headingId={`${id}-mnemonic`} />
       )}

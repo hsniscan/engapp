@@ -1,5 +1,7 @@
 # 0031 — Pictures in the app: cache, card faces, word detail
 
+> **Superseded (2026-12-21):** pictures were removed, see [0091](0091-remove-pictures.md).
+
 > **v0.5.2:** "Görsel üret" / "Yeniden üret", the variant picker and the Evet / Hayır question were removed; the word detail displays the picture and can hide it. See [0061](0061-remove-on-demand-ai-content.md).
 
 ## Context

@@ -41,7 +41,6 @@
     "knownWords": "Words you know",
     "sources": "Sources",
     "levelTest": "Level test",
-    "adminImages": "Image review",
     "auth": "Sign in",
     "share": "Share",
     "notFound": "Page not found"
@@ -345,7 +344,6 @@
     "moreStudy": "Study a bit more",
     "aheadBadge": "Tomorrow's cards",
     "aheadEmptyTitle": "Tomorrow's cards are done",
-    "promptImage": "Find the word in the picture",
     "deckBadge": "Deck: {{name}}"
   },
   "study": {
@@ -1269,7 +1267,7 @@
       },
       "gorunum": {
         "title": "Appearance",
-        "keywords": "theme dark light system picture image cards text size font size large text zoom"
+        "keywords": "theme dark light system text size font size large text zoom"
       },
       "hesap": {
         "title": "Account and sync",
@@ -1285,7 +1283,7 @@
       },
       "gelismis": {
         "title": "Advanced",
-        "keywords": "integrity repair error log version image review"
+        "keywords": "integrity repair error log version"
       },
       "ilgi-alanlari": {
         "title": "Your interests",
@@ -3003,93 +3001,6 @@
     "target_level": "Target level",
     "targetLevelHint": "Your level now is {{level}}. Without a choice, the next level is the target.",
     "targetLevelAuto": "The next level"
-  },
-  "imageCard": {
-    "pos": "Part of speech: {{pos}}",
-    "settings": {
-      "label": "Picture recall cards",
-      "hint": "Once you recognise a meaning that has an approved picture, a new card opens: the picture on the front, you recall the English word. Pictures you hid or turned down never make a card."
-    },
-    "progress": {
-      "title": "What picture cards do",
-      "with": "Meanings with a picture card",
-      "without": "Meanings without one",
-      "sentence": "You recall the English word of meanings with a picture card {{with}} of the time; without one, {{without}}.",
-      "few": "The comparison needs at least {{min}} answers on each side. It will show up here as you study.",
-      "own": "The picture cards themselves: {{rate}} · {{answers}}",
-      "hint": "Counts the answers of your Turkish → English cards. Meanings with pictures are mostly concrete words, so the difference may not come from the picture alone."
-    }
-  },
-  "images": {
-    "newBadge": "New",
-    "newBadgeLabel": "New picture, not reviewed yet",
-    "section": {
-      "title": "Picture",
-      "intro": "Seeing the meaning with a picture makes the word easier to remember.",
-      "senseLabel": "Meaning whose picture is shown",
-      "loading": "Loading the picture…",
-      "none": "There is no picture for this meaning yet.",
-      "noneGuest": "There is no picture for this meaning yet. Ready-made pictures download to this device once you sign in with Google.",
-      "noneOffline": "There is no picture for this meaning yet. Ready-made pictures download when you are online.",
-      "noLexicon": "This meaning is not in the shared dictionary, so it has no picture.",
-      "hidden": "You hid the picture of this meaning; it does not show on your cards.",
-      "show": "Show the picture",
-      "hide": "Hide the picture",
-      "hiddenToast": "Picture hidden",
-      "shownToast": "The picture is back on your cards",
-      "saveFailed": "Could not save. Try again."
-    },
-    "reasons": {
-      "wrong_meaning": "It shows another meaning",
-      "unclear": "It is hard to tell what it is",
-      "ugly": "The drawing looks bad",
-      "other": "Another reason"
-    },
-    "settings": {
-      "front": "Show the picture on the front too",
-      "frontHint": "The picture also shows on the front of the card. Off by default, because it can give the meaning away.",
-      "stored_one": "{{count}} picture is stored on this device ({{size}}); it shows offline too.",
-      "stored_other": "{{count}} pictures are stored on this device ({{size}}); they show offline too.",
-      "review": "Picture review",
-      "reviewHint": "Go through new pictures: approve, reject or have them redrawn.",
-      "reviewOpen": "Open"
-    },
-    "leech": {
-      "title": "Study with a picture",
-      "body": "Pair the word with a picture; the picture helps you recall the meaning."
-    }
-  },
-  "imageReview": {
-    "close": "Leave picture review",
-    "title": "Picture review",
-    "intro": "Swipe right: approve. Left: reject. Down: redraw.",
-    "shortcuts": "Keyboard: → approve, ← reject, ↓ redraw, Z undo.",
-    "signIn": "Sign in with Google to open this page.",
-    "notAdmin": "This page is for admins only.",
-    "back": "Back to settings",
-    "offline": "No internet connection. You can continue where you left off once you are online.",
-    "loading": "Loading pictures…",
-    "loadFailed": "Could not load the pictures.",
-    "retry": "Try again",
-    "empty": "No pictures are waiting. You have reviewed them all.",
-    "left_one": "{{count}} picture left",
-    "left_other": "{{count}} pictures left",
-    "leftMore": "{{count}}+ pictures left",
-    "meaning": "Meaning",
-    "cardLabel": "{{lemma}} ({{pos}}): {{gloss}}",
-    "approve": "Approve",
-    "reject": "Reject",
-    "redraw": "Redraw",
-    "undo": "Undo",
-    "whyReject": "Why are you rejecting it?",
-    "cancel": "Cancel",
-    "done": {
-      "approve": "Approved: {{lemma}}",
-      "reject": "Rejected: {{lemma}}",
-      "redraw": "Will be redrawn: {{lemma}}"
-    },
-    "undone": "Last decision undone: {{lemma}}",
-    "failed": "The decision could not be saved; the picture is back in the queue."
   },
   "wordBank": {
     "countSearch_one": "{{count}} word found",

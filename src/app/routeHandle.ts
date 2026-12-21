@@ -13,7 +13,7 @@ export interface RouteHandle {
   ownTopBar?: boolean;
   /** Immersive pages: where the top bar's ✕ goes (default: home) and its i18n label key. */
   exitTo?: string;
-  exitLabelKey?: 'review.endSession' | 'imageReview.close';
+  exitLabelKey?: 'review.endSession';
   /**
    * The (+) group this page belongs to (v0.5.1, decision 0056): the add and capture pages
    * (/add, /makale, /fotograf, /altyazi, /import/*, /metin-olustur). The tab bar highlights no

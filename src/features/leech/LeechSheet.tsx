@@ -8,7 +8,6 @@ import { useKeptWhere } from '@/features/auth/session';
 import {
   getConfusables,
   getContrastCard,
-  hasCachedImages,
   hideConfusablePair,
   logError,
   resetCard,
@@ -24,7 +23,6 @@ import type { Id } from '@/domain/types';
 import { ExamplesSection, type ExamplesSpeech } from '@/features/examples/ExamplesPanel';
 import { FamilySection } from '@/features/family/FamilySection';
 import { useMorphology, useUserWords } from '@/features/family/hooks';
-import { ImageSection } from '@/features/images/ImageSection';
 import { MnemonicSection } from '@/features/mnemonics';
 import { Button, cn, Dialog, Icon, type IconName, IconTile, TextArea, toast } from '@/ui';
 import { ConfusionPicker, ReportedNote } from './ConfusionPicker';
@@ -189,10 +187,6 @@ function Paths({
   const { note, card, cardSenses } = data;
   const index = useMorphology();
   const words = useUserWords();
-  // v0.5.2: pictures are shipped, not drawn on request, so the path shows only with one.
-  const lexIds = cardSenses.flatMap((s) => (s.lexicon_sense_id ? [s.lexicon_sense_id] : []));
-  const lexKey = lexIds.join(',');
-  const hasPicture = useLiveQuery(() => hasCachedImages(lexKey ? lexKey.split(',') : []), [lexKey]) ?? false;
   const type = note.term_type;
   const isContrast = type === 'contrast';
   const hasFamily =
@@ -224,18 +218,6 @@ function Paths({
       open: open === 'mnemonic',
       onToggle: toggle('mnemonic'),
       children: <MnemonicSection termNorm={note.term_norm} senses={cardSenses} />,
-    });
-  }
-  if (!isContrast && type !== 'affix' && hasPicture) {
-    // v0.4 İP3: the picture of the sense (only when the device has one).
-    paths.push({
-      id: 'image',
-      icon: 'image',
-      title: t('images.leech.title'),
-      body: t('images.leech.body'),
-      open: open === 'image',
-      onToggle: toggle('image'),
-      children: <ImageSection senses={cardSenses.filter((s) => s.lexicon_sense_id)} initialSenseId={card.sense_id} bare />,
     });
   }
   if (!isContrast && cardSenses.some((s) => s.lexicon_sense_id)) {

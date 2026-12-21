@@ -16,8 +16,6 @@ import { db } from './db';
 import { getDeckNoteIds } from './decks';
 import { getWordStages } from './wordStages';
 import { exampleTables, senseExamplesFor } from './examples';
-import { cardImageOf, type CardImage } from './images';
-import { imageCardsWithoutPicture } from './imageCards';
 import { dictationSentencesFor, hiddenDictationCards } from './dictation';
 import { dueStudiedCards, loadTodayFacts, newCards, type TodayFacts } from './history';
 import { aheadDaysFor, getLoadToday, type LoadToday } from './load';
@@ -291,12 +289,13 @@ function queueFromBase(base: QueueBase, opts: StudyQueueOptions): StudyQueue {
 export async function getStudyQueue(opts: StudyQueueOptions = {}, now: Millis = Date.now()): Promise<StudyQueue> {
   // The deck's notes are read first (other tables); a deck that matches nothing studies nothing.
   const deckNotes = opts.deckId ? ((await getDeckNoteIds(opts.deckId, now)) ?? new Set<Id>()) : null;
-  // Cards this device cannot show: pictures not here (v0.4 İP8), dictation without a sentence
-  // (v0.5 İP9). Read before the transaction: awaiting the nested picture lookup inside it lost
-  // Dexie's transaction zone when several queues were built at once (PrematureCommitError).
+  // Cards never shown: old picture cards (removed, decision 0091; one may sit here until
+  // retirePictureCards runs) and dictation without a sentence (v0.5 İP9). Read before the
+  // transaction: awaiting a nested lookup inside it lost Dexie's transaction zone when several
+  // queues were built at once (PrematureCommitError).
   // Inline on purpose: one more async wrapper here lost the live query's zone, and Bugün
   // stopped updating after answers.
-  const hidden = await imageCardsWithoutPicture(await db.cards.where('card_type').equals('image').toArray());
+  const hidden = new Set<Id>(await db.cards.where('card_type').equals('image').primaryKeys());
   if (!opts.studyMode || opts.studyMode === 'dictation') for (const id of await hiddenDictationCards()) hidden.add(id);
   return db.transaction('r', queueTables(), async () =>
     queueFromBase(await readQueueBase(opts, deckNotes, hidden, now), opts),
@@ -314,7 +313,7 @@ export async function getStudyQueues(
 ): Promise<Record<StudyMode, StudyQueue>> {
   const deckNotes = opts.deckId ? ((await getDeckNoteIds(opts.deckId, now)) ?? new Set<Id>()) : null;
   // As in getStudyQueue (inline on purpose).
-  const hidden = await imageCardsWithoutPicture(await db.cards.where('card_type').equals('image').toArray());
+  const hidden = new Set<Id>(await db.cards.where('card_type').equals('image').primaryKeys());
   for (const id of await hiddenDictationCards()) hidden.add(id);
   return db.transaction('r', queueTables(), async () => {
     const base = await readQueueBase(opts, deckNotes, hidden, now);
@@ -379,7 +378,7 @@ export interface CardView {
   note: Note;
   /** Live senses in display order (the back of a recognition card lists them all). */
   senses: Sense[];
-  /** Recognition: the sense whose sentence to show this time (pass its id to answerCard). Production/cloze/image: the card's sense. */
+  /** Recognition: the sense whose sentence to show this time (pass its id to answerCard). Production/cloze: the card's sense. */
   sense: Sense | null;
   /** Cloze card: the blanked sentence. */
   cloze: Cloze | null;
@@ -404,13 +403,6 @@ export interface CardView {
   previewsChoice?: Record<RatingValue, IntervalPreview>;
   /** Cached lexicon rows of the senses (their levels), by lexicon_sense_id. */
   lexicon: Map<Id, LexiconSense>;
-  /**
-   * v0.4 İP3: the picture of `sense` (or of the only sense), null when there is none. For a
-   * picture card (İP8) it is the card's question: the chosen or an approved picture only.
-   */
-  image: CardImage | null;
-  /** v0.4 İP3: settings.show_image_front. */
-  imageOnFront: boolean;
 }
 
 /** Cached lexicon rows of these senses, by id (missing rows are left out). */
@@ -428,7 +420,7 @@ function bankEntriesOf(termNorm: string): Promise<WordBankEntry[]> {
 /** Everything a review screen needs to render one card. */
 export async function getCardView(cardId: Id, now: Millis = Date.now()): Promise<CardView | null> {
   let shown: { reps: number; key: string; changed: boolean } | null = null;
-  const view = await db.transaction('r', [...new Set([db.cards, db.notes, db.senses, db.review_logs, db.settings, db.lexicon_cache, db.images, db.word_bank, ...exampleTables(), ...textSentenceTables()])], async () => {
+  const view = await db.transaction('r', [...new Set([db.cards, db.notes, db.senses, db.review_logs, db.settings, db.lexicon_cache, db.word_bank, ...exampleTables(), ...textSentenceTables()])], async () => {
     const card = await db.cards.get(cardId);
     if (!card) return null;
     const note = await db.notes.get(card.note_id);
@@ -504,11 +496,6 @@ export async function getCardView(cardId: Id, now: Millis = Date.now()): Promise
         ? { previewsChoice: previewIntervals(schedulerFor(settings), card, now, { choice: true }) }
         : {}),
       lexicon: await lexiconOf(senses),
-      image:
-        card.card_type === 'image'
-          ? await cardImageOf(sense, true)
-          : await cardImageOf(sense ?? (senses.length === 1 ? senses[0]! : null)),
-      imageOnFront: settings.show_image_front === true,
     };
   });
   // Outside the read transaction: remember what this showing uses (device-local meta).

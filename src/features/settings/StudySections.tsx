@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import type { NewCardOrder, Settings, ThemePref } from '@/domain/types';
 import { Button, SegmentedControl, Select, Skeleton, Slider, Switch } from '@/ui';
 import { FsrsOptimizerRow, RetentionHelper } from '@/features/fsrs/FsrsSettings';
-import { ImageSettingsRows } from '@/features/images/ImageSettings';
 import { SettingsRow, SettingsSection } from './SettingsLayout';
 import {
   leechAutoSuspend,
@@ -310,7 +309,6 @@ export function AppearanceSection() {
         <p className="-mt-1 text-meta text-fg-muted">{t('settings.appearance.hint')}</p>
       </SettingsRow>
       <TextSizeRow />
-      <ImageSettingsRows />
     </SettingsSection>
   );
 }

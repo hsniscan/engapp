@@ -1,9 +1,9 @@
 // Startup of the connected features: auth session, account linking, sync engine triggers
-// the AI import queue and the picture download. Idempotent; call once from main.tsx (it is also called by the
+// the AI import queue. Idempotent; call once from main.tsx (it is also called by the
 // sync indicator as a safety net).
+import { logError, retirePictureCards } from '@/data';
 import { kickAnkiEnrich, startAnkiEnrichQueue } from '@/features/anki/enrichQueue';
 import { kickImportQueue, startImportQueue } from '@/features/import/queue';
-import { kickImageFetch, startImageFetch } from '@/features/images/fetcher';
 import { startGradedCatalog } from '@/features/library/fetcher';
 import { startPushFeatures } from '@/features/notify/start';
 import { kickReports } from '@/features/report/queue';
@@ -16,9 +16,23 @@ import { onUserChange, startAuth } from './session';
 
 let started = false;
 
+/** Picture cards of older versions go as soon as they are seen (decision 0091). */
+const retire = () => void retirePictureCards().catch((e: unknown) => void logError(e, 'cards.retirePictures'));
+
+/** … and after every sync, which may bring some from a device that still runs an older version. */
+function retireAfterSync(): void {
+  let wasRunning = engine.getSnapshot().running;
+  engine.subscribe(() => {
+    const snap = engine.getSnapshot();
+    if (wasRunning && !snap.running && !snap.error) retire();
+    wasRunning = snap.running;
+  });
+}
+
 export function startConnectedFeatures(): void {
   if (started) return;
   started = true;
+  retire();
   if (!isBackendConfigured()) return; // guest-only build: everything stays local
   configureLink({ transport: supabaseTransport, engine });
   onUserChange((user) => {
@@ -27,7 +41,6 @@ export function startConnectedFeatures(): void {
       void linkAccount(user.id).finally(() => kickReports());
       kickImportQueue();
       kickAnkiEnrich();
-      kickImageFetch();
     } else {
       void engine.isActive();
     }
@@ -37,6 +50,6 @@ export function startConnectedFeatures(): void {
   startSyncEngine();
   startImportQueue();
   startAnkiEnrichQueue();
-  startImageFetch();
+  retireAfterSync();
   startGradedCatalog();
 }

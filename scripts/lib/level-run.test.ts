@@ -118,12 +118,13 @@ describe('job health', () => {
     expect(
       lateJobs(
         [
-          { job: 'levels', status: 'ok', last_run_at: '2026-10-24T02:35:00Z', last_ok_at: '2026-10-24T02:35:00Z' },
-          { job: 'images', status: 'failed', last_run_at: '2026-10-24T01:40:00Z', last_ok_at: '2026-10-22T01:40:00Z' },
+          { job: 'levels', status: 'failed', last_run_at: '2026-10-24T01:40:00Z', last_ok_at: '2026-10-22T01:40:00Z' },
+          // The removed picture job's old row (decision 0091) never raises an alarm.
+          { job: 'images', status: 'failed', last_run_at: '2026-10-20T01:40:00Z', last_ok_at: '2026-10-20T01:40:00Z' },
         ],
         now,
       ),
-    ).toEqual([{ job: 'images', hours: 49 }]);
+    ).toEqual([{ job: 'levels', hours: 49 }]);
   });
 
   it('a job that never reported is not late; one that never ended well is', () => {
@@ -149,7 +150,7 @@ describe('job health', () => {
         calls.push(fn);
         return fn === 'job_health'
           ? {
-              data: [{ job: 'images', status: 'ok', last_run_at: '2026-10-20T01:40:00Z', last_ok_at: '2026-10-20T01:40:00Z' }],
+              data: [{ job: 'levels', status: 'ok', last_run_at: '2026-10-20T01:40:00Z', last_ok_at: '2026-10-20T01:40:00Z' }],
               error: null,
             }
           : { data: null, error: null };
@@ -158,7 +159,7 @@ describe('job health', () => {
     const out = vi.spyOn(console, 'log').mockImplementation(() => {});
     await heartbeat(c, 'levels', 'ok', { senses: 3 }, log, now);
     expect(calls).toEqual(['job_heartbeat', 'job_health']);
-    expect(out.mock.calls.flat().join('\n')).toMatch(/::warning::Job 'images' has not finished well for 97 hours/);
+    expect(out.mock.calls.flat().join('\n')).toMatch(/::warning::Job 'levels' has not finished well for 97 hours/);
     out.mockRestore();
   });
 });

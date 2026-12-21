@@ -1,31 +1,20 @@
-// Claude models and prices for the picture pipeline (decision 0030). Model ids come only from
-// the environment (CLAUDE_IMAGE_MODEL, CLAUDE_CHECK_MODEL); the defaults below are used when a
-// variable is unset, like DEFAULT_GEMINI_MODEL (AGENTS.md rule 5). Prices live only here.
+// Claude prices and the shared monthly budget cap of the content jobs and text tasks. Model ids
+// come only from the environment; the defaults (model-defaults.ts) are used when a variable is
+// unset (AGENTS.md rule 5). Prices live only here. The budget lives in tables still named
+// image_budget_*: they began with the picture jobs (removed, decision 0091).
 
 type Env = (key: string) => string | undefined;
 
 // The default ids live in model-defaults.ts (decision 0060); re-exported for existing imports.
-import { DEFAULT_CHECK_MODEL, DEFAULT_IMAGE_MODEL } from './model-defaults.ts';
+import { DEFAULT_CHECK_MODEL } from './model-defaults.ts';
 export {
   DEFAULT_CHECK_MODEL,
   DEFAULT_GRADED_MODEL,
-  DEFAULT_IMAGE_MODEL,
   DEFAULT_WORDBANK_REVIEW_MODEL,
 } from './model-defaults.ts';
 
-export interface ImageModels {
-  /** Draws the pictures (image-v1). */
-  image: string;
-  /** Scores visualizability (visual-v1) and checks rendered pictures (imagecheck-v2). */
-  check: string;
-}
-
-export function imageModels(env: Env): ImageModels {
-  return {
-    image: env('CLAUDE_IMAGE_MODEL')?.trim() || DEFAULT_IMAGE_MODEL,
-    check: env('CLAUDE_CHECK_MODEL')?.trim() || DEFAULT_CHECK_MODEL,
-  };
-}
+/** The small checking model (CLAUDE_CHECK_MODEL): graded texts, word bank meanings. */
+export const checkModel = (env: Env): string => env('CLAUDE_CHECK_MODEL')?.trim() || DEFAULT_CHECK_MODEL;
 
 /** USD per million tokens. Cache writes: 5-minute TTL 1.25× input, 1-hour TTL 2× input. */
 export interface ModelPrice {
@@ -136,26 +125,12 @@ export function roundUsd(usd: number, dir: 'near' | 'up' = 'near'): number {
   return f(usd * 1e6) / 1e6;
 }
 
-/** Monthly picture budget: 80 % of the linked subscription's API credit. */
-export const IMAGE_BUDGET_SHARE = 0.8;
+/** Monthly shared budget: 80 % of the linked subscription's API credit. */
+export const BUDGET_SHARE = 0.8;
 export const DEFAULT_MONTHLY_CREDIT_USD = 100;
 
 export function monthlyCapUsd(env: Env): number {
   const credit = Number(env('CLAUDE_MONTHLY_CREDIT_USD'));
   const c = Number.isFinite(credit) && credit > 0 ? credit : DEFAULT_MONTHLY_CREDIT_USD;
-  return roundUsd(c * IMAGE_BUDGET_SHARE);
-}
-
-/**
- * The picture jobs' own ceiling (owner, 2026-11-05: "resimleri 50 dolar yap"): IMAGE_MONTHLY_USD,
- * default 50, never above the shared monthly budget. A picture batch is reserved against this
- * cap on the shared month (image_budget_*), so pictures stop once the month's shared Claude
- * spend (pictures plus the content jobs that share it) reaches 50 USD.
- */
-export const DEFAULT_IMAGE_MONTHLY_USD = 50;
-
-export function imageMonthlyCapUsd(env: Env): number {
-  const v = Number(env('IMAGE_MONTHLY_USD'));
-  const own = Number.isFinite(v) && v > 0 ? v : DEFAULT_IMAGE_MONTHLY_USD;
-  return roundUsd(Math.min(own, monthlyCapUsd(env)));
+  return roundUsd(c * BUDGET_SHARE);
 }

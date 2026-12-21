@@ -31,8 +31,8 @@
 #   GRADED_BULK                'false': never submit (default: submit what the plan misses)
 #   GRADED_MONTHLY_USD         the library's own monthly cap in US$ (default 20)
 #   CLAUDE_MONTHLY_CREDIT_USD  the shared monthly Claude budget is 80 % of this (default 100)
-#   CLAUDE_GRADED_MODEL        writer model (default: the Sonnet in _shared/image-models.ts)
-#   CLAUDE_CHECK_MODEL         checker model (default: the Haiku in _shared/image-models.ts)
+#   CLAUDE_GRADED_MODEL        writer model (default: the Sonnet in _shared/claude-models.ts)
+#   CLAUDE_CHECK_MODEL         checker model (default: the Haiku in _shared/claude-models.ts)
 #   GRADED_PER_CELL            N texts per level × core topic on every level (default: the plan's)
 #   GRADED_EXTENDED_PER_CELL   texts per level × other profile topic (default 0)
 name: Graded library

@@ -6,7 +6,6 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import type { QuickAddResult, QuickMine, QuickPreview, QuickSense } from '@/data/quick';
 import { posLabel } from '@/features/cards/labels';
-import { CardPicture } from '@/features/images/CardPicture';
 import { SignInNeeded } from '@/features/add/SignInNeeded';
 import { ChoiceButton, Notice } from '@/features/add/ui';
 import { Badge, Button, cn, Eyebrow, Icon, IconButton, Skeleton } from '@/ui';
@@ -214,13 +213,6 @@ function TermBody({
             )}
           </div>
         </div>
-        {preview?.picture && (
-          <CardPicture
-            image={preview.picture}
-            showNew={false}
-            className="size-22 overflow-hidden rounded-inner bg-surface-sunken"
-          />
-        )}
       </div>
 
       {mine.length > 0 && <MineMeanings mine={mine} />}

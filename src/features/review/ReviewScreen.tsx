@@ -418,7 +418,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
     const Kind =
       note.term_type === 'contrast'
         ? RecognitionStudy
-        : card.card_type === 'production' || card.card_type === 'image'
+        : card.card_type === 'production'
           ? ProductionStudy
           : card.card_type === 'cloze' && current.view.cloze
             ? ClozeStudy

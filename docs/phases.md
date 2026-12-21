@@ -20,7 +20,8 @@ Current version: **0.5.3** (`package.json`).
 
 After v0.5.3 (no version bump): Turkish-learner level corrections (#32), daily study is word
 study only, reader sheet redesign, deck session size (#36, decisions 0078–0080), the fixes from
-the 2026-11-26 browser review (#37, #39, #40, decisions 0082–0090).
+the 2026-11-26 browser review (#37, #39, #40, decisions 0082–0090), pictures removed (decision
+0091).
 
 ## Open
 

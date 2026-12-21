@@ -10,7 +10,6 @@ import { loadLevelData, levelDataNow, logError } from '@/data';
 import { getProgressView, type ProgressView } from '@/data/progress';
 import {
   type GroupRetention,
-  MIN_ANSWERS,
   RETENTION_DIMENSIONS,
   type RetentionDimension,
   type RetentionStat,
@@ -64,7 +63,6 @@ export function ProgressPanel() {
       ) : (
         <>
           <GapSection view={view} />
-          {view.picture.pictureCards > 0 && <PictureSection view={view} />}
           <GroupsSection view={view} />
           <SeriesSection view={view} />
         </>
@@ -156,69 +154,6 @@ function GapSection({ view }: { view: ProgressView }) {
       ) : (
         <p className="mt-3 text-meta text-fg-muted">{t('progress.gap.noList')}</p>
       )}
-    </Card>
-  );
-}
-
-/**
- * v0.4 İP8, acceptance criterion 8: recall of the English word for meanings with a picture card
- * against meanings without one, in plain words (domain/retention.ts pictureRecallComparison).
- */
-function PictureSection({ view }: { view: ProgressView }) {
-  const { t } = useTranslation();
-  const p = view.picture;
-  const sides = [
-    { key: 'with', label: t('imageCard.progress.with'), stat: p.withPicture },
-    { key: 'without', label: t('imageCard.progress.without'), stat: p.withoutPicture },
-  ] as const;
-  return (
-    <Card
-      as="section"
-      aria-labelledby="picture-recall-title"
-
-      data-testid="picture-recall"
-    >
-      <h2 id="picture-recall-title" className="text-title font-semibold">
-        {t('imageCard.progress.title')}
-      </h2>
-      <dl className="mt-4 grid grid-cols-2 gap-4">
-        {sides.map((d) => (
-          <div key={d.key} className="flex min-w-0 flex-col">
-            <dt className="text-meta text-fg-muted">{d.label}</dt>
-            <dd className="contents">
-              <span
-                className={
-                  d.stat.enough
-                    ? 'tabular mt-1 text-heading font-semibold'
-                    : 'mt-1 text-title text-fg-muted'
-                }
-              >
-                {rateText(t, d.stat)}
-              </span>
-              <span className="mt-1 text-caption text-fg-muted">
-                {t('progress.answers', { count: d.stat.n })}
-              </span>
-            </dd>
-          </div>
-        ))}
-      </dl>
-      <p className="mt-4 text-ui text-fg">
-        {p.diff !== null
-          ? t('imageCard.progress.sentence', {
-              with: formatPercent(p.withPicture.rate!),
-              without: formatPercent(p.withoutPicture.rate!),
-            })
-          : t('imageCard.progress.few', { min: MIN_ANSWERS })}
-      </p>
-      {p.pictureAnswers.n > 0 && (
-        <p className="mt-2 text-meta text-fg-muted">
-          {t('imageCard.progress.own', {
-            rate: rateText(t, p.pictureAnswers),
-            answers: t('progress.answers', { count: p.pictureAnswers.n }),
-          })}
-        </p>
-      )}
-      <p className="mt-3 text-caption text-fg-muted">{t('imageCard.progress.hint')}</p>
     </Card>
   );
 }

@@ -4,12 +4,12 @@
 // from the environment, the level file from the repository.
 
 import { readFileSync } from 'node:fs';
-import { createAnthropic } from '../../supabase/functions/_shared/image-claude.ts';
+import { createAnthropic } from '../../supabase/functions/_shared/claude-client.ts';
 import {
   DEFAULT_GRADED_MODEL,
-  imageModels,
+  checkModel,
   monthlyCapUsd,
-} from '../../supabase/functions/_shared/image-models.ts';
+} from '../../supabase/functions/_shared/claude-models.ts';
 import { parseLevelTable, type LevelTable } from '../../supabase/functions/_shared/graded-coverage.ts';
 import {
   CappedBudgetStore,
@@ -17,8 +17,8 @@ import {
   gradedMonthlyCapUsd,
   monthStartIso,
 } from './graded-budget.ts';
-import { log, serviceClient } from './image-env.ts';
-import type { BatchApi, BatchResult } from './image-jobs.ts';
+import { log, serviceClient } from './claude-env.ts';
+import type { BatchApi, BatchResult } from './batch-api.ts';
 import type { GradedDeps, GradedModels } from './graded-jobs.ts';
 import { SupabaseGradedStore } from './graded-store.ts';
 
@@ -31,7 +31,7 @@ type Env = (key: string) => string | undefined;
 export function gradedModels(env: Env): GradedModels {
   return {
     writer: env('CLAUDE_GRADED_MODEL')?.trim() || DEFAULT_GRADED_MODEL,
-    check: imageModels(env).check,
+    check: checkModel(env),
   };
 }
 

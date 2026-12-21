@@ -2,7 +2,7 @@
 // card that fills the space between the top bar and the answer area on both faces (no jump on
 // flip). Header: the stage pill (tap: what the stages mean) and, on the right, the leech marker,
 // the word level and the speaker. Front: the term (Literata 40), IPA and part of speech. Back:
-// the same head, a hairline, "Anlamı" and "Örnek" with its Turkish and audio, the picture.
+// the same head, a hairline, "Anlamı" and "Örnek" with its Turkish and audio.
 // Mnemonic, more example sentences and the word family follow under the card.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -11,7 +11,6 @@ import { cardFormat } from '@/domain/formatLadder';
 import { studyPosLabel } from './posText';
 import { CardExamples } from '@/features/examples/ExamplesPanel';
 import { CardBackExtras } from '@/features/family/CardBackExtras';
-import { CardPicture } from '@/features/images';
 import { ContrastBack, ContrastFront, LeechBadge, LeechHint, RescuePath } from '@/features/leech';
 import { LevelDialogButton } from '@/features/levels/LevelDetails';
 import { useCardLevel } from '@/features/levels/useWordLevel';
@@ -261,19 +260,11 @@ export function RecognitionFront({
       </CardSurface>
     );
   }
-  const picture = view.image && view.imageOnFront ? view.image : null;
   return (
     <CardSurface onClick={onFlip} className="min-h-full flex-1" testId="study-front">
       <CardHeader view={view} speech={speech} />
       <div className="flex flex-1 flex-col items-center justify-center gap-6 py-8 text-center">
         <Eyebrow>{label}</Eyebrow>
-        {picture && (
-          <CardPicture
-            image={picture}
-            showNew={false}
-            className="aspect-[4/3] h-auto max-h-40 w-full max-w-xs overflow-hidden rounded-inner bg-surface-sunken"
-          />
-        )}
         <TermHead view={view} />
         {/* B2 format ladder (ADR 0071): from Öğrenildi the term alone; the sentence is on the back. */}
         {view.sentence && cardFormat(view.card).sentenceOnFront && (
@@ -310,7 +301,6 @@ export function RecognitionBack({ view, speech }: StudyCardProps) {
         <CardHeader view={view} speech={speech} />
         <div
           className="flex flex-1 flex-col justify-center gap-6 pt-4"
-          data-testid={view.image ? 'meaning-with-picture' : undefined}
         >
           <TermHead view={view} size="title" align="start" />
           <div className="h-px bg-border" />
@@ -319,23 +309,10 @@ export function RecognitionBack({ view, speech }: StudyCardProps) {
             <SenseList view={view} align="start" />
           </div>
           <SentencePanel view={view} speech={speech} />
-          <BackPicture view={view} />
         </div>
       </CardSurface>
       <BackExtras view={view} speech={speech} />
     </>
-  );
-}
-
-/** The sense's picture under the example (pre-generated pictures only), at most 160 px tall. */
-export function BackPicture({ view, showNew = true }: { view: CardView; showNew?: boolean }) {
-  if (!view.image) return null;
-  return (
-    <CardPicture
-      image={view.image}
-      showNew={showNew}
-      className="aspect-[4/3] h-auto max-h-40 w-auto max-w-full self-start overflow-hidden rounded-inner bg-surface-sunken"
-    />
   );
 }
 

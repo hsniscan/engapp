@@ -66,8 +66,7 @@ Bilmen gerekenler: AI özellikleri (metinden kelime çıkarma gibi) için Google
 2.200 karakter (sınır 4000).
 
 Bilerek yazılmayanlar: "en iyi", "1 numara", "garantili", kullanıcı sayısı, puan, fiyat ya da
-"ücretsiz" vaadi (Play'in meta veri politikası ve ileride ücretli katman ihtimali). Görsel kartlar
-(İP3) yayımlanınca "KARTLARDA NELER VAR" bölümüne bir satır eklenir.
+"ücretsiz" vaadi (Play'in meta veri politikası ve ileride ücretli katman ihtimali).
 
 ## Grafikler
 

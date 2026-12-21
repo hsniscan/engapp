@@ -29,8 +29,8 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { monthlyCapUsd } from '../supabase/functions/_shared/image-models.ts';
-import { createAnthropic } from '../supabase/functions/_shared/image-claude.ts';
+import { monthlyCapUsd } from '../supabase/functions/_shared/claude-models.ts';
+import { createAnthropic } from '../supabase/functions/_shared/claude-client.ts';
 import {
   jobCapUsd,
   runCollect,
@@ -44,8 +44,8 @@ import {
 } from './lib/example-bulk-jobs.ts';
 import { SupabaseExampleBulkStore } from './lib/example-bulk-store.ts';
 import { PairIndex, parseLevelIndex } from './lib/example-match.ts';
-import { haveClaudeKey, log, serviceClient } from './lib/image-env.ts';
-import type { BatchApi, BatchResult } from './lib/image-jobs.ts';
+import { haveClaudeKey, log, serviceClient } from './lib/claude-env.ts';
+import type { BatchApi, BatchResult } from './lib/batch-api.ts';
 import { readManythingsPairs, readOfficialPairs } from './lib/tatoeba.ts';
 import { wordBankModel, wordBankReviewModel } from './lib/word-bank-env.ts';
 

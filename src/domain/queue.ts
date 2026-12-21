@@ -27,7 +27,7 @@
 // layer carries to the front of a later day.
 //
 // Study modes (redesign, plan/ogrenme-modeli.md §4): with `cardTypes` set, the queue holds only
-// those card types ("Kelime çalışma" = recognition, "Üretim" = production + image, "Boşluk
+// those card types ("Kelime çalışma" = recognition, "Üretim" = production, "Boşluk
 // doldurma" = cloze). `newIntroducedToday` is then that mode's own first-time counter, and
 // burying changes: a first-time production / cloze / picture card whose recognition sibling
 // was answered today waits until tomorrow, and due reviews follow the sibling rule below.

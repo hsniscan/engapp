@@ -77,7 +77,7 @@ export const privacyTr: LegalDocument = {
           p: '**Kullanım sayaçları.** Günlük AI ve sesli okuma hakkını uygulamak için gün başına kaç çağrı yaptığın sayılır.',
         },
         {
-          p: '**Görseller.** Gizlediğin görseller (ve uygulamanın eski sürümlerinde verdiğin evet/hayır cevapları ile seçtiğin görseller) öğrenme verilerinle birlikte saklanır. Görseller ortak sözlük için bir kez toplu olarak çizilir; uygulama senin adına görsel istemez.',
+          p: '**Görseller.** Uygulama artık görsel göstermez ve görsel üretmez. Eski sürümlerde gizlediğin görseller, verdiğin evet/hayır cevapları ve seçtiğin görseller, varsa, hesabını silene kadar öğrenme verilerinle birlikte saklanır.',
         },
         {
           p: '**Bildirimler.** Hatırlatma bildirimlerini açarsan: tarayıcının bildirim servisi adresi ve şifreleme anahtarları, cihaz ya da tarayıcı adı ve hangi gün hatırlatma gönderildiği.',
@@ -125,7 +125,6 @@ export const privacyTr: LegalDocument = {
             "**Supabase** (veritabanı, giriş, sunucu fonksiyonları): hesabın ve öğrenme verilerin. Sunucular Avrupa Birliği'nde, İrlanda bölgesindedir.",
             '**Cloudflare** (web sitesinin barındırılması): uygulama dosyalarını sunarken IP adresin ve tarayıcı bilgin gibi teknik bağlantı verilerini işler. **Cloudflare R2** (dosya deposu): ortak sözlüğün ses dosyaları ve veritabanının şifrelenmiş yedekleri.',
             '**Google**: Google ile giriş; profil fotoğrafın Google\'ın sunucusundan yüklenir. **Google ML Kit** (yalnızca Android uygulamasında "Fotoğraftan metin" kullanınca): yukarıda anlatılan kullanım ve performans bilgisi; fotoğraf ve metin gönderilmez. **Google Gemini** (AI yedeği ve sesli okuma): Claude\'un aylık bütçesi dolduğunda ya da Claude yanıt vermediğinde, aşağıda Claude için sayılan aynı AI istekleri Gemini ile işlenir; hazır ses dosyası olmayan, sesli okunacak kelime ya da cümle de Gemini\'ye gider.',
-            "**Anthropic Claude** (kelime görselleri, ortak sözlük için toplu olarak bir kez çizilir): yalnızca ortak sözlükteki kelime, sözcük türü ve Türkçe anlamı, kısa bir çizim ipucu, yeniden çizimde hazır bir düzeltme notu ve kontrol için Claude'un çizdiği resmin kendisi. Hesabına, kartlarına ya da cümlelerine ait hiçbir bilgi gönderilmez.",
             "**Anthropic Claude** (AI): kart çıkarmak için gönderdiğin metin parçaları, elle eklediğin kelime, temalara ayırma için kelimelerin ve kısa İngilizce tanımları, haftalık rapor yorumu için yalnızca sayılar. **Anthropic Claude** (Bugünün hikâyesi): yalnızca yukarıda sayılan kelime listesi, seviye, zorluk ve ilgi alanları.",
             '**Tarayıcıların bildirim servisleri** (Google, Mozilla, Apple, Microsoft): web bildirimlerini açtıysan, şifreli hatırlatma metni ("Bugün 12 kart çalışmaya hazır" gibi).',
           ],
@@ -143,7 +142,7 @@ export const privacyTr: LegalDocument = {
       heading: 'Ortak sözlük',
       blocks: [
         {
-          p: 'Kelime anlamları, örnek cümleler, kelime görselleri ve sözlükteki kelimelerin ses dosyaları bütün kullanıcılar için ortaktır. Bu ortak içerik bir kişiye bağlı değildir: kimin eklettiği kaydedilmez ve senin cümlelerini ya da kişisel bilgini içermez. Bu yüzden hesabını sildiğinde ortak sözlük olduğu gibi kalır.',
+          p: 'Kelime anlamları, örnek cümleler ve sözlükteki kelimelerin ses dosyaları bütün kullanıcılar için ortaktır. Bu ortak içerik bir kişiye bağlı değildir: kimin eklettiği kaydedilmez ve senin cümlelerini ya da kişisel bilgini içermez. Bu yüzden hesabını sildiğinde ortak sözlük olduğu gibi kalır.',
         },
       ],
     },

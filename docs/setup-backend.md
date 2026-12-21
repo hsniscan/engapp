@@ -90,7 +90,7 @@ In the GitHub repository: **Settings → Secrets and variables → Actions**.
 | `SUPABASE_SERVICE_ROLE_KEY` | recommended, for every scheduled job (steps 9, 12, 14–16, 19): **Project Settings → API Keys** → the `service_role` key or a secret key (`sb_secret_…`). Without it the job reads the key with `SUPABASE_ACCESS_TOKEN`, which then needs API key read access |
 | `BACKUP_PASSPHRASE`         | **required since v0.5.2** (step 20): a long random passphrase (e.g. `openssl rand -base64 32`). Every database backup is encrypted with it. **Keep a copy outside GitHub** (password manager or paper): without it no backup can be read. The deploy refuses to migrate without it |
 | `R2_BACKUP_BUCKET`, `R2_BACKUP_ACCESS_KEY_ID`, `R2_BACKUP_SECRET_ACCESS_KEY` | recommended (step 20): a **private** R2 bucket and an API token limited to it, only for backups. Without them the backups go to the audio bucket under `backups/` (still encrypted) |
-| `ANTHROPIC_API_KEY`         | optional, for pictures (step 12) and the text AI fallback (step 16): `https://console.anthropic.com/settings/keys` → **Create Key** → copy (starts with `sk-ant-`)                                                                  |
+| `ANTHROPIC_API_KEY`         | the text AI and the content jobs (step 16): `https://console.anthropic.com/settings/keys` → **Create Key** → copy (starts with `sk-ant-`)                                                                  |
 
 **Variables** tab → **New repository variable** (all optional; defaults in brackets):
 
@@ -109,17 +109,15 @@ In the GitHub repository: **Settings → Secrets and variables → Actions**.
 | `AI_TEXT_PRIMARY`           | `gemini`: Gemini first and Claude only when Gemini's quota runs out (the v0.5 order) [`claude`]           |
 | `SKIP_PRE_MIGRATION_BACKUP` | `true`: deploy without the backup before migrating (only if the backup itself is broken) [off]            |
 | `AI_SYSTEM_DAILY_LIMIT`     | model calls per UTC day for system jobs (the level job), separate from users' budgets [`100`]             |
-| `CLAUDE_MONTHLY_CREDIT_USD` | the monthly Claude credit in USD; pictures may use 80 % of it [`100`]                                     |
-| `APP_ADMIN_USER_ID`         | your Supabase user id (step 12): who may open the picture review screen [none]                            |
-| `CLAUDE_IMAGE_MODEL`        | model that draws pictures [`claude-sonnet-5-5`]                                                           |
-| `CLAUDE_CHECK_MODEL`        | model that scores and checks pictures [`claude-haiku-5-5`]                                                |
+| `CLAUDE_MONTHLY_CREDIT_USD` | the monthly Claude credit in USD; the content jobs may use 80 % of it [`100`]                                     |
+| `APP_ADMIN_USER_ID`         | your Supabase user id (step 12): the app admin; no screen uses it since pictures were removed [none]                            |
+| `CLAUDE_CHECK_MODEL`        | model that checks library texts and word meanings [`claude-haiku-5-5`]                                                |
 | `CLAUDE_WORDBANK_MODEL`     | model of the word bank job (step 14) [`CLAUDE_CHECK_MODEL`]                                               |
 | `WORD_BANK_NIGHTLY`         | `true`: the word bank job also runs every night (step 14) [off]                                           |
 | `TTS_PREGEN_WEEKLY`         | `false`: the pronunciation audio job stops its Sunday run for new words (step 15) [on]                   |
 | `GRADED_BULK`               | `false`: the reading library job stops writing new texts (step 16) [on]                                   |
 | `GRADED_MONTHLY_USD`        | the reading library's own monthly Claude cap in US$ (step 16) [20]                                        |
 | `AUDIO_MAX_BYTES`           | most bytes the pre-generated audio may take in its bucket (step 15) [6 GB on R2, 0.9 GB on Supabase]     |
-| `IMAGE_MONTHLY_USD`         | pictures' own monthly ceiling in US$ on the shared Claude budget [`50`, owner 2026-11-05]                 |
 | `CLAUDE_TEXT_MONTHLY_USD`   | monthly cap in USD for Claude text AI: every text feature, stories, level job (the library has its own cap) [`30`, owner 2026-11-05] |
 | `CLAUDE_GRADED_MODEL`       | model that writes library texts [`claude-sonnet-5-5`]                                                     |
 | `GRADED_PER_CELL`           | library texts per level and core topic [`9`]                                                              |
@@ -283,59 +281,24 @@ the normal deploy (step 5). It needs no secret beyond the service role key every
    - **Store listing:** `listing-tr.md`, `listing-en.md`, images from `screenshots/` and `graphics/`;
    - **Closed test:** `testers-message-tr.md`.
 
-## 12. Pictures (v0.4)
+## 12. Shared Claude budget (was: Pictures)
 
-Pictures are drawn by Claude, only in bulk by the nightly job, and shipped to every user
-(docs/ai-image.md, decisions 0029, 0030 and 0061: there is no "draw now" in the app any more).
-Nothing breaks without them: until the key is set, the picture workflow ends with a notice.
+Pictures were removed (decision 0091); there is no picture workflow any more. What this step set
+up for them is still used by the other content jobs: the `ANTHROPIC_API_KEY` secret (step 4) and
+the monthly credit `CLAUDE_MONTHLY_CREDIT_USD` (default 100, of which the jobs may use 80 %).
 
-1. **Key.** Create an API key in the Anthropic Console
-   (`https://console.anthropic.com/settings/keys`) and add it as the repository secret
-   `ANTHROPIC_API_KEY` (step 4). The picture workflow reads it directly; the deploy workflow
-   copies it into the function secrets for the Claude text fallback and the daily story (never
-   printed).
-2. **Credit.** Set the repository variable `CLAUDE_MONTHLY_CREDIT_USD` to the monthly amount you
-   want to spend on Claude (default 100). Pictures stop for the month at 80 % of it; every call
-   is reserved before it is sent, so the cap holds even with many users at once. Also set a
-   **spending limit** in the Console (**Settings → Limits**) as a second guard.
-3. **Reviewer.** Find your user id in **Authentication → Users** (the row with your Google
-   address, column UID) and set it as the repository variable `APP_ADMIN_USER_ID`. The next
-   deploy adds it to `public.app_admins`. Without GitHub, run once in **SQL Editor**:
-   `insert into public.app_admins (user_id) values ('<your user id>') on conflict do nothing;`
-4. **Deploy** (step 5) so the migration and the secrets are in place.
-5. **Pilot.** **Actions → Picture jobs → Run workflow**, job `pilot`: draws 50 random concrete
-   words now and stores them for review. The log lists each picture with its cost and the total;
-   the report is kept as the run's `pilot-report` artifact. Judge them in the app's review
-   screen before letting the nightly job run on its own.
-6. **Nightly.** `.github/workflows/images.yml` runs every night at 01:30 UTC: it collects the
-   previous night's batch (checks, stores pictures for review) and scores new words. Extra runs every two hours until 12:45 UTC only collect, so a batch's pictures arrive soon after it finishes. It sends
-   the next batch (half price, up to 2,000 pictures) every night: bulk drawing is on by default
-   since the switch to watercolour pictures (`image-v2`, 2026-10-25), which also redraws every
-   flat `image-v1` picture. To pause it, set the repository variable **`IMAGE_BULK`** to `false`
-   (**Settings → Secrets and variables → Actions → Variables**). Other jobs by hand:
-   `visualize`, `submit`, `collect`.
-7. **Bulk order (İP9).** The nightly batch takes queued senses in this order: senses in your
-   cards, then in other users' cards, then words within your level ±1 (your level in
-   **Ayarlar → Seviye**) most frequent first, then the rest of the 5,000 most frequent words.
-   Only meanings scored 1 to 3 for "can be drawn" are queued (`VISUAL_AUTO_MIN`; the model may
-   still decline); a redraw from the review screen always comes first. Up to
-   2,000 pictures a night (`count` / `--max`), always inside the monthly cap (decision 0037).
-   `node scripts/img-report.ts` (job `report`) prints the counts that size the redraw: senses
-   by visualizability, requests by state, pictures by prompt version and status.
+Check: in **SQL Editor**, `select * from public.image_budget_status();` shows this month's cap
+and spending (the tables kept their old name).
 
-Optional variables: `CLAUDE_IMAGE_MODEL`, `CLAUDE_CHECK_MODEL` (defaults in `_shared/image-models.ts`). The picture
-workflow also needs the service-role key, exactly like the level job (step 9).
-
-Check: in **SQL Editor**,
-`select * from public.image_budget_status();` shows this month's cap and spending, and
-`select status, count(*) from public.lexicon_images group by 1;` grows after each night.
+The repository variables `CLAUDE_IMAGE_MODEL`, `IMAGE_MONTHLY_USD` and `IMAGE_BULK` do nothing
+now and can be deleted.
 
 ## 13. Job health (v0.4)
 
-Both nightly jobs (Level job, Picture jobs) write a heartbeat at the end of every run into
+The nightly Level job writes a heartbeat at the end of every run into
 `public.job_runs` (service role only, no user data). Each run reads the others' rows: a job
 without a good run for 36 hours shows a **warning** in the next run's log and summary
-(`Job 'images' has not finished well for 49 hours`). By hand, in **SQL Editor**:
+(`Job 'levels' has not finished well for 49 hours`). By hand, in **SQL Editor**:
 `select job, status, last_run_at, last_ok_at, runs, details from public.job_runs;`.
 
 When a job is late: **Actions → the workflow** — is it disabled (GitHub disables schedules in
@@ -356,7 +319,7 @@ screen says it is still empty (nothing else is affected).
 
 Needs: the migration `20261026001100_word_bank.sql` deployed (step 5), `ANTHROPIC_API_KEY`
 (step 12.1), and the service-role key exactly like the level job (step 9). It spends from the
-same monthly Claude credit as the pictures (`CLAUDE_MONTHLY_CREDIT_USD`, 80 % cap); the whole
+shared monthly Claude credit (`CLAUDE_MONTHLY_CREDIT_USD`, 80 % cap); the whole
 list is expected to cost about **$2** (upper bound reserved per batch ≈ $8).
 
 1. **Plan.** **Actions → Word bank job → Run workflow**, job `plan`. Sends nothing; the log
@@ -449,7 +412,7 @@ pictures.
 1. **Deploy** (step 5), so that the migrations `20261101000500_text_budget.sql` and
    `20261101000510_graded_texts.sql` are in place.
 2. **Cap.** This is optional. Since v0.5.3 the library draws on the shared monthly Claude
-   budget (like pictures) and has its own monthly cap on top: 20 USD by default, the run's
+   budget and has its own monthly cap on top: 20 USD by default, the run's
    `cap_usd` input or the repository variable `GRADED_MONTHLY_USD`. A batch that would pass
    either cap is not sent. The app's own text cap (`CLAUDE_TEXT_MONTHLY_USD`) is left alone.
 3. **Plan.** Go to **Actions → Graded library → Run workflow**, job `plan`. It sends nothing.
@@ -488,7 +451,7 @@ deploys `fetch-article`. Optional variables (step 4): `ARTICLE_DAILY_LIMIT`,
   ai-report, ai-contrast and ai-story ask Claude Sonnet first, under the monthly text budget
   (`CLAUDE_TEXT_MONTHLY_USD`) and the user's share of it; Gemini answers whenever Claude
   cannot (the month or the share is used up, an outage, no key). It uses the
-  `ANTHROPIC_API_KEY` secret that pictures already use; without it everything runs on Gemini
+  `ANTHROPIC_API_KEY` secret; without it everything runs on Gemini
   as before. Each Claude call is booked in `text_budget` and logged as `text spend`.
 - Check after deploy: **Edge Functions → fetch-article → Logs** shows `extracted` lines with
   sizes only, never an address.
@@ -496,7 +459,7 @@ deploys `fetch-article`. Optional variables (step 4): `ARTICLE_DAILY_LIMIT`,
 ## 18. Bugünün hikâyesi (v0.5)
 
 Nothing new to create: the deploy (step 5) applies `20261101000800_story.sql` and deploys
-`ai-story`. It needs the `ANTHROPIC_API_KEY` secret that pictures already use (without it the
+`ai-story`. It needs the `ANTHROPIC_API_KEY` secret (without it the
 app says the story cannot be written right now). Optional variables (step 4):
 `STORY_DAILY_LIMIT`, `CLAUDE_STORY_MODEL`, `CLAUDE_TEXT_MONTHLY_USD`.
 
@@ -631,7 +594,7 @@ Decision 0076 (with a short Turkish checklist at its end).
    write**, nothing else, the longest expiry.
 2. Repository secret `GH_DISPATCH_TOKEN` = that token (step 4).
 3. **Actions → Supabase → Run workflow**: the deploy copies the token into Supabase Vault.
-   From then on pg_cron starts the backup, the health check, the level, library and picture
+   From then on pg_cron starts the backup, the health check, the level and library
    jobs on time; GitHub's own schedules only catch misses, and a run that finds tonight's work
    already done skips itself ("Skipped: …" notice).
 4. Check: next morning the **Health check** run shows `gh_dispatch ok`. In the SQL editor:

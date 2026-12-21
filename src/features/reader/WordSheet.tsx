@@ -26,7 +26,6 @@ import type { WordStage } from '@/domain/stages';
 import type { Id } from '@/domain/types';
 import { useAuth } from '@/features/auth/session';
 import { locateTerm } from '@/features/cards/locateTerm';
-import { CardPicture } from '@/features/images';
 import { lookupLexicon } from '@/features/import/lexicon';
 import { playPronunciation, usePronunciationBusy } from '@/features/review/pronunciation';
 import type { VoicePref } from '@/features/review/useSpeech';
@@ -137,7 +136,6 @@ function useWordLookup(pick: WordPick | null, glosses?: readonly TextGloss[]): L
             lexiconTermId: res.senses[0]?.lexicon_term_id ?? null,
             ipa: res.senses.find((s) => s.ipa)?.ipa ?? null,
             meanings,
-            picture: null,
           },
         });
       } catch (e) {
@@ -440,15 +438,7 @@ function SheetBody({
               </Button>
             </div>
           )}
-          {/* The picture last, across the whole sheet (never over the meaning). */}
-          {lookup.info.picture && (
-            <CardPicture
-              image={lookup.info.picture}
-              showNew={false}
-              className="h-[min(15rem,32dvh)] w-full justify-center overflow-hidden rounded-inner bg-surface-sunken p-2"
-            />
-          )}
-          {/* Where the word stands, last (under the picture). */}
+          {/* Where the word stands, last. */}
           {noteId && (
             <div className="flex flex-col items-center gap-1 text-center">
               <p className="flex items-center gap-2 text-ui font-medium text-success-text">

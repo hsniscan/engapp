@@ -24,7 +24,6 @@ import type { StudyMode } from '@/domain/studyMode';
 import { sessionCards } from '@/domain/studyOptions';
 import { type AnswerMode, Rating, type Id, type RatingValue } from '@/domain/types';
 import type { LeechNotice } from '@/features/leech';
-import { canShowPicture, preloadPicture } from '@/features/images/picture';
 
 export const MAX_ANSWER_MS = 60_000;
 
@@ -92,13 +91,10 @@ export interface SessionStart {
 
 const now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now());
 
-/**
- * A card the session can show. A picture card (v0.4 İP8) needs its picture: one missing on this
- * device (offline before the fetch) or refused by the sanitizer is skipped for the session.
- */
+/** A card the session can show. Picture cards of older versions never are (decision 0091). */
 export function canShow(view: CardView | null | undefined): boolean {
   if (!view || view.card.deleted_at !== null || view.card.suspended) return false;
-  return view.card.card_type !== 'image' || canShowPicture(view.image);
+  return view.card.card_type !== 'image';
 }
 
 /**
@@ -159,8 +155,6 @@ export function useReviewSession(
   const stateRef = useRef(state);
   const upcoming = useRef<QueueItem[]>([]);
   const views = useRef(new Map<Id, CardView | null>());
-  /** Picture cards without a picture: left out until the session ends. */
-  const skipped = useRef(new Set<Id>());
   const pendingViews = useRef(new Map<Id, Promise<CardView | null>>());
   const chain = useRef<Promise<void>>(Promise.resolve());
   const seq = useRef(0);
@@ -239,8 +233,7 @@ export function useReviewSession(
 
   const prefetch = useCallback(() => {
     const next = upcoming.current[0];
-    // v0.4: the next card's picture is built and decoded while this card is on screen.
-    if (next) void loadView(next.card_id).then((v) => preloadPicture(v?.image));
+    if (next) void loadView(next.card_id);
   }, [loadView]);
 
   const remainingCount = (current: CurrentCard | null) =>
@@ -268,10 +261,7 @@ export function useReviewSession(
       const item = upcoming.current.shift()!;
       const cached = views.current.get(item.card_id);
       const view = cached !== undefined ? cached : await loadView(item.card_id);
-      if (!view || !canShow(view)) {
-        if (view?.card.card_type === 'image') skipped.current.add(view.card.id);
-        continue;
-      }
+      if (!view || !canShow(view)) continue;
       show({ view, kind: item.kind });
       return true;
     }
@@ -290,7 +280,7 @@ export function useReviewSession(
       if (mySeq !== seq.current || !alive.current) return;
       const currentId = stateRef.current.current?.view.card.id;
       upcoming.current = capItems(q.items)
-        .filter((i) => i.card_id !== currentId && !skipped.current.has(i.card_id))
+        .filter((i) => i.card_id !== currentId)
         .map(({ card_id, note_id, kind }) => ({ card_id, note_id, kind }));
       const s = stateRef.current;
       if (s.phase === 'waiting') {
@@ -323,7 +313,6 @@ export function useReviewSession(
       carryPostponed(q.postponed);
       if (cancelled) return;
       setStart({ todayActive: streak.todayActive, streak: streak.currentStreak });
-      skipped.current.clear();
       chosen.current.clear();
       sessionCap.current = sessionCards(settings);
       upcoming.current = capItems(q.items).map(({ card_id, note_id, kind }) => ({ card_id, note_id, kind }));

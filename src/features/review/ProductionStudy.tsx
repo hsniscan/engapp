@@ -1,5 +1,5 @@
 // Üretim (Türkçe → İngilizce; v0.5.2 "Çam" card, ADR 0066): the Turkish
-// meaning (or the picture, for a picture card) and the sentence with a blank; the user types the
+// meaning and the sentence with a blank; the user types the
 // English, or asks for the first letter, or gives up. The result shows a letter-by-letter diff
 // and suggests a button; any button can still be chosen.
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
@@ -8,8 +8,6 @@ import type { CardView } from '@/data';
 import { type AnswerCheck, checkAnswer, diffLetters, suggestRating } from '@/domain/answerCheck';
 import { cardFormat } from '@/domain/formatLadder';
 import { Rating } from '@/domain/types';
-import { studyPosLabel } from './posText';
-import { CardPicture } from '@/features/images';
 import { LeechHint } from '@/features/leech';
 import { Button, cn, Eyebrow, Icon, type IconName } from '@/ui';
 import { useProductionAnswerMode } from './answerMode';
@@ -296,11 +294,10 @@ export function ProductionStudy({
   const [mode, setMode] = useProductionAnswerMode();
   const checking = useRef(false);
   const label = useModeLabel(view, true);
-  const { card, note, sense } = view;
-  const picture = card.card_type === 'image' && view.image ? view.image : null;
+  const { card, note } = view;
   // "Aklımdan" (no typing): the answer is shown and rated without a check.
   const flip = mode === 'flip';
-  const sentenceAsHint = cardFormat(card).sentenceAsHint && !picture && !!view.sentence && !!blankSpan(view);
+  const sentenceAsHint = cardFormat(card).sentenceAsHint && !!view.sentence && !!blankSpan(view);
   const usedHint = hintShown || (sentenceAsHint && sentenceShown);
 
   const submit = (answer: string) => {
@@ -318,27 +315,8 @@ export function ProductionStudy({
         <CardHeader view={view} speak={false} />
         <div className="flex flex-1 flex-col justify-center gap-5 py-6">
           <Eyebrow>{label}</Eyebrow>
-          {picture ? (
-            <div className="flex flex-col items-center gap-2">
-              <CardPicture
-                image={picture}
-                showNew={false}
-                className="size-44 overflow-hidden rounded-inner sm:size-56"
-              />
-              <p className="text-ui text-fg-muted">{t('review.promptImage')}</p>
-              {sense?.pos && (
-                <p className="text-ui text-fg-muted">
-                  <span className="sr-only">
-                    {t('imageCard.pos', { pos: studyPosLabel(t, sense.pos) })}
-                  </span>
-                  <span aria-hidden="true">{studyPosLabel(t, sense.pos)}</span>
-                </p>
-              )}
-            </div>
-          ) : (
-            <MeaningBlock view={view} gloss={false} />
-          )}
-          {!picture && view.sentence && (!sentenceAsHint || sentenceShown) && <BlankedSentenceBox view={view} />}
+          <MeaningBlock view={view} gloss={false} />
+          {view.sentence && (!sentenceAsHint || sentenceShown) && <BlankedSentenceBox view={view} />}
           {hintShown && view.hint && (
             <p className="font-serif text-heading tracking-[0.18em] text-fg-muted" data-testid="first-letter">
               <span className="sr-only">{t('review.firstLetter')} </span>
@@ -420,24 +398,8 @@ export function ProductionStudy({
         <CardHeader view={view} speech={speech} />
         <div
           className="flex flex-1 flex-col justify-center gap-5 pt-4"
-          data-testid={view.image ? 'meaning-with-picture' : undefined}
         >
-          {view.image ? (
-            // The picture sits next to the meaning, small: below the sentence it fell under the
-            // rating bar on a 360 px phone (2026-11-26 #10).
-            <div className="flex items-start gap-4">
-              <div className="min-w-0 flex-1">
-                <MeaningBlock view={view} size="md" />
-              </div>
-              <CardPicture
-                image={view.image}
-                showNew={!picture}
-                className="size-20 overflow-hidden rounded-inner bg-surface-sunken sm:size-28"
-              />
-            </div>
-          ) : (
-            <MeaningBlock view={view} size="md" />
-          )}
+          <MeaningBlock view={view} size="md" />
           <div className={cn('flex flex-col gap-3', unchecked ? 'rounded-inner bg-surface-sunken p-4' : verdictBox(result.verdict))}>
             {unchecked ? (
               <p

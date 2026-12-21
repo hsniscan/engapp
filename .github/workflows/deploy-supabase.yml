@@ -7,8 +7,6 @@
 #   SUPABASE_DB_PASSWORD    the database password of the project
 #   ANTHROPIC_API_KEY       Claude API key: the primary model of every text AI task and the daily
 #                           story (Claude Sonnet under CLAUDE_TEXT_MONTHLY_USD, decision 0077).
-#                           Pictures are drawn only by the nightly job (images.yml), which reads
-#                           its own copy of the secret.
 #   GEMINI_API_KEY          Google AI Studio API key: the free fallback of the text tasks when
 #                           Claude's budget is used up or Claude is down, and pronunciation audio
 #                           of words without a pre-made file. At least one of the two is required.
@@ -237,7 +235,7 @@ jobs:
           # the code's default (model-defaults.ts) applies only when the secret is absent.
           unset_names=()
           for v in GEMINI_MODEL GEMINI_FALLBACK_MODEL GEMINI_TTS_MODEL GEMINI_TTS_FALLBACK_MODEL \
-                   CLAUDE_IMAGE_MODEL CLAUDE_CHECK_MODEL CLAUDE_TEXT_MODEL CLAUDE_STORY_MODEL; do
+                   CLAUDE_CHECK_MODEL CLAUDE_TEXT_MODEL CLAUDE_STORY_MODEL; do
             if [ -z "${!v:-}" ]; then unset_names+=("$v"); fi
           done
           existing="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF")"

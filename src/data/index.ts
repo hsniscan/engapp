@@ -7,14 +7,7 @@ export * from './queries';
 export * from './wordStages';
 export * from './examples';
 export * from './mnemonics';
-export * from './images';
-export {
-  imageCardsSignature,
-  imageCardsWithoutPicture,
-  reconcileImageCards,
-  setImageCardsEnabled,
-  type ReconcileOptions,
-} from './imageCards';
+export { retirePictureCards } from './pictureCards';
 export {
   computeWeeklySummary,
   deferReportDraft,

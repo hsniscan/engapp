@@ -36,7 +36,6 @@ const PREVIEW: QuickPreview = {
   lexiconTermId: null,
   owned: null,
   mine: [],
-  picture: null,
 };
 
 // The page's data layer is mocked: the sheet is tested on fixed data.

@@ -1,14 +1,14 @@
 // Wiring of the word-bank job for the command line (scripts/word-bank.ts): service-role
 // Supabase client, Claude Message Batches API, model and monthly cap from the environment.
 
-import { createAnthropic } from '../../supabase/functions/_shared/image-claude.ts';
+import { createAnthropic } from '../../supabase/functions/_shared/claude-client.ts';
 import {
   DEFAULT_WORDBANK_REVIEW_MODEL,
-  imageModels,
+  checkModel,
   monthlyCapUsd,
-} from '../../supabase/functions/_shared/image-models.ts';
-import { log, serviceClient } from './image-env.ts';
-import type { BatchApi, BatchResult } from './image-jobs.ts';
+} from '../../supabase/functions/_shared/claude-models.ts';
+import { log, serviceClient } from './claude-env.ts';
+import type { BatchApi, BatchResult } from './batch-api.ts';
 import type { WordBankDeps } from './word-bank-jobs.ts';
 import type { ReviewDeps } from './word-bank-review.ts';
 import { SupabaseWordBankReviewStore, SupabaseWordBankStore } from './word-bank-store.ts';
@@ -20,12 +20,12 @@ type Env = (key: string) => string | undefined;
  * Haiku by default). Never hard-coded here (AGENTS.md rule 5).
  */
 export function wordBankModel(env: Env): string {
-  return env('CLAUDE_WORDBANK_MODEL')?.trim() || imageModels(env).check;
+  return env('CLAUDE_WORDBANK_MODEL')?.trim() || checkModel(env);
 }
 
 /**
  * The review pass's model (decision 0040): CLAUDE_WORDBANK_REVIEW_MODEL, else the default in
- * _shared/image-models.ts (Claude Sonnet 5.5).
+ * _shared/claude-models.ts (Claude Sonnet 5.5).
  */
 export function wordBankReviewModel(env: Env): string {
   return env('CLAUDE_WORDBANK_REVIEW_MODEL')?.trim() || DEFAULT_WORDBANK_REVIEW_MODEL;

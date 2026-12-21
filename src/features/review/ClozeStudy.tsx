@@ -21,7 +21,6 @@ import { AnswerInput, CardTextButton, LetterDiff, VerdictLine } from './Producti
 import { RatingBar } from './RatingBar';
 import {
   BackExtras,
-  BackPicture,
   BackRegion,
   CardHeader,
   CardSurface,
@@ -297,7 +296,6 @@ export function ClozeStudy(kp: KindProps) {
             {sense && <span className="text-lead font-medium text-fg">{meaningOf(sense)}</span>}
             <Ipa ipa={view.note.ipa} />
           </div>
-          <BackPicture view={view} />
         </div>
       </CardSurface>
       {pickedWrong?.meaning && (

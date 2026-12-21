@@ -43,7 +43,7 @@ import {
   parseLevelIndex,
   wordRank,
 } from './example-match.ts';
-import type { BatchApi, BatchResult } from './image-jobs.ts';
+import type { BatchApi, BatchResult } from './batch-api.ts';
 import {
   joinPairs,
   parseDetailedLine,

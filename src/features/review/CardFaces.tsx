@@ -10,35 +10,12 @@ import { useCardLevel } from '@/features/levels/useWordLevel';
 import { CardExamples } from '@/features/examples/ExamplesPanel';
 import { CardBackExtras } from '@/features/family/CardBackExtras';
 import { ContrastBack, ContrastFront, LeechBadge, LeechHint } from '@/features/leech';
-import { CardPicture } from '@/features/images';
 import { CardMnemonic } from '@/features/mnemonics';
 import { Badge, cn, Eyebrow, IconButton } from '@/ui';
 import { usePronunciationBusy } from './pronunciation';
 
 const meaningOf = (s: Pick<Sense, 'meaning_tr' | 'meaning_tr_override'>) =>
   s.meaning_tr_override ?? s.meaning_tr;
-
-/**
- * v0.4 İP3: the sense's picture beside its meaning on the back. Without a picture the meaning
- * stays centred as before; with one the two sit side by side, also on a 360 px phone.
- */
-function BesidePicture({ view, children, className }: { view: CardView; children: ReactNode; className?: string }) {
-  const image = view.image ?? null;
-  if (!image) return <>{children}</>;
-  return (
-    <div className={cn('flex w-full max-w-md items-center justify-center gap-4 sm:gap-5', className)} data-testid="meaning-with-picture">
-      <CardPicture image={image} className="size-22 sm:size-28" />
-      <div className="flex min-w-0 flex-1 flex-col items-start text-left">{children}</div>
-    </div>
-  );
-}
-
-/** v0.4 İP3: the picture on the front too, when the user turned that on. */
-function FrontPicture({ view }: { view: CardView }) {
-  const image = view.image ?? null;
-  if (!image || !view.imageOnFront) return null;
-  return <CardPicture image={image} showNew={false} className="mt-1 size-24 sm:size-28" />;
-}
 
 /** The sentence with the term set apart. Falls back to a text search when no span is stored. */
 export function Sentence({
@@ -285,7 +262,7 @@ const promptKey = {
   recognition: 'review.promptRecognition',
   production: 'review.promptProduction',
   cloze: 'review.promptCloze',
-  image: 'review.promptImage',
+  image: 'review.promptProduction', // legacy type, never shown (decision 0091)
   dictation: 'modes.dictation.prompt',
 } as const;
 
@@ -310,27 +287,7 @@ export const CardFront = memo(function CardFront({ view, isNew, speech }: FacePr
     );
   }
 
-  // v0.4 İP8: the picture asks for the English word; the part of speech narrows it down.
-  if (card.card_type === 'image' && sense && view.image) {
-    return (
-      <Face prompt={prompt} isNew={isNew} aside={marker} className="gap-4">
-        <CardPicture image={view.image} showNew={false} className="size-44 sm:size-56" />
-        {sense.pos && (
-          <p className="text-ui text-fg-muted">
-            <span className="sr-only">{t('imageCard.pos', { pos: studyPosLabel(t, sense.pos) })}</span>
-            <span aria-hidden="true" className="font-serif italic">
-              {studyPosLabel(t, sense.pos)}
-            </span>
-          </p>
-        )}
-        <LeechHint view={view} />
-      </Face>
-    );
-  }
-
-  // A picture card whose picture is gone (the session skips those; a practice round may not)
-  // asks like a production card instead of showing an empty frame.
-  if ((card.card_type === 'production' || card.card_type === 'image') && sense) {
+  if (card.card_type === 'production' && sense) {
     return (
       <Face prompt={prompt} isNew={isNew} aside={marker}>
         <p className="text-page font-semibold text-fg">
@@ -342,7 +299,6 @@ export const CardFront = memo(function CardFront({ view, isNew, speech }: FacePr
             <span lang="en">{hint}</span>
           </p>
         )}
-        <FrontPicture view={view} />
         <LeechHint view={view} />
       </Face>
     );
@@ -371,7 +327,6 @@ export const CardFront = memo(function CardFront({ view, isNew, speech }: FacePr
           </span>
           <p className="text-title font-medium text-fg-muted">{meaningOf(sense)}</p>
         </div>
-        <FrontPicture view={view} />
         <LeechHint view={view} />
       </Face>
     );
@@ -390,7 +345,6 @@ export const CardFront = memo(function CardFront({ view, isNew, speech }: FacePr
           className="mt-3 max-w-md"
         />
       )}
-      <FrontPicture view={view} />
       <LeechHint view={view} />
     </Face>
   );
@@ -510,9 +464,7 @@ export const CardBack = memo(function CardBack({ view, isNew, speech }: FaceProp
           </div>
           <Ipa ipa={note.ipa} />
         </div>
-        <BesidePicture view={view}>
-          <SenseList view={view} align={view.image ? 'start' : 'center'} />
-        </BesidePicture>
+        <SenseList view={view} align="center" />
         {/* The mnemonic of the sense asked this time (a split card: always its own sense). */}
         {(sense ? [sense] : view.senses).map((s) => (
           <CardMnemonic key={s.id} senseId={s.id} className="text-center" />
@@ -554,17 +506,15 @@ export const CardBack = memo(function CardBack({ view, isNew, speech }: FaceProp
         </div>
       </div>
       <div className="flex w-full max-w-md flex-col items-center gap-1 border-t border-border pt-4">
-        <BesidePicture view={view}>
-          <p className="text-title font-semibold break-words text-fg">{meaningOf(sense)}</p>
-          {sense.gloss_en && (
-            <p lang="en" className="font-serif text-meta text-fg-muted">
-              {sense.gloss_en}
-            </p>
-          )}
-        </BesidePicture>
+        <p className="text-title font-semibold break-words text-fg">{meaningOf(sense)}</p>
+        {sense.gloss_en && (
+          <p lang="en" className="font-serif text-meta text-fg-muted">
+            {sense.gloss_en}
+          </p>
+        )}
       </div>
       <CardMnemonic senseId={sense.id} className="text-center" />
-      {(card.card_type === 'production' || card.card_type === 'image') && sentence}
+      {card.card_type === 'production' && sentence}
       <OwnSentence view={view} speech={speech} />
       {examples}
       <CardBackExtras note={note} />

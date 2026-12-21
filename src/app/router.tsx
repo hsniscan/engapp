@@ -253,20 +253,6 @@ const children: RouteObject[] = [
       Component: (await import('@/features/leveltest/LevelTestScreen')).LevelTestRoute,
     }),
   },
-  {
-    path: 'admin/images',
-    // Entered from Ayarlar → Gelişmiş: the top bar's ✕ goes back there (the page has no
-    // back arrow of its own, like every other immersive screen).
-    handle: {
-      immersive: true,
-      exitTo: '/settings/gelismis',
-      exitLabelKey: 'imageReview.close',
-    } satisfies RouteHandle,
-    HydrateFallback: () => null,
-    lazy: async () => ({
-      Component: (await import('@/features/imageReview/ImageReviewPage')).ImageReviewRoute,
-    }),
-  },
   { path: 'auth', element: <AuthPage /> },
   {
     // "Paylaş → Engapp": Android share sheet and the PWA's Web Share Target (decision 0034).
@@ -313,7 +299,6 @@ const TITLES: Record<string, RouteHandle['title']> = {
       defaultValue: t('pageTitle.settings'),
     }),
   'level-test': 'levelTest',
-  'admin/images': 'adminImages',
   auth: 'auth',
   share: 'share',
   '*': 'notFound',

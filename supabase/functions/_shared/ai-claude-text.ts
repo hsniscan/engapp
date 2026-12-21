@@ -13,7 +13,7 @@ import {
   type GenerateJsonRequest,
   type GenerateJsonResult,
 } from './ai-provider.ts';
-import { callCostUsd, reserveUsd, tokenBound } from './image-models.ts';
+import { callCostUsd, reserveUsd, tokenBound } from './claude-models.ts';
 import { DEFAULT_CLAUDE_TEXT_MODEL, MODELS_WITHOUT_TEXT_THINKING } from './model-defaults.ts';
 import { reserveTextBudget, settleTextBudget, type TextBudget } from './text-budget.ts';
 

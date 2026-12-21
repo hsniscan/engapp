@@ -29,7 +29,6 @@ only from `@/data` (`src/data/index.ts`).
 | chunk_cache, import_jobs, import_candidates | no | | Owned by the AI layer. Since Dexie v10 (v0.2 İP4, smart extraction) a candidate also has `cefr` / `cefr_source` (its sense's level), `bucket` (`for_you` / `easy` / `known` / `too_hard`; null until the job's last chunk is in), `from_list` (from a vocabulary-list chunk) and `rank` (display order); the v10 upgrade put rows of older jobs in `known` ("zaten var") or `for_you` with their selection unchanged. Decision 0018. |
 | anki_imports | no | `id` (= the import's source id), `created_at` | v0.3 İP1 (Dexie v12, decision 0019): one Anki import's counts, the note ids it created and the "Sözlükle eşleştir" queue (`enrich`: status, pending note ids, matched / term-only / unmatched, `paused_until`). Local only; cleared with the account's data. |
 | ref_cache | no | `key` | Static reference files fetched lazily, with their checksum. Currently `morphology`: word families, roots and affixes (decision 0014). Device-level: kept when switching or copying accounts (Dexie v6). |
-| images | no (read-only cache) | `id`, `sense_id`, `fetched_at` | v0.4 İP3 (Dexie v21, decision 0031): copies of `public.lexicon_images` rows the user may see (`approved`, and `review` rows of senses in their cards): `sense_id` (a **lexicon** sense id), `variant`, `svg` (stored light palette, sanitized again before it is shown), `alt_tr`, `status`, `created_at`, plus `fetched_at`. Capped at ~20 MB. Kept when switching or copying accounts; not in backups. |
 | word_bank | no (read-only copy) | `id` (`lemma_norm|pos`), `cefr`, `lemma_norm` | v0.4 Kelime Bankası (Dexie v24, decision 0038): copies of `public.word_bank` rows: `lemma_norm`, `pos`, `lemma`, `cefr`, `list_source`, `zipf`, `lexicon_term_id`, `senses` (1–3 `{meaning_tr, example_en, example_tr, sense_id}`). Pulled after `word_bank_cursor`; retired rows are deleted. Device-level: kept when switching or copying accounts; not in backups. |
 
 Every synced mutable row has `id` (UUID v7), `user_id` (null in guest mode), `created_at`,
@@ -342,83 +341,15 @@ Copying cards to another account does not copy them (decision 0009).
   live note gains only the senses it lacks. The rows are ordinary user notes from then on.
 - "Known" and "carded" (`getOwnedTerms`): live `known_terms` and live notes, by `term_norm`.
 
-## Pictures (v0.4 İP3 and İP4, decisions 0031 and 0032)
+## Pictures (removed, decision 0091)
 
-- Dexie v21: the `images` cache table (above) and a one-time re-pull of `settings` for
-  `show_image_front`. Server: `settings.show_image_front boolean` (migration
-  `20261025000300_image_settings.sql`); `public.lexicon_images` and the review functions
-  belong to the pipeline package.
-- `user_content` kind `image_choice`: one row per sense of the user (id = UUID v8 of SHA-256
-  over ("user_content", "image_choice", sense id)); `sense_id`, `lexicon_sense_id`;
-  `replaces_id` = the chosen `lexicon_images.id` or null (no choice); `context` `chosen` or
-  `hidden` (= `text`); `selected` = not hidden. "Görseli gizle" hides the sense's picture
-  on every card; the row's tombstone or `chosen` shows it again.
-- `content_feedback` with `target_kind 'image'`: "Bu görsel anlamı anlatıyor mu?";
-  `target_id` = the image id, `verdict` `like` (Evet) or `reject` (Hayır). A rejected
-  picture is never picked for that user's cards.
-- `user_content` kind `image_feedback`: the reason of a "Hayır" (`content_feedback` has no
-  reason column). Id over ("user_content", "image_feedback", image id); `replaces_id` = the
-  image id; `context` = `text` = `wrong_meaning`, `unclear`, `ugly` or `other`
-  (`IMAGE_REJECT_REASONS`).
-- Which picture a card shows (`domain/images.ts` `pickImage`): none when hidden; else the
-  chosen one (a "Hayır" on it clears the choice); else the first approved, then the first in
-  review, by variant, skipping rejected ones.
-- None of these rows is copied to another account (decision 0009).
+- Dexie v46 drops the `images` cache. Picture cards (`card_type 'image'`) are tombstoned by
+  `data/pictureCards.ts`; their review logs stay. `settings.show_image_front`,
+  `settings.image_cards`, `user_content` kinds `image_choice` / `image_feedback` and
+  `content_feedback` with target `image` are legacy: still read and synced, never used.
+- Server, kept until the owner decides to delete the pictures: `lexicon_images`,
+  `image_requests`, `image_request_users`, `image_usage`, `image_feedback`, `app_admins` and
+  the review functions. Nothing writes to them.
+- `image_budget` (month, `cap_usd`, `spent_usd`, `reserved_usd`) and `image_budget_holds` stay
+  in use: the shared monthly Claude budget of the content jobs.
 
-## Picture recall cards (v0.4 İP8, decision 0036)
-
-- `cards.card_type = 'image'`, `sense_id` = the user's sense; ordinary FSRS fields and review
-  logs. Id = UUID v8 of SHA-256 over ("cards", "image", sense id), so devices agree on it.
-- Exists (live) while `settings.image_cards` is not false, the sense and note are live, the
-  note is not recognition-only, the sense has a `lexicon_sense_id`, and a picture the card may
-  show is cached: the chosen one, else the first approved one not rejected
-  (`domain/imageCards.ts` `imageCardPicture`; a picture in review alone never counts).
-  Hidden / all rejected / only in review / none on the server / setting off → tombstoned
-  (revived with its FSRS state when the picture is back). Nothing cached and the server not
-  asked → left as it is. Rule: `planImageCards`; applied by `data/imageCards.ts`
-  `reconcileImageCards` after every picture fetch run, after a choice, hide or verdict, and
-  when the setting changes.
-- Created locked; `unlocked` follows `deriveUnlocked` like production cards (the recognition
-  card first reaches Review). A New card: counts against the daily new-card limit.
-- `getStudyQueue` leaves out picture cards whose picture is not cached (offline); the review
-  session also skips one whose picture cannot be shown.
-- Server: migration `20261026000800_image_cards.sql` widens the `cards.card_type` check and
-  adds `settings.image_cards boolean` (null = on). Dexie v22: no schema change; one re-pull of
-  `cards` and `settings`.
-- Gelişim: `domain/retention.ts` `pictureRecallComparison` compares production-card retention
-  of senses with and without a live picture card (same counting rule, ≥ 20 answers per side).
-- Copying cards to another account copies no picture card; the next run makes a new one (New,
-  locked, no logs).
-
-## Pictures, server side (v0.4 İP2, decision 0030)
-
-Migration `20261025000200_images.sql`. No Dexie change in İP2 (the device cache of pictures is
-İP3). Pictures belong to a lexicon sense and never contain user data. Prompts and jobs:
-`docs/ai-image.md`.
-
-- `lexicon_senses` gains `visualizability` (0–3, visual-v1; null = not scored), `visual_hint`
-  (≤ 300 characters, null = none) and `visual_scored_at`. Changing only these columns does not
-  bump `server_seq`, so scoring does not make devices re-pull the lexicon.
-- `lexicon_images`: `id`, `sense_id`, `variant` (0, 1, … per sense, rejected attempts included),
-  `svg` (sanitised, ≤ 8 KB, light palette only), `alt_tr`, `status`
-  (`checking`/`review`/`approved`/`rejected`), `checks` (jsonb: sanitizer, contrast, coverage,
-  vision verdict, attempt, problem), `model`, `prompt_version`, `cost_usd`, `created_at`,
-  `updated_at`. Clients may read only `id, sense_id, variant, svg, alt_tr, status, created_at`,
-  and only `approved` rows plus `review` rows of senses in their own cards (RLS). No client
-  writes.
-- `image_requests` (one row per sense: `source` auto/user, `priority`, `requesters`, `state`
-  queued/submitted/done/skipped, `batch_id`, `attempt` 1–2, `problem`, `hold_id`,
-  `last_error`) and `image_request_users` (who asked). Service role only; users go through
-  `image_request(p_sense_id)`. Auto-queue order (İP9, decision 0037): `image_auto_priority()`
-  / `image_sense_priorities()` in `20261026001010_image_priority.sql`.
-- `image_budget` (month, `cap_usd`, `spent_usd`, `reserved_usd`) and `image_budget_holds`
-  (one per in-flight call, `purpose` instant/batch/check/visual/pilot). Service role only.
-- `image_usage` (user, UTC day, count) of the removed on-demand `ai-image` (decision 0061: no
-  longer written; kept for account deletion and the purge), purged after 90 days with
-  `tts_usage` by `purge_usage_counters()` (decision 0037); `image_feedback` (the review
-  screen's decisions: approve / reject / redraw with the reason).
-- `job_runs` (`job` pk, `status`, `last_run_at`, `last_ok_at`, `runs`, `details` counters):
-  heartbeats of the nightly jobs (decision 0037). Service role only, no user data.
-- `app_admins` (`user_id`): who may use the review screen (`is_app_admin()`,
-  `image_review_queue`, `image_review_decide`). Filled by the deploy workflow from
-  `APP_ADMIN_USER_ID`, never seeded in a migration.

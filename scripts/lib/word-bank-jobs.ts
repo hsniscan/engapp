@@ -19,8 +19,8 @@ import {
   reserveUsd,
   roundUsd,
   tokenBound,
-} from '../../supabase/functions/_shared/image-models.ts';
-import type { CalledMessage } from '../../supabase/functions/_shared/image-pipeline.ts';
+} from '../../supabase/functions/_shared/claude-models.ts';
+import type { CalledMessage } from '../../supabase/functions/_shared/claude-message.ts';
 import { isDuplicateSense } from '../../supabase/functions/_shared/text.ts';
 import {
   WORDBANK_MAX_SENSES,
@@ -37,7 +37,7 @@ import {
   type GivenSense,
   type WordInput,
 } from './word-bank-prompt.ts';
-import type { BatchApi, BatchResult, Log } from './image-jobs.ts';
+import type { BatchApi, BatchResult, Log } from './batch-api.ts';
 
 export const WORDBANK_MAX_ATTEMPTS = 3;
 /** Expected output tokens per word (thinking at effort low + the JSON), for the estimate. */

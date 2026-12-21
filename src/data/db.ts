@@ -28,7 +28,6 @@ import type {
   ReportDraft,
   WeeklyReport,
 } from '../domain/types';
-import type { CachedImage } from '../domain/images';
 import type { WordBankEntry } from '../domain/wordBank';
 import type { EncounterRow, ReaderText } from '../domain/texts';
 import type { GradedBody, GradedCatalogEntry } from '../domain/library';
@@ -74,7 +73,6 @@ export class EngDb extends Dexie {
   lexicon_pair_notes!: EntityTable<LexiconPairNote, 'id'>;
   weekly_reports!: EntityTable<WeeklyReport, 'id'>;
   report_drafts!: EntityTable<ReportDraft, 'week'>;
-  images!: EntityTable<CachedImage, 'id'>;
   word_bank!: EntityTable<WordBankEntry, 'id'>;
   texts!: EntityTable<ReaderText, 'id'>;
   encounters!: EntityTable<EncounterRow, 'id'>;
@@ -444,6 +442,13 @@ export class EngDb extends Dexie {
     this.version(42)
       .stores({})
       .upgrade((tx) => tx.table('meta').bulkDelete(['word_bank_cursor', 'lexicon_examples_cursor']));
+    // v46 (decision 0091; 43–45 were reserved for v0.5.3): pictures are gone from the app, so
+    // the shared picture cache `images` (never synced, never backed up) and its fetch mark are
+    // dropped. Picture cards made earlier are removed after start-up (data/pictureCards.ts): an
+    // upgrade transaction cannot use the sync writer.
+    this.version(46)
+      .stores({ images: null })
+      .upgrade((tx) => tx.table('meta').delete('images_fetch'));
   }
 }
 

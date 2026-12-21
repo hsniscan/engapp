@@ -6,7 +6,6 @@ import { lemmaForms } from '../../supabase/functions/_shared/tokenize';
 import { normalizeTerm } from '../domain/normalize';
 import type { Id, LexiconSense } from '../domain/types';
 import { db } from './db';
-import { cardImageOf, type CardImage } from './images';
 import { findLexiconSenses } from './lexicon';
 
 export interface ReaderMeaning {
@@ -28,8 +27,6 @@ export interface ReaderWordInfo {
   lexiconTermId: Id | null;
   ipa: string | null;
   meanings: ReaderMeaning[];
-  /** A cached picture of the first meaning, or null. */
-  picture: CardImage | null;
 }
 
 const fromLexicon = (s: LexiconSense): ReaderMeaning => ({
@@ -38,15 +35,6 @@ const fromLexicon = (s: LexiconSense): ReaderMeaning => ({
   pos: s.pos || null,
   lexicon_sense_id: s.id,
 });
-
-async function pictureOf(lexiconSenseId: Id | null, senseId: Id = ''): Promise<CardImage | null> {
-  if (!lexiconSenseId) return null;
-  try {
-    return await cardImageOf({ id: senseId, lexicon_sense_id: lexiconSenseId });
-  } catch {
-    return null;
-  }
-}
 
 /** A gloss the text itself carries ("Fishermen" → "balıkçılar"). */
 export interface TextGloss {
@@ -117,7 +105,6 @@ async function lookupOne(term: string, notesOnly = false): Promise<ReaderWordInf
           pos: s.pos ?? null,
           lexicon_sense_id: s.lexicon_sense_id ?? null,
         })),
-        picture: await pictureOf(senses[0]!.lexicon_sense_id ?? null, senses[0]!.id),
       };
     }
   }
@@ -140,7 +127,6 @@ async function lookupOne(term: string, notesOnly = false): Promise<ReaderWordInf
       lexiconTermId: sorted[0]!.lexicon_term_id,
       ipa: null,
       meanings,
-      picture: await pictureOf(meanings[0]?.lexicon_sense_id ?? null),
     };
   }
   const lex = await findLexiconSenses(norm);
@@ -153,7 +139,6 @@ async function lookupOne(term: string, notesOnly = false): Promise<ReaderWordInf
       lexiconTermId: lex[0]!.term_id,
       ipa: lex.find((s) => s.ipa)?.ipa ?? null,
       meanings,
-      picture: await pictureOf(meanings[0]!.lexicon_sense_id),
     };
   }
   return null;
@@ -183,7 +168,6 @@ export async function lookupReaderWord(
       lexiconTermId: null,
       ipa: null,
       meanings: [{ meaning_tr: gloss.tr, gloss_en: null, pos: null, lexicon_sense_id: null }],
-      picture: null,
     };
   for (const t of [lemma, written]) {
     const hit = await lookupOne(t);
@@ -196,6 +180,5 @@ export async function lookupReaderWord(
     lexiconTermId: null,
     ipa: null,
     meanings: [],
-    picture: null,
   };
 }
