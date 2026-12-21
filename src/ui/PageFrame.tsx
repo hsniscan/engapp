@@ -21,7 +21,7 @@ export interface TabHeaderProps {
 }
 
 /**
- * The ONE page header: 28 px (32 px ≥768) semibold sans h1, same left edge on every tab.
+ * The ONE page header: 40 px (48 px ≥768) serif h1, same left edge on every tab.
  */
 export function TabHeader({
   title,
@@ -47,7 +47,7 @@ export function TabHeader({
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 flex-col gap-1">
           {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-          <H className="text-page font-semibold text-fg md:text-page-lg">{title}</H>
+          <H className="font-serif text-page font-normal text-accent-text md:text-page-lg">{title}</H>
           {description && <p className="max-w-prose text-ui text-fg-muted">{description}</p>}
         </div>
         {actions && <div className="-mr-2 flex shrink-0 items-center gap-1">{actions}</div>}
@@ -78,7 +78,7 @@ export function PageFrame({
   return (
     <div
       className={cn(
-        'mx-auto w-full px-4 pt-6 pb-10 sm:px-6 md:pt-10 lg:px-10',
+        'mx-auto w-full px-4 pt-8 pb-10 sm:px-6 md:pt-10 lg:px-10',
         width === 'wide' ? 'max-w-(--page-wide)' : 'max-w-(--page-reading)',
         frameClassName,
       )}

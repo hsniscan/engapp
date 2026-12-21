@@ -27,5 +27,3 @@ export const sampleCards = [
 ] as const;
 
 export type SampleCard = (typeof sampleCards)[number];
-
-export const sampleIntervals = { again: '1 dk', hard: '8 dk', good: '1 g', easy: '4 g' } as const;

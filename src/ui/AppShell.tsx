@@ -39,8 +39,8 @@ export interface AppShellProps {
 }
 
 /**
- * Application frame. Phones: no top bar (every screen draws its own header) and a bottom tab
- * bar of five: Bugün · Kelimelerim · (+) · Keşfet · Profil. ≥768 px: a left rail; ≥1024 px the
+ * Application frame. Phones: no top bar (every screen draws its own header) and a floating
+ * bar: Bugün · Kelimeler · Oku and the (+). ≥768 px: a left rail; ≥1024 px the
  * rail widens to a labelled sidebar. The (+) opens the Add sheet, it is not a page.
  */
 export function AppShell({
@@ -115,7 +115,7 @@ export function AppShell({
         className={cn(
           'outline-none',
           !immersive &&
-            'safe-top pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+1.5rem)] md:pb-0',
+            'safe-top pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+3rem)] md:pb-0',
         )}
       >
         {/* CSS-only page enter (keyed by path; no exit wait, so a switch never lags). */}

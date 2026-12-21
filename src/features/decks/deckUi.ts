@@ -41,8 +41,8 @@ export const newDeckSeed = () => Math.floor(Math.random() * 0xffffffff);
 /** The single tag of a hand-picked or suggested deck, if the filter is just that. */
 export const soleTag = (f: DeckFilter | null): string | null => soleDeckTag(f);
 
-/** Kelimelerim's segments (v0.5.1): the old discover / reading segments are in Keşfet. */
-export const DECK_TABS = ['mine', 'bank'] as const;
+/** The views of Kelimeler (ADR 0092): own words and decks, ready-made decks, the word bank. */
+export const DECK_TABS = ['mine', 'ready', 'bank'] as const;
 export type DeckTab = (typeof DECK_TABS)[number];
 
 export function parseDeckTab(raw: string | null): DeckTab {
@@ -51,8 +51,8 @@ export function parseDeckTab(raw: string | null): DeckTab {
 
 export const deckTabHref = (tab: DeckTab) => (tab === 'mine' ? '/decks' : `/decks?tab=${tab}`);
 
-/** Keşfet with its suggested decks (the old Desteler › Keşfet segment). */
-export const DISCOVER_DECKS_HREF = '/kesfet?f=desteler';
+/** Kelimeler with its ready-made decks. */
+export const READY_DECKS_HREF = '/decks?tab=ready';
 
 /**
  * Opens the (+) sheet at its "İçe aktar" group. The sheet takes the group as an optional

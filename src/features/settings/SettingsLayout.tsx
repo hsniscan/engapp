@@ -23,7 +23,7 @@ export function SettingsSection({
         <h2
           id={headingId}
           className={cn(
-            'text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase',
+            'text-meta text-fg-muted',
             solo && 'sr-only',
           )}
         >

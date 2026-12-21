@@ -60,7 +60,7 @@ interface Result {
 }
 
 export function ClozeStudy(kp: KindProps) {
-  const { view, speech, revealed, onReveal, onAnswer, ratingRef, frame, slow } = kp;
+  const { view, speech, revealed, onReveal, onAnswer, ratingRef, frame, slow, knew } = kp;
   const { t } = useTranslation();
   const label = useModeLabel(view, false);
   const choices = useChoices(kp);
@@ -212,8 +212,6 @@ export function ClozeStudy(kp: KindProps) {
   const r = result ?? { check: checkAnswer('', cloze.answer), picked: null };
   const choice = r.picked !== null;
   const suggested = suggestRating(r.check.verdict, hintShown, { choice, slow });
-  // A pick never reaches Öğrenildi: its buttons show the choice previews (B2).
-  const ratingView = choice && view.previewsChoice ? { ...view, previews: view.previewsChoice } : view;
   const pickedWrong =
     r.picked !== null && choices && !choices[r.picked]!.correct ? choices[r.picked]! : null;
   const sense = view.sense;
@@ -309,7 +307,7 @@ export function ClozeStudy(kp: KindProps) {
     </BackRegion>,
     <RatingBar
       ref={ratingRef}
-      view={ratingView}
+      knew={knew}
       onAnswer={onAnswer}
       suggested={suggested}
       reason={choice && right ? t('study.choiceHint') : null}

@@ -322,7 +322,7 @@ export const CardFront = memo(function CardFront({ view, isNew, speech }: FacePr
           {cloze.after}
         </p>
         <div className="flex flex-col items-center gap-1">
-          <span className="text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase">
+          <span className="text-meta text-fg-muted">
             {t('review.hint')}
           </span>
           <p className="text-title font-medium text-fg-muted">{meaningOf(sense)}</p>

@@ -1,4 +1,4 @@
-// Keşfet › Desteler: suggested decks cut from the word bank on the device: a featured deck for
+// Kelimeler › Hazır desteler: suggested decks cut from the word bank on the device: a featured deck for
 // the learner's level, "Senin için", the most-used words (100 … 3000), by level, by part of
 // speech (with level × part of speech links), "Kalıplar" (phrasal verbs and collocations, v0.5.3
 // decision 0074, shown once the bank has them), false friends. Kinds without data yet (idioms,
@@ -58,7 +58,7 @@ function QuietBar({ value }: { value: number }) {
 }
 
 /**
- * Every suggested deck (Keşfet › Desteler). The page owns the word bank download and passes
+ * Every suggested deck (Kelimeler › Hazır desteler). The page owns the word bank download and passes
  * the bank rows in; `data` undefined while they load.
  */
 export function DeckCatalog({

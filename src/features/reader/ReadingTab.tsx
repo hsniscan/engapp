@@ -1,4 +1,4 @@
-// Okuma (v0.5 İP1; Keşfet → Okuma from v0.5.1; Çam look v0.5.2): "Metinlerim" (continue where
+// The lists of Oku (v0.5 İP1; ADR 0092): "Metinlerim" (continue where
 // you left off, delete with "Geri al") and the graded library below it (İP5's
 // GradedLibraryList). A library text the user started is listed once, here, with its progress
 // (decision 0054); the library list below leaves it out. One opened but not started yet stays

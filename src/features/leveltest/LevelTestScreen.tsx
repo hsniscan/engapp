@@ -225,7 +225,7 @@ function Intro({
   ];
   return (
     <div className="flex flex-1 flex-col pt-6 md:pt-12">
-      <p className="text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase">
+      <p className="text-meta text-fg-muted">
         {t('levelTest.title')}
       </p>
       <h2 className="mt-2 text-page font-semibold text-fg md:text-page-lg">

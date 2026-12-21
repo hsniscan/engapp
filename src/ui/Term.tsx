@@ -3,7 +3,7 @@ import { cn } from './cn';
 
 export interface TermProps {
   children: ReactNode;
-  /** display 40 (card) · title 24 (word detail header, sheet) · lead 17 (rows) */
+  /** display 56 (card) · title 26 (word detail header, sheet) · lead 20 (rows) */
   size?: 'display' | 'title' | 'lead';
   italic?: boolean;
   as?: ElementType;
@@ -11,14 +11,14 @@ export interface TermProps {
 }
 
 const sizes = {
-  display: 'text-display font-semibold',
-  title: 'text-heading font-semibold',
-  lead: 'text-lead font-medium',
+  display: 'text-display font-normal',
+  title: 'text-heading font-normal',
+  lead: 'text-title font-normal',
 } as const;
 
 /**
- * An English word or sentence: Literata, lang="en". Everything the learner learns is set in
- * Literata; everything the app says is Instrument Sans (docs/design.md → Typography).
+ * An English word or sentence: Newsreader, lang="en". Everything the learner learns is set in
+ * the serif; everything the app says is Instrument Sans (docs/design.md → Typography).
  */
 export function Term({ children, size = 'lead', italic, as: Comp = 'span', className }: TermProps) {
   return (

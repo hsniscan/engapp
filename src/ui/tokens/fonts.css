@@ -1,10 +1,11 @@
 /*
- * v0.5.2 identity fonts (ADR 0065), self-hosted for offline use, SIL Open Font License 1.1.
- *   Instrument Sans (variable wght 400–700): the app's voice — UI, titles, numbers.
- *   Literata (variable wght, roman + italic): the English you learn — card terms, examples,
- *   reader text. Designed for long-form screen reading; full Turkish coverage.
+ * Self-hosted fonts for offline use, SIL Open Font License 1.1 (ADR 0092; Instrument Sans since
+ * ADR 0065).
+ *   Instrument Sans (variable wght 400–700): the app's voice — UI, labels, Turkish, numbers.
+ *   Newsreader (variable wght; the roman also has the optical-size axis, so large headlines get
+ *   its fine display cut): headlines and the English you learn — card terms, examples, reader.
  * Only latin + latin-ext subsets (ı U+0131 sits in latin; ğ ş İ in latin-ext, IPA too).
- * Fetched lazily per unicode-range and precached by the PWA. ~41 KB sans + ~95 KB per serif style.
+ * Fetched lazily per unicode-range and precached by the PWA.
  */
 @font-face {
   font-family: 'Instrument Sans';
@@ -30,22 +31,22 @@
     U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Literata';
+  font-family: 'Newsreader Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 900;
-  src: url('@fontsource-variable/literata/files/literata-latin-wght-normal.woff2')
+  font-weight: 200 800;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2')
     format('woff2-variations');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Literata';
+  font-family: 'Newsreader Variable';
   font-style: normal;
   font-display: swap;
-  font-weight: 200 900;
-  src: url('@fontsource-variable/literata/files/literata-latin-ext-wght-normal.woff2')
+  font-weight: 200 800;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-ext-opsz-normal.woff2')
     format('woff2-variations');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
@@ -53,22 +54,22 @@
     U+A720-A7FF;
 }
 @font-face {
-  font-family: 'Literata';
+  font-family: 'Newsreader Variable';
   font-style: italic;
   font-display: swap;
-  font-weight: 200 900;
-  src: url('@fontsource-variable/literata/files/literata-latin-wght-italic.woff2')
+  font-weight: 200 800;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-wght-italic.woff2')
     format('woff2-variations');
   unicode-range:
     U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 @font-face {
-  font-family: 'Literata';
+  font-family: 'Newsreader Variable';
   font-style: italic;
   font-display: swap;
-  font-weight: 200 900;
-  src: url('@fontsource-variable/literata/files/literata-latin-ext-wght-italic.woff2')
+  font-weight: 200 800;
+  src: url('@fontsource-variable/newsreader/files/newsreader-latin-ext-wght-italic.woff2')
     format('woff2-variations');
   unicode-range:
     U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,

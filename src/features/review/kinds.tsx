@@ -3,7 +3,7 @@
 import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
-import { Rating, type AnswerMode, type RatingValue } from '@/domain/types';
+import { type AnswerMode, type RatingValue } from '@/domain/types';
 import { Button } from '@/ui';
 import type { SpeakProps } from './CardFaces';
 import { RatingBar } from './RatingBar';
@@ -21,6 +21,8 @@ export interface KindProps {
    * (domain/pace.ts): a right answer then suggests Zor.
    */
   slow: boolean;
+  /** What "Bildim" stores: Zor, İyi or Kolay from the answer's pace (ADR 0092). */
+  knew: RatingValue;
   onAnswer: (rating: RatingValue, viaKeyboard: boolean) => void;
   ratingRef: Ref<HTMLDivElement>;
   showRef: Ref<HTMLButtonElement>;
@@ -28,7 +30,7 @@ export interface KindProps {
   frame: (body: ReactNode, footer: ReactNode, scrollLabel?: string) => ReactNode;
 }
 
-/** Kelime çalışma: the word, then its meaning, then the four buttons. */
+/** Kelime çalışma: the word, then its meaning, then "Bilemedim" / "Bildim". */
 export function RecognitionStudy({
   view,
   speech,
@@ -38,11 +40,10 @@ export function RecognitionStudy({
   ratingRef,
   showRef,
   frame,
-  slow,
+  knew,
 }: KindProps) {
   const { t } = useTranslation();
   if (revealed) {
-    // B6: a self-rated card has no check; a very slow flip only marks Zor (no "Devam").
     return frame(
       <BackRegion>
         <p className="sr-only" role="status">
@@ -52,30 +53,28 @@ export function RecognitionStudy({
       </BackRegion>,
       <RatingBar
         ref={ratingRef}
-        view={view}
+        knew={knew}
         onAnswer={onAnswer}
-        suggested={slow ? Rating.Hard : null}
-        primary={false}
       />,
       t('study.scrollCard'),
     );
   }
   return frame(
     <RecognitionFront view={view} speech={speech} onFlip={() => onReveal(false)} />,
-    <div className="flex flex-col items-center gap-2">
+    <div className="flex flex-col items-center gap-3">
+      <p className="text-ui text-fg-muted">
+        {t('study.askSelf')}
+        <span className="hidden pointer-fine:inline"> {t('study.spaceKey')}</span>
+      </p>
       <Button
         ref={showRef}
-        variant="secondary"
         size="lg"
         fullWidth
+        className="h-16"
         onClick={(e) => onReveal(e.detail === 0)}
       >
         {t('review.showAnswer')}
       </Button>
-      <p className="text-meta text-fg-muted">
-        <span className="pointer-fine:hidden">{t('study.tapCard')}</span>
-        <span className="hidden pointer-fine:inline">{t('study.spaceKey')}</span>
-      </p>
     </div>,
   );
 }

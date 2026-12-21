@@ -1,4 +1,4 @@
-// The reader screen, Desteler → Okuma and Bugünün okuması (v0.5 İP1) on the real Dexie schema.
+// The reader screen, the lists of Oku and Bugün's line to read (v0.5 İP1) on the real Dexie schema.
 import { act, configure, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import {
   applyWordBankPage,
   db,
   getText,
+  markKnown,
   saveText,
   setTextFinished,
   updateSettings,
@@ -22,7 +23,7 @@ import { DecksPage } from '@/features/decks/DecksPage';
 import { TextImportPanel } from '@/features/import/TextImportPanel';
 import { READER_EXIT, ReaderPage } from './ReaderPage';
 import { ReadingTab } from './ReadingTab';
-import { TodayReadingCard } from './TodayReadingCard';
+import { TodayReading } from './TodayReadingCard';
 import { useListenAlong, type ListenAlongDeps } from './useListenAlong';
 
 configure({ asyncUtilTimeout: 5000 });
@@ -460,7 +461,7 @@ describe('useListenAlong with recorded sentences (library texts)', () => {
   });
 });
 
-describe('Okuma tab and Bugünün okuması', () => {
+describe('the lists of Oku and the line to read on Bugün', () => {
   it('lists my texts with their progress and deletes one', async () => {
     const user = userEvent.setup();
     const a = await saveText({ kind: 'paste', title: 'First text', body: BODY }, 1000);
@@ -521,23 +522,48 @@ describe('Okuma tab and Bugünün okuması', () => {
     expect(library).not.toHaveTextContent('The Late Train');
   });
 
-  it('Kelimelerim has no Okuma segment any more (it lives in Keşfet › Okuma)', async () => {
+  it('Kelimeler has no Okuma view (texts live in Oku), and the reader closes to Oku', async () => {
     renderRoute(<DecksPage />, { path: '/decks', url: '/decks?tab=reading' });
     expect(screen.queryByRole('link', { name: 'Okuma' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Metinlerim' })).toBeNull();
-    expect(READER_EXIT).toBe('/kesfet?f=okuma');
+    expect(READER_EXIT).toBe('/oku');
   });
 
-  it('Bugün: continue the unfinished text, else invite a paste', async () => {
-    const { unmount } = renderRoute(<TodayReadingCard />);
-    expect(await screen.findByText(/Okumak istediğin bir metni yapıştır/)).toBeInTheDocument();
-    unmount();
+  it('Bugün: the text left unfinished, with how far it was read', async () => {
     const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
-    renderRoute(<TodayReadingCard />);
-    expect(await screen.findByRole('link', { name: /A walk/ })).toHaveAttribute(
-      'href',
-      `/oku/${id}`,
-    );
+    renderRoute(<TodayReading />);
+    const line = await screen.findByTestId('today-reading');
+    expect(line).toHaveAttribute('href', `/oku/${id}`);
+    expect(line).toHaveTextContent('A walk');
+    expect(line).toHaveTextContent('Okumaya başla');
+    await db.texts.update(id, { progress_offset: Math.round(BODY.length / 2) });
+    await waitFor(() => expect(line).toHaveTextContent('%50 okudun, kaldığın yerden devam et'));
+  });
+
+  it('Bugün: with nothing unfinished, a library text at the user’s difficulty', async () => {
+    setGradedRemoteForTests(null);
+    for (const w of ['walk', 'park', 'dog', 'morning']) await markKnown(w, 'manual');
+    await applyGradedCatalogPage([
+      { ...catalogRow(1, 'Too Hard'), lemma_profile: { serendipity: 5, blorp: 9 } },
+      { ...catalogRow(2, 'In the Park'), lemma_profile: { walk: 9, park: 5, dog: 5, morning: 5 } },
+    ]);
+    // Finished texts are not "continue".
+    await setTextFinished(await saveText({ kind: 'paste', title: 'Done one', body: BODY }), true);
+    renderRoute(<TodayReading />);
+    const line = await screen.findByTestId('today-reading-suggestion');
+    expect(line).toHaveAttribute('href', `/oku/${catalogRow(2, '').id}`);
+    expect(line).toHaveTextContent('In the Park');
+    expect(line).toHaveTextContent('zorluğuna uygun');
+    expect(screen.queryByTestId('today-reading')).toBeNull();
+  });
+
+  it('Bugün: no text and no library: no line at all', async () => {
+    setGradedRemoteForTests(null);
+    const { container } = renderRoute(<TodayReading />);
+    // Longer than the wait before the library is asked (1.5 s).
+    await act(async () => void (await new Promise((r) => setTimeout(r, 1800))));
+    expect(container.querySelector('a')).toBeNull();
+    expect(container.textContent).toBe('');
   });
 });
 

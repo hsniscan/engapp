@@ -57,7 +57,7 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
       data-reliable={result.reliable}
     >
       <div className="flex flex-col gap-1">
-        <p className="text-meta font-medium tracking-wide text-accent-text uppercase">
+        <p className="text-meta text-fg-muted">
           {t('levelTest.resultTitle')}
         </p>
         <p className="mt-1 text-ui text-fg-muted">

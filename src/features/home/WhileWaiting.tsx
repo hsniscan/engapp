@@ -14,7 +14,7 @@ import { parseNotify } from '@/domain/notify';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import { ListGroup, ListRow, SectionHeader, toast } from '@/ui';
 
-export const READ_HREF = '/kesfet?f=okuma';
+export const READ_HREF = '/oku';
 export const NOTIFY_SETTINGS_HREF = '/settings/bildirim';
 
 export function WhileWaiting({

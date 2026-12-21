@@ -13,7 +13,6 @@ import {
   ListGroup,
   ListRow,
   ProgressRing,
-  RatingBar,
   SectionHeader,
   StageBar,
   StagePill,
@@ -56,8 +55,10 @@ import {
   ratings,
   toast,
 } from '@/ui';
+import { Rating } from '@/domain/types';
+import { RatingBar } from '@/features/review/RatingBar';
 import { CardBack, CardFront } from '../pages/ReviewPage';
-import { sampleCards, sampleIntervals } from '../pages/sampleCards';
+import { sampleCards } from '../pages/sampleCards';
 
 function Section({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
@@ -195,7 +196,7 @@ export function UiGallery() {
               <p className="text-ui text-fg-muted">ıİ ğĞ şŞ çÇ öÖ üÜ · 0123456789</p>
             </Card>
             <Card tone="default" padding="lg" className="flex flex-col gap-2">
-              <Eyebrow>Literata</Eyebrow>
+              <Eyebrow>Newsreader</Eyebrow>
               <Term size="display">meticulous</Term>
               <Term italic className="text-fg-muted">
                 {card.example}
@@ -210,7 +211,7 @@ export function UiGallery() {
               meticulous · display 40
             </Term>
             <p className="text-page-lg font-semibold">{t('home.title')} · page-lg 32</p>
-            <p className="text-page font-semibold">{t('library.title')} · page 28</p>
+            <p className="text-page font-semibold">{t('nav.decks')} · page 28</p>
             <p className="text-heading font-semibold">{t('dev.dialogTitle')} · heading 24</p>
             <p className="text-title font-semibold">{card.meaning} · title 20</p>
             <p className="text-lead">{t('dev.dialogBody')} · lead 17</p>
@@ -259,7 +260,6 @@ export function UiGallery() {
               </span>
             ))}
           </div>
-          <RatingBar onRate={() => {}} intervals={sampleIntervals} shortcuts className="max-w-md" />
         </Section>
 
         <Section id="radii" title={t('dev.radii')}>
@@ -736,19 +736,13 @@ export function UiGallery() {
         </Section>
 
         <Section id="ratings" title={t('dev.ratings')}>
-          <div
-            role="group"
-            aria-label={t('rating.group')}
-            className="mx-auto grid max-w-md grid-cols-4 gap-2"
-          >
-            {ratings.map((r, i) => (
-              <RatingButton
-                key={r}
-                rating={r}
-                interval={sampleIntervals[r]}
-                shortcut={String(i + 1)}
-              />
-            ))}
+          <div className="mx-auto flex max-w-md flex-col gap-6">
+            <RatingBar knew={Rating.Good} onAnswer={() => {}} />
+            <RatingBar knew={Rating.Good} suggested={Rating.Again} onAnswer={() => {}} />
+            <div role="group" aria-label={t('practice.group')} className="grid grid-cols-2 gap-2">
+              <RatingButton rating="again" label={t('practice.dontKnow')} shortcut="1" />
+              <RatingButton rating="good" label={t('practice.know')} shortcut="2" />
+            </div>
           </div>
         </Section>
 

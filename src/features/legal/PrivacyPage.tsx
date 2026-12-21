@@ -51,7 +51,7 @@ export function PrivacyPage({ lang }: { lang: 'tr' | 'en' }) {
         </header>
 
         <nav aria-label={t('legal.contents')} className="rounded-card border border-border bg-surface p-4 sm:p-5">
-          <h2 className="mb-1 text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase">{t('legal.contents')}</h2>
+          <h2 className="mb-1 text-meta text-fg-muted">{t('legal.contents')}</h2>
           <ol className="grid text-ui">
             {doc.sections.map((s, i) => (
               <li key={s.id}>

@@ -7,8 +7,8 @@ import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useSta
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useSearchParams } from 'react-router';
-import { db, getSettings, getSlowThresholds, logError, setCardRest } from '@/data';
-import { isSlowAnswer, type SlowThresholds } from '@/domain/pace';
+import { db, getSettings, getPaceThresholds, logError, setCardRest } from '@/data';
+import { isSlowAnswer, knewItRating, type PaceThresholds } from '@/domain/pace';
 import { STUDY_MODE_CARD_TYPES, type StudyMode } from '@/domain/studyMode';
 import type { Id, RatingValue } from '@/domain/types';
 import { getNextDue, cfgOf } from '@/features/home/queries';
@@ -84,11 +84,11 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   );
   const settings = useLiveQuery(() => getSettings(), []);
   // B6: the user's own answer pace, read once per session.
-  const [slowAfter, setSlowAfter] = useState<SlowThresholds | null>(null);
+  const [pace, setPace] = useState<PaceThresholds | null>(null);
   useEffect(() => {
     let live = true;
-    void getSlowThresholds()
-      .then((v) => live && setSlowAfter(v))
+    void getPaceThresholds()
+      .then((v) => live && setPace(v))
       .catch(() => {});
     return () => {
       live = false;
@@ -405,7 +405,8 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         if (viaKeyboard) focusAfter.current = 'ratings';
         session.flip(mode);
       },
-      slow: isSlowAnswer(state.revealMs, current.view.card.card_type, slowAfter),
+      slow: isSlowAnswer(state.revealMs, current.view.card.card_type, pace?.slow),
+      knew: knewItRating(state.revealMs, current.view.card, pace),
       onAnswer: (rating, viaKeyboard) => {
         if (viaKeyboard) focusAfter.current = 'show';
         session.answer(rating);

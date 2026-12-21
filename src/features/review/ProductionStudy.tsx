@@ -7,7 +7,6 @@ import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
 import { type AnswerCheck, checkAnswer, diffLetters, suggestRating } from '@/domain/answerCheck';
 import { cardFormat } from '@/domain/formatLadder';
-import { Rating } from '@/domain/types';
 import { LeechHint } from '@/features/leech';
 import { Button, cn, Eyebrow, Icon, type IconName } from '@/ui';
 import { useProductionAnswerMode } from './answerMode';
@@ -284,6 +283,7 @@ export function ProductionStudy({
   showRef,
   frame,
   slow,
+  knew,
 }: KindProps) {
   const { t } = useTranslation();
   const [typed, setTyped] = useState('');
@@ -389,9 +389,8 @@ export function ProductionStudy({
   // suggestion in "aklımdan"; otherwise treated as "Bilmiyorum".
   const result = check ?? checkAnswer('', note.term);
   const unchecked = flip && !check;
-  // A self-rated ("aklımdan") answer only gets the pace mark (B6); a checked one the full
-  // suggestion and the "Devam" button (A3).
-  const suggested = unchecked ? (slow ? Rating.Hard : null) : suggestRating(result.verdict, usedHint, { slow });
+  // A self-rated ("aklımdan") answer is "Bildim" / "Bilemedim"; a checked one goes on with "Devam".
+  const suggested = unchecked ? null : suggestRating(result.verdict, usedHint, { slow });
   return frame(
     <BackRegion>
       <CardSurface className="min-h-full flex-1" testId="study-back">
@@ -423,7 +422,7 @@ export function ProductionStudy({
       </CardSurface>
       <BackExtras view={view} speech={speech} />
     </BackRegion>,
-    <RatingBar ref={ratingRef} view={view} onAnswer={onAnswer} suggested={suggested} primary={!unchecked} />,
+    <RatingBar ref={ratingRef} knew={knew} onAnswer={onAnswer} suggested={suggested} />,
     t('study.scrollCard'),
   );
 }

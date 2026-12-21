@@ -8,10 +8,10 @@
     "primary": "Ana gezinme",
     "skipToContent": "İçeriğe geç",
     "backHome": "Ana ekrana dön",
-    "decks": "Kelimelerim",
-    "discover": "Keşfet",
+    "decks": "Kelimeler",
     "profile": "Profil",
-    "addLong": "Ekle"
+    "addLong": "Ekle",
+    "read": "Oku"
   },
   "pageTitle": {
     "app": "{{title}} · Engapp",
@@ -19,11 +19,10 @@
     "study": "Çalış",
     "more": "Biraz daha çalış",
     "practice": "Pratik",
-    "decks": "Kelimelerim",
+    "decks": "Kelimeler",
     "themes": "Temalar",
     "suggestedDeck": "Önerilen deste",
     "deck": "Deste",
-    "discover": "Keşfet",
     "library": "Tüm kelimelerim",
     "reader": "Okuma",
     "add": "Kelime ekle",
@@ -43,7 +42,8 @@
     "levelTest": "Seviye testi",
     "auth": "Giriş yap",
     "share": "Paylaş",
-    "notFound": "Sayfa bulunamadı"
+    "notFound": "Sayfa bulunamadı",
+    "read": "Oku"
   },
   "common": {
     "save": "Kaydet",
@@ -66,12 +66,10 @@
     "optional": "İsteğe bağlı"
   },
   "rating": {
-    "group": "Ne kadar iyi hatırladın?",
     "again": "Tekrar",
     "hard": "Zor",
     "good": "İyi",
-    "easy": "Kolay",
-    "nextReview": ", sonraki tekrar:"
+    "easy": "Kolay"
   },
   "sync": {
     "label": "Eşitleme durumu",
@@ -113,26 +111,14 @@
     "moreStudy": "Biraz daha çalış"
   },
   "today": {
-    "greetMorning": "Günaydın",
-    "greetDay": "İyi günler",
-    "greetEvening": "İyi akşamlar",
-    "greetNight": "İyi geceler",
-    "greetingName": "{{greeting}}, {{name}}",
     "mode": {
       "word": "Kelime",
       "production": "Üretim",
       "cloze": "Boşluk doldurma",
       "dictation": "Dikte"
     },
-    "chipCount_one": "{{count}} kart",
-    "chipCount_other": "{{count}} kart",
     "heroCaption": "Bugünün kelime çalışması",
     "ringLabel": "Bugün {{done}} / {{total}} kart",
-    "cardsLeft_one": "{{count}} kart kaldı",
-    "cardsLeft_other": "{{count}} kart kaldı",
-    "split": "{{due}} tekrar · {{fresh}} yeni",
-    "aboutMinutes_one": "yaklaşık {{count}}\u00a0dk",
-    "aboutMinutes_other": "yaklaşık {{count}}\u00a0dk",
     "continue": "Devam et",
     "start": "Çalışmaya başla",
     "goTo": {
@@ -175,34 +161,19 @@
     "moreAheadTitle": "Yarının kartlarını şimdi çalış",
     "moreAheadBody_one": "{{count}} kart · yarın daha hafif başlarsın",
     "moreAheadBody_other": "{{count}} kart · yarın daha hafif başlarsın",
-    "goalsTitle": "Hedeflerin",
-    "goalTodayDone": "Bugün tamam",
+    "goalTodayDone": "Bugünkü hedefin tamam",
     "goalSetDay": "Günlük hedef koy",
     "goalPreset_one": "{{count}} dk",
     "goalPreset_other": "{{count}} dk",
     "goalSetFailed": "Hedef kaydedilemedi; tekrar dene.",
-    "wordsTitle": "Kelimelerin",
-    "details": "Ayrıntı",
-    "learnedLabel": "Öğrendiğin kelime",
-    "learnedOf_one": "/ {{total}} kelimenden",
-    "learnedOf_other": "/ {{total}} kelimenden",
-    "learnedWeek_one": "Bu hafta +{{count}}",
-    "learnedWeek_other": "Bu hafta +{{count}}",
-    "learnedActive_one": "Aktif {{count}}",
-    "learnedActive_other": "Aktif {{count}}",
-    "learnedRule": "Bir kelime, farklı günlerde en az 3 kez doğru hatırlanıp en az 2 hafta akılda kalacak hale gelince öğrenildi sayılır.",
-    "recallLabel": "Hatırlama · son 30 gün",
-    "recallGoal": "hedefin {{goal}}",
     "ruleTitle": "Öğrenilmiş sayma kuralı değişti",
     "ruleBody": "Artık bir kelime üç ayrı günde doğru bilinince öğrenildi sayılıyor. Kelimelerin silinmedi; Pekişiyor'dakiler tekrarlarla birkaç hafta içinde yerine gelecek.",
-    "shortcuts": "Kısayollar",
-    "hardBody": "Hızlı pratik, takvimi değiştirmez",
     "reportTitle": "Geçen haftanın raporu hazır",
     "reportBody_one": "{{count}} gün çalıştın, {{fresh}} yeni kelime",
     "reportBody_other": "{{count}} gün çalıştın, {{fresh}} yeni kelime",
     "reportBodyEmpty": "Geçen haftanın özeti ve bir öneri",
     "decksTitle": "Senin için desteler",
-    "decksDiscover": "Keşfet",
+    "decksDiscover": "Tümünü gör",
     "deckFreq_one": "En çok kullanılan {{count}} kelime",
     "deckFreq_other": "En çok kullanılan {{count}} kelime",
     "deckLevelVerbs": "{{level}} fiiller",
@@ -214,14 +185,19 @@
     "waitingTitle_other": "{{count}} kart {{time}} sonra",
     "waitingBody": "Öğrenme adımları, hazır olma saati {{clock}}. Bugün o zaman kendiliğinden güncellenir.",
     "waitingBodyNoClock": "Öğrenme adımları birazdan hazır olur.",
-    "ringLeft": "kalan",
     "moreAll": "Tümü",
-    "bankTitle": "Kelime Bankası",
-    "bankBody": "Seviyene göre hazır kelimeler",
-    "goalsBody": "Günlük hedefin",
-    "goalProgress": "{{value}}/{{target}} dk",
     "goalSetBody": "Her gün birkaç dakika yeter. İstediğin zaman değiştirebilirsin.",
-    "hardTitle": "Zorlandıkların"
+    "heroTitle_one": "Bugün\n{{count}} kelime",
+    "heroTitle_other": "Bugün\n{{count}} kelime",
+    "otherStudy": "Başka türlü çalış",
+    "otherStudyBody": "Yazarak, boşluk doldurarak ya da dinleyerek",
+    "countReview_one": "{{count}} tekrar",
+    "countReview_other": "{{count}} tekrar",
+    "countNew_one": "{{count}} yeni",
+    "countNew_other": "{{count}} yeni",
+    "aboutMinutesLong_one": "Yaklaşık {{count}} dakika",
+    "aboutMinutesLong_other": "Yaklaşık {{count}} dakika",
+    "goalLine": "Bugünkü hedefin: {{value}}/{{target}} dk"
   },
   "addSheet": {
     "title": "Ekle",
@@ -273,7 +249,6 @@
     "notEnglish": "Bu metin İngilizce görünmüyor. Kelime çıkarma yalnızca İngilizce metinlerde çalışır. Okuyucuda yine de açabilirsin."
   },
   "review": {
-    "title": "Çalışma",
     "progress": "{{done}} / {{total}} kart",
     "repeatsLeft_one": "+{{count}} tekrar",
     "repeatsLeft_other": "+{{count}} tekrar",
@@ -387,17 +362,11 @@
         "name": "Karışık çalışma"
       }
     },
-    "recallHint": "Anlamını hatırlamaya çalış, sonra çevir",
-    "tapCard": "ya da karta dokun",
     "spaceKey": "ya da Boşluk tuşuna bas",
     "answerShown": "Cevap gösterildi",
     "scrollCard": "Kart, kaydırılabilir",
-    "suggested": "Önerimiz:",
     "posPhrasalVerb": "deyimsel fiil",
-    "choiceHint": "Seçenekten bildin; yazarak bilirsen İyi olur.",
-    "wrongHint": "Cevabın yanlıştı; Tekrar öneriyoruz. Başka bir düğme için iki kez dokun.",
-    "confirmRating": "Yine de “{{rating}}” mi? Onaylamak için bir kez daha dokun.",
-    "confirmTap": "emin misin?",
+    "choiceHint": "Seçenekten bildin, bu kelime biraz daha erken gelecek.",
     "stage": {
       "newWord": "Yeni kelime",
       "relearning": "Yeniden öğreniyor",
@@ -448,9 +417,14 @@
     "example": "Örnek",
     "ownExample": "Senin örneğin",
     "meaning": "Anlamı",
-    "continueWith": "Devam · {{rating}}",
     "showSentence": "Cümleyi göster",
-    "dailyTitle": "Günlük çalışma"
+    "dailyTitle": "Günlük çalışma",
+    "didNot": "Bilemedim",
+    "did": "Bildim",
+    "actuallyDid": "Aslında bildim",
+    "actuallyDidNot": "Aslında bilemedim",
+    "next": "Devam",
+    "askSelf": "Hatırladın mı?"
   },
   "examples": {
     "title": "Örnek cümleler",
@@ -844,7 +818,6 @@
       "learned": "Öğrenildi",
       "mastered": "Kalıcı"
     },
-    "title": "Kelimelerim",
     "row": {
       "actions": "“{{term}}” için işlemler",
       "edit": "Düzenle",
@@ -1124,7 +1097,7 @@
       "sessionLengthHint": "Bir oturumda en çok bu kadar kart. Bitince devam etmek sende.",
       "sessionAll": "Hepsi",
       "leechSuspend": "Zorlanılan kartı askıya al",
-      "leechSuspendHint": "Açıkken 6. kez unutulan kart süresiz askıya alınır (Kelimelerim'den geri açarsın). Kapalıyken 30 gün dinlenir, sonra kendiliğinden döner."
+      "leechSuspendHint": "Açıkken 6. kez unutulan kart süresiz askıya alınır (Tüm kelimelerim'den geri açarsın). Kapalıyken 30 gün dinlenir, sonra kendiliğinden döner."
     },
     "levels": {
       "A1": "Başlangıç",
@@ -1467,8 +1440,8 @@
     "nextCard": "Sonraki kart",
     "split": "Yan yana göster",
     "splitTitle": "Açık ve koyu tema yan yana",
-    "identity": "Kimlik: Çam",
-    "identityBody": "Porselen zemin, çam yeşili vurgu. Uygulamanın sesi Instrument Sans, öğrenilen İngilizce Literata.",
+    "identity": "Kimlik: Gece",
+    "identityBody": "Beyaz zemin, gece mavisi vurgu. Uygulamanın sesi Instrument Sans, başlıklar ve öğrenilen İngilizce Newsreader.",
     "palette": "Palet",
     "stages": "Aşama ölçeği",
     "ratingMap": "Cevap renkleri",
@@ -1531,7 +1504,7 @@
         "example": "Örnek"
       },
       "words": {
-        "title": "Kelimelerim",
+        "title": "Kelimeler",
         "search": "Kelimelerde ara",
         "views": "Görünüm",
         "decks": "Destelerim",
@@ -1552,7 +1525,7 @@
         "emptyBody": "Bir konuyu ya da bir kitabı tek yerde topla."
       },
       "reader": {
-        "back": "Keşfet'e dön",
+        "back": "Oku'ya dön",
         "settings": "Okuma ayarları",
         "meta": "B1 · 4 dk",
         "add": "Kelimelerime ekle",
@@ -1925,7 +1898,7 @@
     "doneMoved_one": "{{count}} kelimen hesabına taşındı, artık eşitleniyor",
     "doneMoved_other": "{{count}} kelimen hesabına taşındı, artık eşitleniyor",
     "doneCopied": "{{count}} kelime yeni kart olarak kopyalandı.",
-    "doneDuplicates": "{{count}} kelime “olası kopya” olarak işaretlendi; Kelimelerim'de gözden geçirebilirsin.",
+    "doneDuplicates": "{{count}} kelime “olası kopya” olarak işaretlendi; Tüm kelimelerim'de gözden geçirebilirsin.",
     "discardAccountConfirm": "Anladım: hesabımdaki kartlar bütün cihazlarımda silinecek."
   },
   "accountDelete": {
@@ -2997,7 +2970,7 @@
     "cleared": "Hedeflerin kaldırıldı.",
     "clearAll": "Hedefleri kaldır",
     "day_minutes": "Günlük hedef (dakika)",
-    "dayMinutesHint": "Bugün ekranındaki halka bu hedefe göre dolar.",
+    "dayMinutesHint": "Bugün ekranında bu hedefin ne kadarını doldurduğunu görürsün.",
     "target_level": "Hedef seviye",
     "targetLevelHint": "Şu anki seviyen {{level}}. Seçmezsen bir sonraki seviye hedeflenir.",
     "targetLevelAuto": "Bir sonraki seviye"
@@ -3037,86 +3010,6 @@
     "addPicked_one": "{{count}} anlamı ekle",
     "addPicked_other": "{{count}} anlamı ekle"
   },
-  "discover": {
-    "title": "Keşfet",
-    "lead": "Okuyacak metinler, hazır desteler, yeni kelimeler. Her gün biraz değişir.",
-    "filters": "Keşfet süzgeci",
-    "filter": {
-      "hepsi": "Hepsi",
-      "okuma": "Okuma",
-      "desteler": "Desteler",
-      "kelimeler": "Kelimeler"
-    },
-    "seeAll": "Tümünü gör",
-    "loading": "Keşfet hazırlanıyor",
-    "continue": {
-      "eyebrow": "Devam et",
-      "start": "Açtın, henüz okumaya başlamadın",
-      "action": "Kaldığın yerden oku",
-      "begin": "Okumaya başla"
-    },
-    "suggestions": {
-      "eyebrow": "Sana uygun metinler",
-      "body": "{{difficulty}} zorlukta, bildiğin kelimelere göre seçildi",
-      "label": "Sana uygun metinler",
-      "stretch": "{{difficulty}} zorlukta metin yok; bunlar sana en yakın, biraz zorlayıcı olanlar"
-    },
-    "createText": {
-      "eyebrow": "Sana özel metin",
-      "title": "Kelimelerimle metin oluştur",
-      "body": "Kendi kelimelerinden birkaçını seç; onlarla kısa bir metin yazılsın, okuyucuda açılsın.",
-      "action": "Kelimeleri seç"
-    },
-    "newTexts": {
-      "eyebrow": "Kitaplığa yeni eklenenler",
-      "label": "Yeni metinler"
-    },
-    "myTexts": {
-      "eyebrow": "Metinlerim",
-      "count_one": "{{count}} metin",
-      "count_other": "{{count}} metin",
-      "label": "Son metinlerin"
-    },
-    "forYou": {
-      "eyebrow": "Senin için desteler",
-      "body": "{{level}} seviyene ve ilgi alanlarına göre"
-    },
-    "shelf": {
-      "eyebrow": "Hazır desteler",
-      "levels": "Seviyeye göre",
-      "pos": "Seviyende, kelime türüne göre"
-    },
-    "word": {
-      "eyebrow": "Günün kelimesi",
-      "add": "Kartlarıma ekle",
-      "added": "Kartlarına eklendi",
-      "addedToast": "“{{word}}” kartlarına eklendi",
-      "failed": "Eklenemedi. Tekrar dene.",
-      "example": "Örnek cümle"
-    },
-    "falseFriend": {
-      "eyebrow": "Günün yanıltıcı benzeri",
-      "deck": "Tüm yanıltıcı benzerler · {{count}} çift"
-    },
-    "wordsAtLevel": {
-      "eyebrow": "Yeni kelimeler",
-      "body": "{{level}} kelimeleri, henüz kartlarında olmayanlar",
-      "label": "Yeni kelimeler",
-      "add": "“{{word}}” kelimesini ekle",
-      "added": "“{{word}}” eklendi",
-      "bank": "Kelime Bankası'nı aç"
-    },
-    "missing": {
-      "title": "Bazı öneriler internet gelince yüklenecek",
-      "body": "Metinler ve desteler bir kez indikten sonra internetsiz de görünür.",
-      "retry": "Tekrar dene"
-    },
-    "empty": "Şimdilik gösterecek bir şey yok. Bir kelime ya da metin ekleyince burası dolmaya başlar.",
-    "emptyTitle": "Burası yakında dolacak",
-    "decks": {
-      "known": "%{{pct}} biliyorsun"
-    }
-  },
   "progressGlance": {
     "title": "İlerleme",
     "seeAll": "Tümünü gör",
@@ -3135,10 +3028,10 @@
     "dayUnit": "gün"
   },
   "deckHub": {
-    "title": "Kelimelerim",
+    "title": "Kelimeler",
     "segments": "Deste görünümü",
-    "tabMine": "Destelerim",
-    "tabBank": "Kelime Bankası",
+    "tabMine": "Benim",
+    "tabBank": "Banka",
     "words_one": "{{formatted}} kelime",
     "words_other": "{{formatted}} kelime",
     "mine": {
@@ -3172,7 +3065,7 @@
       "allUnit": "kelime",
       "emptyTitle": "Kendi desteni oluştur",
       "browse": "Hazır destelere göz at",
-      "browseBody": "Keşfet'te seviyene ve ilgi alanlarına göre desteler",
+      "browseBody": "Seviyene ve ilgi alanlarına göre",
       "dueBadge_one": "{{count}} tekrar",
       "dueBadge_other": "{{count}} tekrar"
     },
@@ -3270,10 +3163,10 @@
       "adverb": "zarflar"
     },
     "suggested": {
-      "parent": "Keşfet",
+      "parent": "Hazır desteler",
       "notFound": "Böyle bir deste yok",
-      "notFoundBody": "Bağlantı eski olabilir. Keşfet'teki destelere göz at.",
-      "toDiscover": "Keşfet'e dön",
+      "notFoundBody": "Bağlantı eski olabilir. Hazır destelere göz at.",
+      "toDiscover": "Hazır destelere dön",
       "status": "Bu destedeki durumun",
       "knownPct": "%{{pct}}",
       "knownLabel": "biliyorsun",
@@ -3368,7 +3261,7 @@
     },
     "library": {
       "title": "Tüm kelimelerim",
-      "parent": "Kelimelerim",
+      "parent": "Kelimeler",
       "deckLine": "“{{name}}” destesindeki kelimeler",
       "deckOpen": "Desteyi aç"
     },
@@ -3391,7 +3284,8 @@
       "downloading": "Kelime Bankası iniyor… şimdiye kadar {{count}} kelime",
       "partial": "Kelime Bankası yarım kaldı ({{count}} kelime). Bağlantı gelince tamamlayabilirsin.",
       "sortLabel": "Sıralama: {{order}}"
-    }
+    },
+    "tabReady": "Hazır desteler"
   },
   "gradedLibrary": {
     "forYou": "Sana uygun",
@@ -3747,13 +3641,9 @@
       "emptyTitle": "Henüz metnin yok"
     },
     "today": {
-      "title": "Bugünün okuması",
       "continue": "%{{pct}} okudun, kaldığın yerden devam et",
       "start": "Okumaya başla",
-      "suggested": "{{level}} · {{count}} kelime · zorluğuna uygun",
-      "open": "Oku",
-      "empty": "Okumak istediğin bir metni yapıştır, kelimeleri bildiğine göre renklensin.",
-      "paste": "Metin ekle"
+      "suggested": "{{level}} · {{count}} kelime · zorluğuna uygun"
     },
     "open": {
       "defaultTitle": "Metnim"
@@ -4009,7 +3899,7 @@
     "newTitle_other": "+{{count}} yeni kelime",
     "newBody": "Şimdi birkaç kelime daha öğren",
     "readTitle": "Kısa bir metin oku",
-    "readBody": "Seviyene uygun okumalar, Keşfet'te",
+    "readBody": "Seviyene uygun okumalar, Oku'da",
     "pingAction_one": "Hazır olunca haber ver ({{count}} dk)",
     "pingAction_other": "Hazır olunca haber ver ({{count}} dk)",
     "pingHint": "Kartlar hazır olunca tek bir bildirim",
@@ -4021,7 +3911,12 @@
   },
   "extraStudy": {
     "title": "Ekstra çalışma",
-    "body": "İsteğe bağlı. Günlük çalışmana sayılmaz, canın isterse çalış.",
-    "none": "Bugün yok"
+    "body": "İsteğe bağlı. Günlük çalışmana sayılmaz, canın isterse çalış."
+  },
+  "read": {
+    "title": "Oku",
+    "start": "Açtın, henüz okumaya başlamadın",
+    "continue": "Kaldığın yerden oku",
+    "begin": "Okumaya başla"
   }
 }

@@ -47,7 +47,7 @@ interface ListRowBase {
   meta?: ReactNode;
   /** Right-side control (Switch, Badge, IconButton). Replaces the chevron. */
   trailing?: ReactNode;
-  /** Title in Literata with lang="en" (rows that show an English word). */
+  /** Title in the serif with lang="en" (rows that show an English word). */
   term?: boolean;
   destructive?: boolean;
   className?: string;
@@ -96,7 +96,7 @@ export function ListRow(props: ListRowProps) {
           lang={term ? 'en' : undefined}
           className={cn(
             'truncate @max-[16rem]:whitespace-normal',
-            term ? 'font-serif text-lead font-medium' : 'text-ui font-medium',
+            term ? 'font-serif text-title font-normal' : 'text-ui font-medium',
             destructive ? 'text-danger-text' : 'text-fg',
           )}
         >
@@ -112,7 +112,7 @@ export function ListRow(props: ListRowProps) {
     </>
   );
   const rowClass = cn(
-    '@container flex min-h-14 w-full items-center gap-3 px-4 text-left',
+    '@container flex min-h-15 w-full items-center gap-3 px-5 text-left',
     interactive &&
       'transition-colors duration-(--duration-micro) hover:bg-hover focus-visible:outline-offset-[-2px]',
     className,
@@ -161,13 +161,13 @@ export function ListGroup({ label, footer, className, children, ...rest }: ListG
   return (
     <div className="flex flex-col gap-2">
       {label && (
-        <p className="px-1 text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase">
+        <p className="px-1 text-meta text-fg-muted">
           {label}
         </p>
       )}
       <ul
         className={cn(
-          'divide-y divide-border overflow-hidden rounded-card border border-border bg-surface',
+          'divide-y divide-border overflow-hidden rounded-card bg-surface',
           className,
         )}
         {...rest}

@@ -10,7 +10,7 @@
 //                                choice); Metin oluştur writes a text around the user's words
 //   İçe aktar                    Anki, CSV, a backup file
 //
-// Ready-made decks and the word bank live in Keşfet and Kelimelerim, not here.
+// Ready-made decks and the word bank live in Kelimeler, not here.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { db } from '@/data';

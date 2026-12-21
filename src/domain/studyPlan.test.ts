@@ -1,12 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { distinctIntervalParts } from './fsrs';
-import { trInterval } from '../test/intervalTr';
-import { EXTRA_MODE_NEW_DEFAULT, extraModeNewAllowed } from './studyPlan';
-
-const distinctIntervalLabels = (ms: number[]) => distinctIntervalParts(ms).map(trInterval);
-import { ANSWERS_PER_NEW, answersLeft, fairShares, minutesFor, planToday, shareNewBudget, shareReviewBudget } from './studyPlan';
-
-const DAY = 86_400_000;
+import {
+  ANSWERS_PER_NEW,
+  answersLeft,
+  EXTRA_MODE_NEW_DEFAULT,
+  extraModeNewAllowed,
+  fairShares,
+  minutesFor,
+  planToday,
+  shareNewBudget,
+  shareReviewBudget,
+} from './studyPlan';
 
 describe('planToday (ADR 0055)', () => {
   it('counts every mode and names the first one with cards', () => {
@@ -87,21 +90,6 @@ describe('shareReviewBudget (ADR 0062)', () => {
     // Kelime did 30 of 90 already: its share is 45, the rest goes to Üretim.
     expect(shareReviewBudget(60, { word: 30 }, { word: 300, production: 100 })).toEqual({ word: 15, production: 45, cloze: 0, dictation: 0 });
     expect(shareReviewBudget(null, {}, { word: 1 })).toBeNull();
-  });
-});
-
-describe('distinctIntervalLabels', () => {
-  it('never gives two buttons the same label', () => {
-    const labels = distinctIntervalLabels([10 * 60_000, 58 * DAY, 62 * DAY, 90 * DAY]);
-    expect(labels).toEqual(['10 dk', '58 gün', '62 gün', '3 ay']);
-  });
-  it('keeps the normal labels when they differ', () => {
-    expect(distinctIntervalLabels([60_000, 6 * 60_000, 10 * 60_000, 3 * DAY])).toEqual([
-      '1 dk',
-      '6 dk',
-      '10 dk',
-      '3 gün',
-    ]);
   });
 });
 

@@ -40,7 +40,7 @@ import {
 } from '@/ui';
 import { posLabel } from '@/features/cards/labels';
 import { BankMissing } from './DeckCatalog';
-import { DISCOVER_DECKS_HREF, levelColor, nf } from './deckUi';
+import { READY_DECKS_HREF, levelColor, nf } from './deckUi';
 import { SegBar } from './parts';
 import {
   falseFriendLemmas,
@@ -71,7 +71,7 @@ export function SuggestedDeckPage() {
   const { t } = useTranslation();
   const { key = '' } = useParams();
   const spec = parseSuggestedKey(key);
-  const back = { to: DISCOVER_DECKS_HREF, label: t('deckHub.suggested.parent') };
+  const back = { to: READY_DECKS_HREF, label: t('deckHub.suggested.parent') };
   if (!spec)
     return (
       <PageFrame back={back} title={t('deckHub.suggested.notFound')} hideTitle>
@@ -81,7 +81,7 @@ export function SuggestedDeckPage() {
           title={t('deckHub.suggested.notFound')}
           description={t('deckHub.suggested.notFoundBody')}
           action={
-            <Link to={DISCOVER_DECKS_HREF} className={buttonClasses({ variant: 'secondary' })}>
+            <Link to={READY_DECKS_HREF} className={buttonClasses({ variant: 'secondary' })}>
               {t('deckHub.suggested.toDiscover')}
             </Link>
           }

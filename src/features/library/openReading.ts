@@ -1,4 +1,4 @@
-// Opening a library text from anywhere (Bugün's "Bugünün okuması", Keşfet's feed, a deck's
+// Opening a library text from anywhere (Bugün's "Bugünün okuması", Oku, a deck's
 // "Bu kelimelerin geçtiği metinler"; v0.5.1, decision 0054).
 //
 // Two ways, both make (or reuse) the user's reading row and its offline copy first:

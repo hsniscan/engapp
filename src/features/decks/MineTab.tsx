@@ -1,6 +1,6 @@
 // Kelimelerim › Destelerim (docs/design.md §4.5): the "Tüm kelimelerim" card with the five-stage
 // bar, the user's decks with today's load, a new deck (by rules or by hand) and the organising
-// tools (suggested decks in Keşfet, AI themes, tags, import). Search is the header's icon.
+// tools (ready-made decks, AI themes, tags, import). Search is the header's icon.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -33,7 +33,7 @@ import { useNow } from '@/features/settings/useNow';
 import { useTodayStudy } from '@/features/review/studyModes';
 import { DeckEditorDialog } from './DeckEditorDialog';
 import { MIN_THEME_WORDS } from '@/domain/themes';
-import { DISCOVER_DECKS_HREF, nf, openImportSheet } from './deckUi';
+import { READY_DECKS_HREF, nf, openImportSheet } from './deckUi';
 import { DeckInitial } from './parts';
 import { titleIndex } from './suggested';
 import { TagsDialog } from './TagsDialog';
@@ -152,7 +152,7 @@ export function MineTab() {
 
       <ListGroup label={t('deckHub.mine.tools')}>
         <ListRow
-          to={DISCOVER_DECKS_HREF}
+          to={READY_DECKS_HREF}
           leadingIcon="compass"
           leadingTone="accent"
           title={t('deckHub.mine.browse')}

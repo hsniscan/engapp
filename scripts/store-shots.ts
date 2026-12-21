@@ -1,8 +1,8 @@
 /**
- * Google Play store graphics (v0.4 İP7; routes updated for the five-place app in v0.5.2):
+ * Google Play store graphics (v0.4 İP7; routes updated for the three places of ADR 0092):
  *   - 8 phone screenshots × light and dark (Play's maximum), 1080×1920 PNG, from seeded demo
  *     data (src/features/review/dev/seedDemo.ts): Bugün, a study card front and back,
- *     Kelimelerim, the reader, words from a text, Keşfet, İlerleme;
+ *     Kelimeler, the reader, words from a text, Oku, İlerleme;
  *   - the 512×512 app icon (the Engapp mark, full square: Play applies its own mask);
  *   - the 1024×500 feature graphic, from the design tokens.
  * Output: docs/play-store/screenshots/ and docs/play-store/graphics/.
@@ -198,8 +198,8 @@ try {
     await page.getByTestId('smart-summary').waitFor({ timeout: 60_000 });
     await shoot(page, '6-words-from-text', theme);
 
-    await page.goto(`${base}/kesfet`);
-    await shoot(page, '7-discover', theme);
+    await page.goto(`${base}/oku`);
+    await shoot(page, '7-read', theme);
 
     await page.goto(`${base}/progress`);
     await shoot(page, '8-progress', theme);
@@ -225,7 +225,7 @@ try {
         <div style="flex:none;width:208px;height:208px">${mark}</div>
         <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
           <div style="font-family:'Instrument Sans',sans-serif;font-weight:600;font-size:64px;line-height:1;letter-spacing:-0.02em">Engapp</div>
-          <div style="font-family:'Literata',serif;font-size:34px;line-height:1.2;color:var(--fg)">İngilizce kelimeler,<br>her gün biraz.</div>
+          <div style="font-family:'Newsreader Variable','Newsreader',serif;font-size:34px;line-height:1.2;color:var(--fg)">İngilizce kelimeler,<br>her gün biraz.</div>
           <div style="display:flex;gap:10px;flex-wrap:wrap;font-size:19px">
             <span style="padding:7px 14px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text)">Aralıklı tekrar</span>
             <span style="padding:7px 14px;border-radius:999px;background:var(--accent-soft);color:var(--accent-text)">Metinden kart</span>

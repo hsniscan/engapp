@@ -56,7 +56,7 @@ function ListenButton({
   );
 }
 
-export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, ratingRef, frame, slow }: KindProps) {
+export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, ratingRef, frame, slow, knew }: KindProps) {
   const { t } = useTranslation();
   const label = useModeLabel(view, true);
   const voice = useLiveQuery(async () => (await getSettings()).voice, []) ?? 'en-US';
@@ -183,7 +183,7 @@ export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, rat
       </CardSurface>
       <BackExtras view={view} speech={speech} />
     </BackRegion>,
-    <RatingBar ref={ratingRef} view={view} onAnswer={onAnswer} suggested={suggested} />,
+    <RatingBar ref={ratingRef} knew={knew} onAnswer={onAnswer} suggested={suggested} />,
     t('study.scrollCard'),
   );
 }

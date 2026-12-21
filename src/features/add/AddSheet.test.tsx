@@ -99,7 +99,7 @@ describe('Add sheet (v0.5.2): three groups', () => {
     expect(href('add-way-anki')).toBe('/import/anki');
     expect(href('add-way-csv')).toBe('/import/csv');
     expect(href('add-way-backup')).toBe('/settings/veri');
-    // Ready-made decks and the word bank live in Keşfet / Kelimelerim now; no duplicate row.
+    // Ready-made decks and the word bank live in Kelimeler; no duplicate row.
     expect(within(s).queryByTestId('add-way-bank')).toBeNull();
     expect(within(s).queryByTestId('add-way-decks')).toBeNull();
     expect(within(s).queryByText('Kelime yaz')).toBeNull();
@@ -244,14 +244,14 @@ describe('Add sheet (v0.5.2): three groups', () => {
 });
 
 describe('tab bar', () => {
-  it('marks Profil for the settings pages', () => {
+  it('marks Profil in the side rail for the settings pages; the phone bar marks no place', () => {
     renderShell('/settings/calisma');
-    const nav = screen.getAllByRole('navigation', { name: 'Ana gezinme' })[1]!;
-    expect(within(nav).getByRole('link', { name: 'Profil' })).toHaveAttribute(
-      'aria-current',
-      'page',
-    );
-    expect(within(nav).getByRole('link', { name: 'Bugün' })).not.toHaveAttribute('aria-current');
+    const [rail, bar] = screen.getAllByRole('navigation', { name: 'Ana gezinme' });
+    expect(within(rail!).getByRole('link', { name: 'Profil' })).toHaveAttribute('aria-current', 'page');
+    expect(within(rail!).getByRole('link', { name: 'Bugün' })).not.toHaveAttribute('aria-current');
+    // ADR 0092: Profil is a header button on phones, not a tab.
+    expect(within(bar!).queryByRole('link', { name: 'Profil' })).toBeNull();
+    expect(within(bar!).queryByRole('link', { current: 'page' })).toBeNull();
   });
 
   it('on a (+) page no tab is current; the (+) is', () => {

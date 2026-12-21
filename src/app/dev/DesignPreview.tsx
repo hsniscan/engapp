@@ -17,7 +17,6 @@ import {
   PageFrame,
   ProgressBar,
   ProgressRing,
-  RatingBar,
   SectionHeader,
   SegmentedControl,
   Sheet,
@@ -32,7 +31,9 @@ import {
   isThemePreference,
   type NavLinkItem,
 } from '@/ui';
-import { sampleCards, sampleIntervals } from '../pages/sampleCards';
+import { Rating } from '@/domain/types';
+import { RatingBar } from '@/features/review/RatingBar';
+import { sampleCards } from '../pages/sampleCards';
 import type tr from '@/i18n/tr.json';
 import { previewReading } from './previewData';
 
@@ -241,7 +242,7 @@ function CardBackScreen() {
             </div>
           </div>
         </Card>
-        <RatingBar onRate={() => {}} intervals={sampleIntervals} />
+        <RatingBar knew={Rating.Good} onAnswer={() => {}} />
       </main>
     </div>
   );

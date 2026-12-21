@@ -1,91 +1,123 @@
-// A wrong typed answer must not send a forgotten word months away with one tap (ADR 0055).
-import { act, fireEvent, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addNoteWithSenses, db, ensureSettings, getCardView, type CardView } from '@/data';
-import { Rating } from '@/domain/types';
-import { resetDb } from '@/test/db';
+// The answer of the study session (ADR 0092): "Bilemedim" / "Bildim" when the learner judges
+// alone, one "Devam" (and a quiet correction) after a checked answer.
+import { act, fireEvent, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { Rating, type RatingValue } from '@/domain/types';
 import { renderRoute } from '@/test/ui';
-import { RatingBar } from './RatingBar';
+import { RatingBar, type RatingBarProps } from './RatingBar';
 
-const T = Date.UTC(2026, 9, 21, 9);
-
-async function view(): Promise<CardView> {
-  const card = (await db.cards.toArray()).find((c) => c.card_type === 'recognition')!;
-  return (await getCardView(card.id, T))!;
+function show(props: Partial<RatingBarProps> = {}) {
+  const onAnswer = vi.fn<(rating: RatingValue, viaKeyboard: boolean) => void>();
+  const utils = renderRoute(<RatingBar knew={Rating.Good} onAnswer={onAnswer} {...props} />);
+  return { onAnswer, ...utils };
 }
+const press = (key: string, init: KeyboardEventInit = {}, target: Element = document.body) =>
+  act(() => void fireEvent.keyDown(target, { key, ...init }));
+/** A real tap or click has a click count; Space / Enter on a button gives detail 0. */
+const tap = (el: HTMLElement) => fireEvent.click(el, { detail: 1 });
 
-beforeEach(async () => {
-  await resetDb();
-  await ensureSettings(T);
-  await addNoteWithSenses({ term: 'hinder', senses: [{ meaning_tr: 'engellemek' }] }, T);
-});
-
-describe('RatingBar', () => {
-  it('after a wrong answer Zor, İyi and Kolay need a second tap; Tekrar goes at once', async () => {
-    const onAnswer = vi.fn();
-    renderRoute(<RatingBar view={await view()} onAnswer={onAnswer} suggested={Rating.Again} />);
-    expect(screen.getByTestId('rating-confirm')).toHaveTextContent('Tekrar öneriyoruz');
-
-    fireEvent.click(rating('good'));
-    expect(onAnswer).not.toHaveBeenCalled();
-    expect(screen.getByTestId('rating-confirm')).toHaveTextContent('Yine de “İyi” mi?');
-    fireEvent.click(rating('good'));
-    expect(onAnswer).toHaveBeenCalledWith(Rating.Good, expect.any(Boolean));
-
-    onAnswer.mockClear();
-    fireEvent.click(rating('again'));
-    expect(onAnswer).toHaveBeenCalledWith(Rating.Again, expect.any(Boolean));
-  });
-
-  it('keys 2–4 need a second press too', async () => {
-    const onAnswer = vi.fn();
-    renderRoute(<RatingBar view={await view()} onAnswer={onAnswer} suggested={Rating.Again} />);
-    act(() => void fireEvent.keyDown(document.body, { key: '2' }));
-    expect(onAnswer).not.toHaveBeenCalled();
-    act(() => void fireEvent.keyDown(document.body, { key: '2' }));
-    expect(onAnswer).toHaveBeenCalledWith(Rating.Hard, true);
-  });
-
-  it('a right answer answers on one tap', async () => {
-    const onAnswer = vi.fn();
-    renderRoute(<RatingBar view={await view()} onAnswer={onAnswer} suggested={Rating.Good} />);
-    expect(screen.queryByTestId('rating-confirm')).toBeNull();
-    fireEvent.click(rating('easy'));
-    expect(onAnswer).toHaveBeenCalledWith(Rating.Easy, expect.any(Boolean));
-  });
-
-  it('one "Devam" button applies the suggestion, in its colour (v0.5.3 A3)', async () => {
-    const onAnswer = vi.fn();
-    renderRoute(<RatingBar view={await view()} onAnswer={onAnswer} suggested={Rating.Again} />);
-    const go = screen.getByTestId('rating-continue');
-    expect(go).toHaveTextContent('Devam · Tekrar');
-    expect(go).toHaveAttribute('data-rating', 'again');
-    // İyi is not the filled button when another rating is suggested.
-    expect(rating('good').className).not.toContain('bg-accent ');
-    fireEvent.click(go);
-    expect(onAnswer).toHaveBeenCalledWith(Rating.Again, expect.any(Boolean));
-  });
-
-  it('Enter applies the suggestion', async () => {
-    const onAnswer = vi.fn();
-    renderRoute(<RatingBar view={await view()} onAnswer={onAnswer} suggested={Rating.Hard} />);
-    act(() => void fireEvent.keyDown(document.body, { key: 'Enter' }));
-    expect(onAnswer).toHaveBeenCalledWith(Rating.Hard, true);
-  });
-
-  it('without "Devam" (a self-rated card) only the suggestion is marked', async () => {
-    renderRoute(<RatingBar view={await view()} onAnswer={vi.fn()} suggested={Rating.Hard} primary={false} />);
+describe('RatingBar: the learner judges alone', () => {
+  it('asks one question with two answers, no intervals and no rating names', () => {
+    show();
+    const group = screen.getByRole('group', { name: 'Hatırladın mı?' });
+    expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['Bilemedim', 'Bildim']);
+    expect(document.body.textContent).not.toMatch(/Tekrar|Zor|İyi|Kolay|yarın|dk|gün/);
     expect(screen.queryByTestId('rating-continue')).toBeNull();
-    expect(screen.getByText(/Önerimiz:/)).toHaveTextContent('Zor');
+    expect(screen.queryByTestId('rating-correct')).toBeNull();
   });
 
-  it('no suggestion: the four big buttons, İyi filled', async () => {
-    renderRoute(<RatingBar view={await view()} onAnswer={vi.fn()} />);
-    expect(screen.queryByTestId('rating-continue')).toBeNull();
-    expect(rating('good').className).toContain('bg-accent ');
+  it('"Bilemedim" is Tekrar, on one tap', () => {
+    const { onAnswer } = show({ knew: Rating.Easy });
+    tap(screen.getByRole('button', { name: 'Bilemedim' }));
+    expect(onAnswer.mock.calls).toEqual([[Rating.Again, false]]);
+  });
+
+  it.each([
+    [Rating.Hard, 'hard'],
+    [Rating.Good, 'good'],
+    [Rating.Easy, 'easy'],
+  ] as const)('"Bildim" stores the rating of the pace (%i)', (knew, name) => {
+    const { onAnswer } = show({ knew });
+    const button = screen.getByRole('button', { name: 'Bildim' });
+    expect(button).toHaveAttribute('data-rating', name);
+    tap(button);
+    expect(onAnswer.mock.calls).toEqual([[knew, false]]);
+  });
+
+  it('says when a button was pressed with the keyboard', () => {
+    const { onAnswer } = show();
+    fireEvent.click(screen.getByRole('button', { name: 'Bildim' }), { detail: 0 });
+    expect(onAnswer).toHaveBeenCalledWith(Rating.Good, true);
+  });
+
+  it('Enter answers nothing: only the learner knows', () => {
+    const { onAnswer } = show();
+    press('Enter');
+    expect(onAnswer).not.toHaveBeenCalled();
   });
 });
 
-function rating(name: string): HTMLButtonElement {
-  return document.querySelector<HTMLButtonElement>(`[role="group"] [data-rating="${name}"]`)!;
-}
+describe('RatingBar: after a checked answer', () => {
+  it.each([
+    [Rating.Hard, 'hard'],
+    [Rating.Good, 'good'],
+  ] as const)('a right answer: "Devam" applies the result (%i), whatever the pace says', (suggested, name) => {
+    const { onAnswer } = show({ suggested, knew: Rating.Easy });
+    const go = screen.getByRole('button', { name: 'Devam' });
+    expect(go).toHaveAttribute('data-rating', name);
+    tap(go);
+    expect(onAnswer.mock.calls).toEqual([[suggested, false]]);
+    // Nothing left to judge.
+    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Bildim' })).toBeNull();
+  });
+
+  it('a right answer can be corrected: "Aslında bilemedim" is Tekrar', () => {
+    const { onAnswer } = show({ suggested: Rating.Good });
+    tap(screen.getByRole('button', { name: 'Aslında bilemedim' }));
+    expect(onAnswer.mock.calls).toEqual([[Rating.Again, false]]);
+  });
+
+  it('a wrong answer: "Devam" is Tekrar, "Aslında bildim" is İyi, each on one tap', () => {
+    const { onAnswer } = show({ suggested: Rating.Again, knew: Rating.Easy });
+    tap(screen.getByRole('button', { name: 'Devam' }));
+    expect(onAnswer).toHaveBeenLastCalledWith(Rating.Again, false);
+    expect(screen.queryByRole('button', { name: 'Aslında bilemedim' })).toBeNull();
+    tap(screen.getByRole('button', { name: 'Aslında bildim' }));
+    expect(onAnswer).toHaveBeenLastCalledWith(Rating.Good, false);
+    expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  it('Enter goes on with the result', () => {
+    const { onAnswer } = show({ suggested: Rating.Hard });
+    press('Enter');
+    expect(onAnswer.mock.calls).toEqual([[Rating.Hard, true]]);
+  });
+
+  it('Enter leaves a held key, a modifier, a text field and a focused button alone', () => {
+    const { onAnswer } = show({ suggested: Rating.Again });
+    press('Enter', { repeat: true });
+    press('Enter', { ctrlKey: true });
+    const field = document.body.appendChild(document.createElement('input'));
+    press('Enter', {}, field);
+    field.remove();
+    // The browser clicks a focused button itself; "Devam" must not be applied on top of it.
+    press('Enter', {}, screen.getByRole('button', { name: 'Aslında bildim' }));
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('stops listening once it is gone (the next card must not be answered)', () => {
+    const { onAnswer, unmount } = show({ suggested: Rating.Good });
+    unmount();
+    press('Enter');
+    expect(onAnswer).not.toHaveBeenCalled();
+  });
+
+  it('says why a right answer counts as it does, only when there is a reason', () => {
+    const { unmount } = show({ suggested: Rating.Hard, reason: 'Seçenekten bildin.' });
+    expect(screen.getByTestId('rating-reason')).toHaveTextContent('Seçenekten bildin.');
+    unmount();
+    show({ suggested: Rating.Hard });
+    expect(screen.queryByTestId('rating-reason')).toBeNull();
+  });
+});

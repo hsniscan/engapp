@@ -62,7 +62,7 @@ async function answerWhen(term: string, key: string) {
   for (let i = 0; i < 4; i++) {
     const shown = await screen.findByText(/^(bank|light)$/, { selector: 'p[lang="en"]' });
     await press(' ');
-    await screen.findByRole('group', { name: 'Ne kadar iyi hatırladın?' });
+    await screen.findByRole('group', { name: 'Hatırladın mı?' });
     if (shown.textContent === term) {
       await press(key);
       return;

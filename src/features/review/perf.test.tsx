@@ -122,7 +122,7 @@ describe('1,000-card performance', () => {
     const openMs = performance.now() - t0;
 
     act(() => void fireEvent.keyDown(window, { key: ' ' }));
-    await screen.findByRole('group', { name: 'Ne kadar iyi hatırladın?' });
+    await screen.findByRole('group', { name: 'Hatırladın mı?' });
     // Give the prefetch of the next card a moment, as a user's reading time would.
     await new Promise((r) => setTimeout(r, 300));
     const before = document.querySelector('[data-card-type]');

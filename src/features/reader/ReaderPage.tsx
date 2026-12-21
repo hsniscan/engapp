@@ -78,8 +78,8 @@ import { useListenAlong } from './useListenAlong';
 import { useVoicedClips } from './useVoicedClips';
 import { WordSheet, type WordPick } from './WordSheet';
 
-/** Where ✕ goes when there is no page to go back to (Keşfet → Okuma). */
-export const READER_EXIT = '/kesfet?f=okuma';
+/** Where ✕ goes when there is no page to go back to (Oku). */
+export const READER_EXIT = '/oku';
 /**
  * The first entry of a page load always has the location key "default"; with the load's time
  * it still names one opening (a remount counts nothing again, a later visit does).
@@ -101,7 +101,7 @@ export function ReaderPage() {
 }
 
 /**
- * `/oku/<library id>` (a suggestion on Bugün or Keşfet): the user's reading row for that
+ * `/oku/<library id>` (a suggestion on Bugün or Oku): the user's reading row for that
  * library text, made when needed, replaces the address. Otherwise "Metin bulunamadı".
  */
 function LibraryRedirect({ id }: { id: string }) {
@@ -176,7 +176,7 @@ function useReaderKnowledge(): ReaderKnowledge | null {
 function TopBar({ title, children }: { title: string; children?: React.ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  // Back where the user came from (Bugün, Keşfet, the add sheet); a direct link goes to Okuma.
+  // Back where the user came from (Bugün, Oku, the add sheet); a direct link goes to Oku.
   const close = () => {
     const idx = (window.history.state as { idx?: number } | null)?.idx ?? 0;
     if (idx > 0) void navigate(-1);

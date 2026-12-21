@@ -27,7 +27,7 @@ export const paths = {
       <path d="M7.5 16v-5M12 16V6.5M16.5 16v-3" />
     </>
   ),
-  // v0.5.1: the Keşfet tab, and reading items in its feed.
+  // v0.5.1: ready-made decks, and reading items.
   compass: (
     <>
       <circle cx="12" cy="12" r="7.75" />

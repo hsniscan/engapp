@@ -1,4 +1,4 @@
-// The suggested-deck view of the word bank (Keşfet's feed and its Desteler filter): each deck's
+// The suggested-deck view of the word bank (Kelimeler › Hazır desteler): each deck's
 // words and the user's progress through them. No components here (fast refresh).
 import { useMemo } from 'react';
 import { CEFR } from '@/domain/level';

@@ -9,14 +9,27 @@ describe('old addresses', () => {
     expect(legacyRedirect('/kelime-bankasi')).toBe('/decks?tab=bank');
     expect(legacyRedirect('/stats')).toBe('/progress');
     expect(legacyRedirect('/settings/profile')).toBe('/settings/ilgi-alanlari');
-    expect(legacyRedirect('/kitaplik')).toBe('/kesfet?f=okuma');
+    expect(legacyRedirect('/kitaplik')).toBe('/oku');
+    expect(legacyRedirect('/kesfet')).toBe('/oku');
   });
 
-  it('sends Desteler’s old Keşfet and Okuma segments to the Keşfet tab', () => {
-    expect(legacyRedirect('/decks', '?tab=discover')).toBe('/kesfet?f=desteler');
-    expect(legacyRedirect('/decks', '?tab=reading')).toBe('/kesfet?f=okuma');
-    expect(legacyRedirect('/decks/', '?tab=reading&from=push')).toBe('/kesfet?from=push&f=okuma');
-    // Destelerim and Kelime Bankası stay where they are.
+  it('sends each Keşfet filter to the place that has it now (ADR 0092)', () => {
+    expect(legacyRedirect('/kesfet', '?f=desteler')).toBe('/decks?tab=ready');
+    expect(legacyRedirect('/kesfet', '?f=kelimeler')).toBe('/decks?tab=bank');
+    expect(legacyRedirect('/kesfet', '?f=okuma')).toBe('/oku');
+    expect(legacyRedirect('/kesfet', '?f=hepsi')).toBe('/oku');
+    // The rest of the query string goes along, the old filter does not.
+    expect(legacyRedirect('/kesfet/', '?f=desteler&from=push')).toBe('/decks?from=push&tab=ready');
+    expect(legacyRedirect('/kesfet', '?from=push')).toBe('/oku?from=push');
+    expect(legacyRedirect('/kitaplik', '?from=push')).toBe('/oku?from=push');
+  });
+
+  it('sends Desteler’s old Keşfet and Okuma segments to Hazır desteler and Oku', () => {
+    expect(legacyRedirect('/decks', '?tab=discover')).toBe('/decks?tab=ready');
+    expect(legacyRedirect('/decks', '?tab=reading')).toBe('/oku');
+    expect(legacyRedirect('/decks/', '?tab=reading&from=push')).toBe('/oku?from=push');
+    // The views of today stay where they are.
+    expect(legacyRedirect('/decks', '?tab=ready')).toBeNull();
     expect(legacyRedirect('/decks', '?tab=bank')).toBeNull();
     expect(legacyRedirect('/decks', '?tab=mine')).toBeNull();
     expect(legacyRedirect('/decks', '')).toBeNull();
@@ -39,11 +52,18 @@ describe('old addresses', () => {
     expect(legacyRedirect('/decks')).toBeNull();
     expect(legacyRedirect('/decks/themes')).toBeNull();
     expect(legacyRedirect('/study', '?mode=word')).toBeNull();
+    expect(legacyRedirect('/oku')).toBeNull();
+    expect(legacyRedirect('/oku/abc')).toBeNull();
   });
 
   it('has a redirect for every listed old path', () => {
-    for (const p of LEGACY_PATHS)
-      expect(legacyRedirect(`/${p}`)).not.toBeNull();
+    for (const p of LEGACY_PATHS) {
+      const to = legacyRedirect(`/${p}`);
+      expect(to).not.toBeNull();
+      // …and it lands on a place of today, never on another old address.
+      const [path, query] = to!.split('?');
+      expect(legacyRedirect(path!, query ? `?${query}` : '')).toBeNull();
+    }
   });
 });
 

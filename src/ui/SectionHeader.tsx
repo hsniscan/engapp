@@ -7,12 +7,12 @@ export interface EyebrowProps {
   as?: ElementType;
 }
 
-/** The one small label above a title or a group (12 px, semibold, tracked caps, muted). */
+/** The one small label above a title or a group (13 px, sentence case, muted). */
 export function Eyebrow({ children, className, as: Comp = 'p' }: EyebrowProps) {
   return (
     <Comp
       className={cn(
-        'text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase',
+        'text-meta text-fg-muted',
         className,
       )}
     >

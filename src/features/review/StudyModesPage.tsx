@@ -11,7 +11,7 @@ import { Link } from 'react-router';
 import { db } from '@/data';
 import type { StudyMode } from '@/domain/studyMode';
 import { openAddSheet } from '@/features/add/addSheetStore';
-import { DISCOVER_DECKS_HREF } from '@/features/decks/deckUi';
+import { READY_DECKS_HREF } from '@/features/decks/deckUi';
 import {
   Badge,
   Button,
@@ -184,7 +184,7 @@ function StudyWelcome() {
               <Button size="lg" leadingIcon="plus" onClick={() => openAddSheet()} aria-haspopup="dialog">
                 {t('home.emptyAction')}
               </Button>
-              <Link to={DISCOVER_DECKS_HREF} className={buttonClasses({ variant: 'secondary' })}>
+              <Link to={READY_DECKS_HREF} className={buttonClasses({ variant: 'secondary' })}>
                 {t('study.welcomeDecks')}
               </Link>
             </>

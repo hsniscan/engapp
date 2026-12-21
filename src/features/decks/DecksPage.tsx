@@ -1,19 +1,19 @@
-// "Kelimelerim" (v0.5.1, ADR 0057; was Desteler): only what is the user's own. Two views,
-// kept in the URL as /decks?tab=mine|bank so each can be linked and the back button leaves the
-// screen instead of stepping through views: Destelerim (every word, decks, tags, themes) and
-// Kelime Bankası (the leveled word list to pick words from). Suggested decks and reading live
-// in the Keşfet tab (/decks?tab=discover|reading redirect there, src/app/redirects.ts).
-// v0.5.2 "Çam" (docs/design.md §4.5): PageFrame + SegmentedControl, everything from src/ui.
+// "Kelimeler" (ADR 0092; was Kelimelerim): everything about words in three views, kept in the
+// URL as /decks?tab=mine|ready|bank so each can be linked and the back button leaves the screen
+// instead of stepping through views: Benim (every word, decks, tags, themes), Hazır desteler
+// (the suggested decks, from Keşfet) and Kelime Bankası (the leveled list to pick words from).
 import { lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate, useSearchParams } from 'react-router';
-import { IconButton, PageFrame, SegmentedControl, Skeleton } from '@/ui';
+import { IconButton, PageFrame, ProfileButton, SegmentedControl, Skeleton } from '@/ui';
 import { DECK_TABS, type DeckTab, deckTabHref, parseDeckTab } from './deckUi';
 import { MineTab } from './MineTab';
 
 const BankTab = lazy(() =>
   import('@/features/wordbank/WordBankPage').then((m) => ({ default: m.WordBankPanel })),
 );
+
+const ReadyTab = lazy(() => import('./ReadyTab').then((m) => ({ default: m.ReadyTab })));
 
 export function DecksPage() {
   const { t } = useTranslation();
@@ -22,6 +22,7 @@ export function DecksPage() {
   const tab = parseDeckTab(params.get('tab'));
   const labels: Record<DeckTab, string> = {
     mine: t('deckHub.tabMine'),
+    ready: t('deckHub.tabReady'),
     bank: t('deckHub.tabBank'),
   };
 
@@ -29,11 +30,14 @@ export function DecksPage() {
     <PageFrame
       title={t('deckHub.title')}
       actions={
-        <IconButton
-          icon="search"
-          label={t('deckHub.mine.search')}
-          onClick={() => void navigate('/library?find=1')}
-        />
+        <>
+          <IconButton
+            icon="search"
+            label={t('deckHub.mine.search')}
+            onClick={() => void navigate('/library?find=1')}
+          />
+          <ProfileButton />
+        </>
       }
     >
       <div className="flex flex-col gap-6">
@@ -43,7 +47,7 @@ export function DecksPage() {
           value={tab}
           onValueChange={(v) => void navigate(deckTabHref(v), { replace: true })}
           options={DECK_TABS.map((k) => ({ value: k, label: labels[k] }))}
-          className="md:max-w-md"
+          className="md:max-w-xl"
         />
         {tab === 'mine' ? (
           <MineTab />
@@ -55,7 +59,7 @@ export function DecksPage() {
               </div>
             }
           >
-            <BankTab />
+            {tab === 'ready' ? <ReadyTab /> : <BankTab />}
           </Suspense>
         )}
       </div>

@@ -136,28 +136,6 @@ export function suggestTexts(
     .slice(0, limit);
 }
 
-/**
- * Keşfet's fallback when suggestTexts has nothing (every text is harder than the band, e.g. a
- * beginner on "Rahat"): the closest harder texts, unfinished first, easiest first, so the feed
- * still has something to read. Shown with an honest "biraz zorlayıcı" line (v0.5.2, B7).
- */
-export function stretchTexts(
-  scored: readonly ScoredGradedText[],
-  limit: number,
-  finished: ReadonlySet<string> = new Set(),
-): ScoredGradedText[] {
-  if (limit <= 0) return [];
-  return scored
-    .filter((s) => s.fit === 1)
-    .sort(
-      (a, b) =>
-        Number(finished.has(a.entry.id)) - Number(finished.has(b.entry.id)) ||
-        a.unknownRate - b.unknownRate ||
-        a.entry.id.localeCompare(b.entry.id),
-    )
-    .slice(0, limit);
-}
-
 export interface LibraryFilter {
   level: string | null;
   topic: string | null;

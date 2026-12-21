@@ -8,10 +8,10 @@
     "primary": "Main navigation",
     "skipToContent": "Skip to content",
     "backHome": "Back to home",
-    "decks": "My words",
-    "discover": "Discover",
+    "decks": "Words",
     "profile": "Profile",
-    "addLong": "Add"
+    "addLong": "Add",
+    "read": "Read"
   },
   "pageTitle": {
     "app": "{{title}} · Engapp",
@@ -19,11 +19,10 @@
     "study": "Study",
     "more": "Study a bit more",
     "practice": "Practice",
-    "decks": "My words",
+    "decks": "Words",
     "themes": "Themes",
     "suggestedDeck": "Suggested deck",
     "deck": "Deck",
-    "discover": "Discover",
     "library": "All my words",
     "reader": "Reading",
     "add": "Add a word",
@@ -43,7 +42,8 @@
     "levelTest": "Level test",
     "auth": "Sign in",
     "share": "Share",
-    "notFound": "Page not found"
+    "notFound": "Page not found",
+    "read": "Read"
   },
   "common": {
     "save": "Save",
@@ -66,12 +66,10 @@
     "optional": "Optional"
   },
   "rating": {
-    "group": "How well did you remember?",
     "again": "Again",
     "hard": "Hard",
     "good": "Good",
-    "easy": "Easy",
-    "nextReview": ", next review:"
+    "easy": "Easy"
   },
   "sync": {
     "label": "Sync status",
@@ -113,26 +111,14 @@
     "moreStudy": "Study a bit more"
   },
   "today": {
-    "greetMorning": "Good morning",
-    "greetDay": "Good afternoon",
-    "greetEvening": "Good evening",
-    "greetNight": "Good night",
-    "greetingName": "{{greeting}}, {{name}}",
     "mode": {
       "word": "Words",
       "production": "Production",
       "cloze": "Fill the gap",
       "dictation": "Dictation"
     },
-    "chipCount_one": "{{count}} card",
-    "chipCount_other": "{{count}} cards",
     "heroCaption": "Today's word study",
     "ringLabel": "Today {{done}} / {{total}} cards",
-    "cardsLeft_one": "{{count}} card left",
-    "cardsLeft_other": "{{count}} cards left",
-    "split": "{{due}} reviews · {{fresh}} new",
-    "aboutMinutes_one": "about {{count}} min",
-    "aboutMinutes_other": "about {{count}} min",
     "continue": "Continue",
     "start": "Start studying",
     "goTo": {
@@ -175,34 +161,19 @@
     "moreAheadTitle": "Review tomorrow's cards now",
     "moreAheadBody_one": "{{count}} card · a lighter start tomorrow",
     "moreAheadBody_other": "{{count}} cards · a lighter start tomorrow",
-    "goalsTitle": "Your goals",
-    "goalTodayDone": "Today done",
+    "goalTodayDone": "Today's goal is done",
     "goalSetDay": "Set a daily goal",
     "goalPreset_one": "{{count}} min",
     "goalPreset_other": "{{count}} min",
     "goalSetFailed": "The goal was not saved; try again.",
-    "wordsTitle": "Your words",
-    "details": "Details",
-    "learnedLabel": "Words you learned",
-    "learnedOf_one": "of {{total}} word",
-    "learnedOf_other": "of {{total}} words",
-    "learnedWeek_one": "This week +{{count}}",
-    "learnedWeek_other": "This week +{{count}}",
-    "learnedActive_one": "Active {{count}}",
-    "learnedActive_other": "Active {{count}}",
-    "learnedRule": "A word counts as learned once you recall it correctly on at least 3 different days and it will stay for at least 2 weeks.",
-    "recallLabel": "Recall · last 30 days",
-    "recallGoal": "your goal {{goal}}",
     "ruleTitle": "The learned-word rule changed",
     "ruleBody": "A word now counts as learned once you know it on three separate days. None of your words were deleted; the ones in Consolidating will get there with reviews over a few weeks.",
-    "shortcuts": "Shortcuts",
-    "hardBody": "Quick practice, doesn't change the schedule",
     "reportTitle": "Last week's report is ready",
     "reportBody_one": "You studied {{count}} day, {{fresh}} new words",
     "reportBody_other": "You studied {{count}} days, {{fresh}} new words",
     "reportBodyEmpty": "Last week's summary and a suggestion",
     "decksTitle": "Decks for you",
-    "decksDiscover": "Discover",
+    "decksDiscover": "See all",
     "deckFreq_one": "The {{count}} most common word",
     "deckFreq_other": "The {{count}} most common words",
     "deckLevelVerbs": "{{level}} verbs",
@@ -214,14 +185,19 @@
     "waitingTitle_other": "{{count}} cards in {{time}}",
     "waitingBody": "Learning steps, ready at {{clock}}. Today updates by itself then.",
     "waitingBodyNoClock": "The learning steps are ready soon.",
-    "ringLeft": "left",
     "moreAll": "All",
-    "bankTitle": "Word bank",
-    "bankBody": "Ready-made words for your level",
-    "goalsBody": "Your daily goal",
-    "goalProgress": "{{value}}/{{target}} min",
     "goalSetBody": "A few minutes a day is enough. You can change it any time.",
-    "hardTitle": "Hard words"
+    "heroTitle_one": "Today\n{{count}} word",
+    "heroTitle_other": "Today\n{{count}} words",
+    "otherStudy": "Study another way",
+    "otherStudyBody": "By typing, filling gaps or listening",
+    "countReview_one": "{{count}} review",
+    "countReview_other": "{{count}} reviews",
+    "countNew_one": "{{count}} new",
+    "countNew_other": "{{count}} new",
+    "aboutMinutesLong_one": "About {{count}} minute",
+    "aboutMinutesLong_other": "About {{count}} minutes",
+    "goalLine": "Today's goal: {{value}}/{{target}} min"
   },
   "addSheet": {
     "title": "Add",
@@ -273,7 +249,6 @@
     "notEnglish": "This text does not look English. Word extraction only works on English texts. You can still open it in the reader."
   },
   "review": {
-    "title": "Review",
     "progress": "{{done}} / {{total}} cards",
     "repeatsLeft_one": "+{{count}} repeat",
     "repeatsLeft_other": "+{{count}} repeats",
@@ -387,17 +362,11 @@
         "name": "Mixed study"
       }
     },
-    "recallHint": "Try to recall the meaning, then turn the card",
-    "tapCard": "or tap the card",
     "spaceKey": "or press Space",
     "answerShown": "Answer shown",
     "scrollCard": "Card, scrollable",
-    "suggested": "Our suggestion:",
     "posPhrasalVerb": "phrasal verb",
-    "choiceHint": "You picked it from the options; type it to get Good.",
-    "wrongHint": "Your answer was wrong; we suggest Again. Tap another button twice to pick it.",
-    "confirmRating": "“{{rating}}” anyway? Tap it once more to confirm.",
-    "confirmTap": "sure?",
+    "choiceHint": "You picked it from the options, so this word comes back a little sooner.",
     "stage": {
       "newWord": "New word",
       "relearning": "Relearning",
@@ -448,9 +417,14 @@
     "example": "Example",
     "ownExample": "Your example",
     "meaning": "Meaning",
-    "continueWith": "Continue · {{rating}}",
     "showSentence": "Show the sentence",
-    "dailyTitle": "Daily study"
+    "dailyTitle": "Daily study",
+    "didNot": "I didn't know",
+    "did": "I knew it",
+    "actuallyDid": "Actually, I knew it",
+    "actuallyDidNot": "Actually, I didn't",
+    "next": "Continue",
+    "askSelf": "Did you remember it?"
   },
   "examples": {
     "title": "Example sentences",
@@ -844,7 +818,6 @@
       "learned": "Learned",
       "mastered": "Mastered"
     },
-    "title": "My words",
     "row": {
       "actions": "Actions for “{{term}}”",
       "edit": "Edit",
@@ -1124,7 +1097,7 @@
       "sessionLengthHint": "At most this many cards in one session. You decide whether to go on.",
       "sessionAll": "All",
       "leechSuspend": "Suspend hard-to-learn cards",
-      "leechSuspendHint": "On: a card forgotten for the 6th time is suspended until you reopen it (in Kelimelerim). Off: it rests for 30 days, then comes back by itself."
+      "leechSuspendHint": "On: a card forgotten for the 6th time is suspended until you reopen it (in All my words). Off: it rests for 30 days, then comes back by itself."
     },
     "levels": {
       "A1": "Beginner",
@@ -1467,8 +1440,8 @@
     "nextCard": "Next card",
     "split": "Show side by side",
     "splitTitle": "Light and dark themes side by side",
-    "identity": "Identity: Pine",
-    "identityBody": "Porcelain ground, pine accent. The app speaks Instrument Sans; the English you learn is Literata.",
+    "identity": "Identity: Night",
+    "identityBody": "White ground, night-blue accent. The app speaks Instrument Sans; headlines and the English you learn are Newsreader.",
     "palette": "Palette",
     "stages": "Stage scale",
     "ratingMap": "Rating colours",
@@ -1531,7 +1504,7 @@
         "example": "Example"
       },
       "words": {
-        "title": "My words",
+        "title": "Words",
         "search": "Search words",
         "views": "View",
         "decks": "My decks",
@@ -1552,7 +1525,7 @@
         "emptyBody": "Collect a topic or a book in one place."
       },
       "reader": {
-        "back": "Back to Discover",
+        "back": "Back to Read",
         "settings": "Reading settings",
         "meta": "B1 · 4 min",
         "add": "Add to my words",
@@ -1925,7 +1898,7 @@
     "doneMoved_one": "{{count}} word moved to your account and now syncs",
     "doneMoved_other": "{{count}} words moved to your account and now sync",
     "doneCopied": "{{count}} words were copied as new cards.",
-    "doneDuplicates": "{{count}} words were marked “possible duplicate”; you can review them in Kelimelerim (My words).",
+    "doneDuplicates": "{{count}} words were marked “possible duplicate”; you can review them in All my words.",
     "discardAccountConfirm": "I understand: my account's cards will be deleted on all my devices."
   },
   "accountDelete": {
@@ -2997,7 +2970,7 @@
     "cleared": "Your goals are removed.",
     "clearAll": "Remove goals",
     "day_minutes": "Daily goal (minutes)",
-    "dayMinutesHint": "The ring on the Today screen fills towards this goal.",
+    "dayMinutesHint": "The Today screen shows how much of this goal you have done.",
     "target_level": "Target level",
     "targetLevelHint": "Your level now is {{level}}. Without a choice, the next level is the target.",
     "targetLevelAuto": "The next level"
@@ -3037,86 +3010,6 @@
     "addPicked_one": "Add {{count}} meaning",
     "addPicked_other": "Add {{count}} meanings"
   },
-  "discover": {
-    "title": "Discover",
-    "lead": "Texts to read, ready-made decks, new words. A little different every day.",
-    "filters": "Discover filter",
-    "filter": {
-      "hepsi": "All",
-      "okuma": "Reading",
-      "desteler": "Decks",
-      "kelimeler": "Words"
-    },
-    "seeAll": "See all",
-    "loading": "Preparing Discover",
-    "continue": {
-      "eyebrow": "Continue",
-      "start": "Opened, not started yet",
-      "action": "Continue reading",
-      "begin": "Start reading"
-    },
-    "suggestions": {
-      "eyebrow": "Texts for you",
-      "body": "{{difficulty}} difficulty, chosen by the words you know",
-      "label": "Texts for you",
-      "stretch": "Nothing at {{difficulty}} difficulty yet; these are the closest, a little challenging"
-    },
-    "createText": {
-      "eyebrow": "A text of your own",
-      "title": "Write a text with my words",
-      "body": "Pick a few of your words; a short text is written with them and opens in the reader.",
-      "action": "Pick words"
-    },
-    "newTexts": {
-      "eyebrow": "New in the library",
-      "label": "New texts"
-    },
-    "myTexts": {
-      "eyebrow": "My texts",
-      "count_one": "{{count}} text",
-      "count_other": "{{count}} texts",
-      "label": "Your recent texts"
-    },
-    "forYou": {
-      "eyebrow": "Decks for you",
-      "body": "By your level {{level}} and your interests"
-    },
-    "shelf": {
-      "eyebrow": "Ready-made decks",
-      "levels": "By level",
-      "pos": "At your level, by part of speech"
-    },
-    "word": {
-      "eyebrow": "Word of the day",
-      "add": "Add to my cards",
-      "added": "Added to your cards",
-      "addedToast": "“{{word}}” added to your cards",
-      "failed": "Could not add. Try again.",
-      "example": "Example"
-    },
-    "falseFriend": {
-      "eyebrow": "False friend of the day",
-      "deck": "All false friends · {{count}} pairs"
-    },
-    "wordsAtLevel": {
-      "eyebrow": "New words",
-      "body": "{{level}} words not in your cards yet",
-      "label": "New words",
-      "add": "Add “{{word}}”",
-      "added": "“{{word}}” added",
-      "bank": "Open the word bank"
-    },
-    "missing": {
-      "title": "Some suggestions will load when you are online",
-      "body": "Once downloaded, texts and decks show offline too.",
-      "retry": "Try again"
-    },
-    "empty": "Nothing to show yet. Add a word or a text and this page starts to fill.",
-    "emptyTitle": "This fills up soon",
-    "decks": {
-      "known": "{{pct}}% known"
-    }
-  },
   "progressGlance": {
     "title": "Progress",
     "seeAll": "See all",
@@ -3135,10 +3028,10 @@
     "dayUnit": "days"
   },
   "deckHub": {
-    "title": "My words",
+    "title": "Words",
     "segments": "Deck view",
-    "tabMine": "My decks",
-    "tabBank": "Word bank",
+    "tabMine": "Mine",
+    "tabBank": "Bank",
     "words_one": "{{formatted}} word",
     "words_other": "{{formatted}} words",
     "mine": {
@@ -3172,7 +3065,7 @@
       "allUnit": "words",
       "emptyTitle": "Make your own deck",
       "browse": "Browse ready-made decks",
-      "browseBody": "Decks for your level and interests in Discover",
+      "browseBody": "For your level and interests",
       "dueBadge_one": "{{count}} due",
       "dueBadge_other": "{{count}} due"
     },
@@ -3270,10 +3163,10 @@
       "adverb": "adverbs"
     },
     "suggested": {
-      "parent": "Discover",
+      "parent": "Ready decks",
       "notFound": "No such deck",
-      "notFoundBody": "The link may be old. Have a look at the decks in Discover.",
-      "toDiscover": "Back to Discover",
+      "notFoundBody": "The link may be old. Have a look at the ready decks.",
+      "toDiscover": "Back to ready decks",
       "status": "Your progress in this deck",
       "knownPct": "{{pct}}%",
       "knownLabel": "known",
@@ -3368,7 +3261,7 @@
     },
     "library": {
       "title": "All my words",
-      "parent": "My words",
+      "parent": "Words",
       "deckLine": "Words in “{{name}}”",
       "deckOpen": "Open the deck"
     },
@@ -3391,7 +3284,8 @@
       "downloading": "Downloading the Word bank… {{count}} words so far",
       "partial": "The Word bank download stopped part-way ({{count}} words). Finish it when you are online.",
       "sortLabel": "Order: {{order}}"
-    }
+    },
+    "tabReady": "Ready decks"
   },
   "gradedLibrary": {
     "forYou": "For you",
@@ -3747,13 +3641,9 @@
       "emptyTitle": "No texts yet"
     },
     "today": {
-      "title": "Today's reading",
       "continue": "{{pct}}% read, continue where you left off",
       "start": "Start reading",
-      "suggested": "{{level}} · {{count}} words · fits your difficulty",
-      "open": "Read",
-      "empty": "Paste a text you want to read and its words are coloured by what you know.",
-      "paste": "Add a text"
+      "suggested": "{{level}} · {{count}} words · fits your difficulty"
     },
     "open": {
       "defaultTitle": "My text"
@@ -4009,7 +3899,7 @@
     "newTitle_other": "+{{count}} new words",
     "newBody": "Learn a few more words now",
     "readTitle": "Read a short text",
-    "readBody": "Readings at your level, in Discover",
+    "readBody": "Readings at your level, in Read",
     "pingAction_one": "Let me know when ready ({{count}} min)",
     "pingAction_other": "Let me know when ready ({{count}} min)",
     "pingHint": "One notification when the cards are ready",
@@ -4021,7 +3911,12 @@
   },
   "extraStudy": {
     "title": "Extra practice",
-    "body": "Optional. It doesn't count towards your daily study; do it if you feel like it.",
-    "none": "None today"
+    "body": "Optional. It doesn't count towards your daily study; do it if you feel like it."
+  },
+  "read": {
+    "title": "Read",
+    "start": "Opened, not started yet",
+    "continue": "Continue reading",
+    "begin": "Start reading"
   }
 }

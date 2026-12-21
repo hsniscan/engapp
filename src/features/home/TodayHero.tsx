@@ -1,8 +1,6 @@
-// The Today card of Bugün (v0.5.2 "Çam", docs/design.md §4.1, ADR 0066): the day's word study
-// in one card — a ring with what is left, "Bugünün kelime çalışması" with the split and the time
-// estimate, the one primary button, and the week strip with the streak. Three states (ADR 0062):
-// ready (cards now), waiting (learning steps later today) and done. ADR 0079: the day is Kelime
-// çalışma only; the other modes live in the "Ekstra çalışma" section below (ExtraStudy.tsx).
+// The Today block of Bugün (ADR 0092): the day's word study as the one dark field of the page —
+// how many words, about how long, and the one button. Three states (ADR 0062): ready (cards
+// now), waiting (learning steps later today) and done. ADR 0079: the day is Kelime çalışma only.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -13,15 +11,7 @@ import type { TodayStudy } from '@/features/review/studyModes';
 import { durationText } from '@/features/review/intervalText';
 import { useNow } from '@/features/settings/useNow';
 import { formatClock, formatDayLong } from '@/features/stats/format';
-import {
-  buttonClasses,
-  Card,
-  Dialog,
-  HeatStrip,
-  Icon,
-  ProgressRing,
-  type HeatLevel,
-} from '@/ui';
+import { Card, Dialog, HeatStrip, type HeatLevel } from '@/ui';
 import { nextDueText } from './nextDueText';
 import type { NextDue } from './queries';
 import type { TodayActivity, WeekDot } from './todayQueries';
@@ -56,48 +46,58 @@ function answeredToday(data: HeroData): number {
   return data.study.dailyModes.reduce((n, m) => n + data.activity.answers[m], 0);
 }
 
-/** The card itself: one layout for every state, so nothing jumps when the day moves on. */
+/** The night block: one layout for every state, so nothing jumps when the day moves on. */
 function TodayFrame({
   testId,
-  ring,
   title,
   meta,
   children,
 }: {
   testId: string;
-  ring: ReactNode;
   title: string;
   meta: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <Card
-      as="section"
-      padding="lg"
+    <section
       aria-labelledby="today-hero-title"
       data-testid={testId}
-      className="flex flex-col gap-5"
+      className="flex min-h-[min(24rem,52dvh)] flex-col gap-4 rounded-4xl bg-hero px-6 pt-8 pb-5 text-hero-fg sm:px-9 sm:pt-10 sm:pb-8"
     >
-      <div className="flex items-center gap-4">
-        {ring}
-        <div className="flex min-w-0 flex-col gap-1">
-          <h2 id="today-hero-title" className="text-title font-semibold text-fg">
-            {title}
-          </h2>
-          {meta}
-        </div>
-      </div>
-      {children}
-    </Card>
+      <h1
+        id="today-hero-title"
+        className="font-serif text-[min(3.625rem,14vw)] leading-[1.03] tracking-[-0.025em] whitespace-pre-line"
+      >
+        {title}
+      </h1>
+      <div className="flex flex-col gap-3 text-lead text-hero-muted">{meta}</div>
+      {children && <div className="mt-auto flex flex-col gap-2 pt-4">{children}</div>}
+    </section>
   );
 }
 
-function RingCentre({ children, caption }: { children: ReactNode; caption?: string }) {
+/** The one button of the block, light on the night. */
+const heroButton =
+  'inline-flex h-15 w-full items-center justify-center gap-2 rounded-full bg-hero-action px-7 text-lead font-semibold text-hero-action-fg transition-[filter,transform] duration-(--duration-micro) hover:brightness-95 motion-safe:active:scale-[0.98] focus-visible:outline-hero-action';
+
+/** Cards done of today's cards: a thin line, only once the day has begun. */
+function DayProgress({ done, total }: { done: number; total: number }) {
+  const { t } = useTranslation();
   return (
-    <span aria-hidden="true" className="flex flex-col items-center leading-none">
-      <span className="tabular text-title font-semibold text-fg">{children}</span>
-      {caption && <span className="mt-0.5 text-caption text-fg-muted">{caption}</span>}
-    </span>
+    <div
+      role="progressbar"
+      aria-label={t('today.heroCaption')}
+      aria-valuemin={0}
+      aria-valuemax={total}
+      aria-valuenow={done}
+      aria-valuetext={t('today.ringLabel', { done, total })}
+      className="h-2 overflow-hidden rounded-full bg-hero-raised"
+    >
+      <span
+        className="block h-full rounded-full bg-hero-fg transition-[width] duration-(--duration-medium)"
+        style={{ width: `${total > 0 ? (done / total) * 100 : 0}%` }}
+      />
+    </div>
   );
 }
 
@@ -113,7 +113,7 @@ function WeekStrip({ week }: { week: WeekDot[] }) {
     <HeatStrip
       days={days}
       label={t('today.weekDots', { count: active })}
-      className="w-32 shrink-0 sm:w-36"
+      className="w-full"
     />
   );
 }
@@ -138,22 +138,21 @@ function StreakText({ streak, done }: { streak: StreakSummary; done: boolean }) 
   );
 }
 
-/** Hairline, the week strip and the streak; the streak opens a short sheet. */
-function StreakFooter({ data, done }: { data: HeroData; done: boolean }) {
+/** Under the block: the last seven days as one bar, and the streak (opens a short sheet). */
+export function StreakLine({ data }: { data: HeroData }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
-    <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-4">
+    <div className="flex flex-col gap-1 px-2">
       <WeekStrip week={data.activity.week} />
       <button
         type="button"
         data-testid="today-streak"
         onClick={() => setOpen(true)}
         aria-haspopup="dialog"
-        className="-my-2 -mr-2 ml-auto flex min-h-11 min-w-0 items-center gap-1.5 rounded-control px-2 text-left text-meta text-fg hover:bg-hover"
+        className="-mx-2 flex min-h-11 w-fit max-w-full items-center rounded-full px-2 text-left text-ui text-fg-muted hover:text-fg"
       >
-        <Icon name="flame" size={16} className="shrink-0 text-warn" />
-        <StreakText streak={data.streak} done={done} />
+        <StreakText streak={data.streak} done={data.streak.todayActive} />
         <span className="sr-only">{t('today.streakMore')}</span>
       </button>
       <StreakSheet open={open} onOpenChange={setOpen} streak={data.streak} />
@@ -206,50 +205,39 @@ function StreakSheet({
 function ReadyCard({ data }: { data: HeroData }) {
   const { t } = useTranslation();
   const { study } = data;
-  // The ring counts cards (v0.5.2, review B3): cards done for today over cards done + left.
   const done = study.doneCards;
-  const planned = done + study.left;
   const answered = answeredToday(data);
   const review = study.dailyModes.reduce((n, m) => n + study.counts[m].left.review, 0);
   const steps = study.dailyModes.reduce((n, m) => n + study.counts[m].left.learning, 0);
   const fresh = study.dailyModes.reduce((n, m) => n + study.counts[m].newCount, 0);
-  // ADR 0079: the one button starts the daily word study; the other modes are extra practice.
-  const cta = answered > 0 ? t('today.continue') : t('today.start');
-  const ringText = t('today.ringLabel', { done, total: planned });
+  // Only what there is: "16 tekrar, 8 yeni".
+  const split = [
+    review > 0 ? t('today.countReview', { count: review }) : null,
+    fresh > 0 ? t('today.countNew', { count: fresh }) : null,
+    steps > 0 ? t('today.splitSteps', { count: steps }) : null,
+  ].filter(Boolean);
   return (
     <TodayFrame
       testId="today-hero"
-      ring={
-        <ProgressRing
-          value={done}
-          max={Math.max(1, planned)}
-          size={76}
-          label={t('today.heroCaption')}
-          valueText={ringText}
-        >
-          <RingCentre caption={t('today.ringLeft')}>{study.left}</RingCentre>
-        </ProgressRing>
-      }
-      title={t('today.heroCaption')}
+      title={t('today.heroTitle', { count: study.left })}
       meta={
-        <p data-testid="today-split" className="text-ui text-fg-muted">
-          {t('today.cardsLeft', { count: study.left })}
-          {' · '}
-          {t('today.split', { due: review, fresh })}
-          {steps > 0 && ` · ${t('today.splitSteps', { count: steps })}`}
-          {study.minutes > 0 && ` · ${t('today.aboutMinutes', { count: study.minutes })}`}
-        </p>
+        <>
+          <p data-testid="today-split">
+            {split.join(', ')}
+            {study.minutes > 0 && (
+              <>
+                <br />
+                {t('today.aboutMinutesLong', { count: study.minutes })}
+              </>
+            )}
+          </p>
+          {done > 0 && <DayProgress done={done} total={done + study.left} />}
+        </>
       }
     >
-      <Link
-        to={WORD_STUDY_HREF}
-        data-testid="start-study"
-        className={buttonClasses({ size: 'lg', fullWidth: true })}
-      >
-        {cta}
-        <Icon name="arrow-right" size={20} />
+      <Link to={WORD_STUDY_HREF} data-testid="start-study" className={heroButton}>
+        {answered > 0 ? t('today.continue') : t('today.start')}
       </Link>
-      <StreakFooter data={data} done={false} />
     </TodayFrame>
   );
 }
@@ -265,87 +253,51 @@ function WaitingCard({ data }: { data: HeroData }) {
   const { study } = data;
   const at = study.nextLearningDue;
   const time = at === null ? '' : durationText(t, Math.max(60_000, at - now));
-  const done = study.doneCards;
   return (
     <TodayFrame
       testId="today-hero-waiting"
-      ring={
-        <ProgressRing
-          value={done}
-          max={Math.max(1, done + study.later)}
-          size={76}
-          label={t('today.heroCaption')}
-          valueText={t('today.ringLabel', { done, total: done + study.later })}
-        >
-          <Icon name="clock" size={24} className="text-accent-text" />
-        </ProgressRing>
-      }
       title={t('today.waitingTitle', { count: study.later, time })}
       meta={
-        <p className="text-ui text-fg-muted" role="status">
-          {at === null
-            ? t('today.waitingBodyNoClock')
-            : t('today.waitingBody', { clock: formatClock(at, data.timezone) })}
-        </p>
+        <>
+          <p role="status">
+            {at === null
+              ? t('today.waitingBodyNoClock')
+              : t('today.waitingBody', { clock: formatClock(at, data.timezone) })}
+          </p>
+          <DayProgress done={study.doneCards} total={study.doneCards + study.later} />
+        </>
       }
-    >
-      <StreakFooter data={data} done={data.streak.todayActive} />
-    </TodayFrame>
+    />
   );
 }
 
 function DoneCard({ data, moreBelow }: { data: HeroData; moreBelow: boolean }) {
   const { t } = useTranslation();
   const { activity } = data;
-  const done = data.study.doneCards;
   const studied = answeredToday(data) > 0;
   return (
     <TodayFrame
       testId="today-hero-done"
-      ring={
-        <ProgressRing
-          value={1}
-          max={1}
-          size={76}
-          label={t('today.heroCaption')}
-          valueText={studied ? t('today.ringLabel', { done, total: done }) : undefined}
-        >
-          <Icon name="check" size={26} strokeWidth={2} className="text-accent-text" />
-        </ProgressRing>
-      }
       title={studied ? t('today.doneTitle') : t('today.nothingTitle')}
       meta={
-        <p className="text-ui text-fg-muted">
-          {studied
-            ? t('today.doneSplit', {
-                reviewed: activity.word.reviewed,
-                fresh: activity.word.fresh,
-              })
-            : t('today.nothingBody')}
-          {studied && (
-            <span className="tabular">
-              {' · '}
-              {done} / {done}
-            </span>
-          )}
-        </p>
+        <>
+          <p>
+            {studied
+              ? t('today.doneSplit', {
+                  reviewed: activity.word.reviewed,
+                  fresh: activity.word.fresh,
+                })
+              : t('today.nothingBody')}
+          </p>
+          {data.next && <p role="status">{nextDueText(t, data.next, data.now, data.timezone)}</p>}
+        </>
       }
     >
-      {data.next && (
-        <p className="flex items-center gap-2 text-meta text-fg-muted" role="status">
-          <Icon name="calendar" size={16} className="shrink-0" />
-          <span>{nextDueText(t, data.next, data.now, data.timezone)}</span>
-        </p>
-      )}
       {!moreBelow && studied && (
-        <Link
-          to="/study/more"
-          className={buttonClasses({ variant: 'secondary', size: 'lg', fullWidth: true })}
-        >
+        <Link to="/study/more" className={heroButton}>
           {t('home.moreStudy')}
         </Link>
       )}
-      <StreakFooter data={data} done={data.streak.todayActive} />
     </TodayFrame>
   );
 }

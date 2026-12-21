@@ -59,6 +59,6 @@ export type ColorToken = (typeof colorTokens)[number];
 
 /** Browser chrome colour (meta theme-color) per resolved theme = the canvas colour. */
 export const themeColor = {
-  light: '#f3f4f1',
-  dark: '#101312',
+  light: '#ffffff',
+  dark: '#0f1424',
 } as const;

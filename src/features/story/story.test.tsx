@@ -1,18 +1,19 @@
-// "Bugünün hikâyesi" on screen (decision 0050): the Bugün line in each state, and the reader
+// "Bugünün hikâyesi" on screen (decision 0050): its card on Oku in each state, and the reader
 // with a story (target words in bold, questions, words, 'story' encounters). ai-story is mocked.
-import { configure, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AiClientError } from '@/ai/client';
 import { addNoteWithSenses, db, saveText, updateSettings } from '@/data';
 import { resetKnowledgeCache } from '@/data/knowledge';
+import { storyInputs } from '@/data/story';
 import { setLevelDataForTests } from '@/data/levelData';
 import { parseClientLevels } from '@/domain/level';
 import type { StoryInfo } from '@/domain/story';
 import { CardState } from '@/domain/types';
 import { setAuthStateForTesting } from '@/features/auth/session';
 import { ReaderPage } from '@/features/reader/ReaderPage';
-import { TodayReadingCard } from '@/features/reader/TodayReadingCard';
+import { ReadPage } from '@/features/reader/ReadPage';
 import { resetDb } from '@/test/db';
 import { renderRoute } from '@/test/ui';
 import { validateStoryOutput } from '../../../supabase/functions/_shared/story';
@@ -70,19 +71,21 @@ afterEach(() => {
   setOnline(true);
 });
 
-describe('Bugün: "Bugünün hikâyesi"', () => {
+describe('Oku: "Bugünün hikâyesi"', () => {
   it('hidden with fewer than five words', async () => {
     setAuthStateForTesting(SIGNED_IN);
     await seedWords(STORY_TARGETS.slice(0, 3));
-    renderRoute(<TodayReadingCard />);
-    await screen.findByTestId('today-reading');
+    renderRoute(<ReadPage />);
+    await screen.findByText('Henüz metnin yok');
+    await waitFor(async () => expect((await storyInputs()).targets).toHaveLength(3));
+    await act(async () => void (await new Promise((r) => setTimeout(r, 100))));
     expect(screen.queryByTestId('today-story')).toBeNull();
   });
 
   it('a guest is invited to sign in, nothing is asked', async () => {
     setAuthStateForTesting({ status: 'guest', user: null });
     await seedWords();
-    renderRoute(<TodayReadingCard />);
+    renderRoute(<ReadPage />);
     const row = await screen.findByTestId('today-story');
     expect(within(row).getByText(/Hazırlanması için giriş yap/)).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Giriş yap' })).toBeInTheDocument();
@@ -93,7 +96,7 @@ describe('Bugün: "Bugünün hikâyesi"', () => {
     setAuthStateForTesting(SIGNED_IN);
     setOnline(false);
     await seedWords();
-    renderRoute(<TodayReadingCard />);
+    renderRoute(<ReadPage />);
     const row = await screen.findByTestId('today-story');
     expect(within(row).getByText('İnternet bağlantısı gelince hazırlanır.')).toBeInTheDocument();
     expect(within(row).getByRole('button', { name: 'Hazırla' })).toBeDisabled();
@@ -104,7 +107,7 @@ describe('Bugün: "Bugünün hikâyesi"', () => {
     setAuthStateForTesting(SIGNED_IN);
     await seedWords();
     fetchStory.mockResolvedValue(response());
-    const { router, unmount } = renderRoute(<TodayReadingCard />, { path: '*', url: '/' });
+    const { router, unmount } = renderRoute(<ReadPage />, { path: '*', url: '/' });
     const row = await screen.findByTestId('today-story');
     expect(within(row).getByText('6 kelimenle kısa bir hikâye ve 3 soru')).toBeInTheDocument();
     await user.click(within(row).getByRole('button', { name: 'Hazırla' }));
@@ -117,10 +120,12 @@ describe('Bugün: "Bugünün hikâyesi"', () => {
     const id = router.state.location.pathname.split('/')[2]!;
     unmount();
 
-    // Already made today: the story opens again, no new request. The unfinished story is the
-    // card's own "continue" link, so the line is not repeated.
-    renderRoute(<TodayReadingCard />);
-    expect(await screen.findByRole('link', { name: /The Sunday Cake/ })).toHaveAttribute('href', `/oku/${id}`);
+    // Already made today: the story opens again, no new request. The unfinished story is Oku's
+    // large "continue" card, so its own card is not repeated.
+    renderRoute(<ReadPage />);
+    const cont = await screen.findByTestId('read-continue');
+    expect(within(cont).getByRole('heading', { name: 'The Sunday Cake' })).toBeInTheDocument();
+    expect(within(cont).getByRole('link')).toHaveAttribute('href', `/oku/${id}`);
     expect(screen.queryByTestId('today-story')).toBeNull();
     expect(fetchStory).toHaveBeenCalledTimes(asked);
   });
@@ -130,7 +135,7 @@ describe('Bugün: "Bugünün hikâyesi"', () => {
     setAuthStateForTesting(SIGNED_IN);
     await seedWords();
     fetchStory.mockRejectedValue(new AiClientError('budget_exhausted', 'budget', 503));
-    renderRoute(<TodayReadingCard />);
+    renderRoute(<ReadPage />);
     const row = await screen.findByTestId('today-story');
     await user.click(within(row).getByRole('button', { name: 'Hazırla' }));
     expect(await within(row).findByText(/Bu ayın hikâye hakkı doldu/)).toBeInTheDocument();

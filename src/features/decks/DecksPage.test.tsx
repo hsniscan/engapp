@@ -1,5 +1,5 @@
-// Kelimelerim screens: segments, Destelerim, a suggested deck and a deck's own page (the deck
-// catalogue is tested with Keşfet, src/features/discover).
+// Kelimeler (ADR 0092): the three views (Benim, Hazır desteler, Banka), a suggested deck and a
+// deck's own page.
 import { configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
@@ -68,21 +68,23 @@ beforeEach(async () => {
 });
 
 describe('DecksPage', () => {
-  it('Destelerim: all words, the decks and the two segments', async () => {
+  it('Benim: all words, the decks and the three views', async () => {
     const a = await word('deadline');
     await word('colleague');
     await db.notes.update(a.note.id, { tags: ['iş'] });
     await createDeck({ name: 'İş', filter: { v: 1, tags: ['iş'] } });
     renderRoute(<DecksPage />, { path: '/decks' });
 
-    expect(screen.getByRole('heading', { level: 1, name: 'Kelimelerim' })).toBeInTheDocument();
-    // Two views of one place: a segmented control (radios), kept in the URL.
+    expect(screen.getByRole('heading', { level: 1, name: 'Kelimeler' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Profil' })).toHaveAttribute('href', '/profile');
+    // Three views of one place: a segmented control (radios), kept in the URL.
     const views = screen.getByRole('group', { name: 'Deste görünümü' });
     const segments = within(views).getAllByRole('radio');
-    expect(segments.map((r) => r.closest('label')?.textContent)).toEqual(['Destelerim', 'Kelime Bankası']);
-    expect(within(views).getByRole('radio', { name: 'Destelerim' })).toBeChecked();
+    expect(segments.map((r) => r.closest('label')?.textContent)).toEqual(['Benim', 'Hazır desteler', 'Banka']);
+    expect(within(views).getByRole('radio', { name: 'Benim' })).toBeChecked();
     // Import is a tool row (it opens the (+) sheet).
     expect(await screen.findByRole('button', { name: /İçe aktar/ })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Hazır destelere göz at/ })).toHaveAttribute('href', '/decks?tab=ready');
     // Search is the header's icon: it opens Tüm kelimelerim with the field focused.
     expect(screen.getByRole('button', { name: 'Kelimelerimde ara' })).toBeInTheDocument();
 
@@ -108,6 +110,76 @@ describe('DecksPage', () => {
   });
 });
 
+describe('Hazır desteler (was Keşfet → Desteler)', () => {
+  const open = () => renderRoute(<DecksPage />, { path: '/decks', url: '/decks?tab=ready' });
+
+  it('is a view of Kelimeler with its own address; the back button leaves the page', async () => {
+    await applyWordBankPage(BANK());
+    const user = userEvent.setup();
+    const { router } = renderRoute(<DecksPage />, { path: '/decks' });
+    await user.click(screen.getByRole('radio', { name: 'Hazır desteler' }));
+    expect(router.state.location.search).toBe('?tab=ready');
+    expect(router.state.historyAction).toBe('REPLACE');
+    expect(screen.getByRole('radio', { name: 'Hazır desteler' })).toBeChecked();
+    expect(await screen.findByRole('region', { name: 'A2 fiiller' })).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Benim' }));
+    expect(router.state.location.search).toBe('');
+  });
+
+  it('every suggested deck, ambiguous words left out of the examples', async () => {
+    await applyWordBankPage([
+      ...BANK(),
+      // "go" is in the lists as a verb and as a noun: never an example of nouns.
+      row('go', 'A1', 'verb', 6.5, 'gitmek'),
+      row('go', 'A2', 'noun', 6.5, 'deneme'),
+    ]);
+    open();
+    expect(await screen.findByRole('region', { name: 'A2 fiiller' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /En çok kullanılan 100 kelime/ })).toHaveAttribute(
+      'href',
+      '/decks/suggested/top-100',
+    );
+    expect(screen.getByRole('link', { name: /^A2 kelimeleri/ })).toHaveAttribute('href', '/decks/suggested/level-a2');
+    const nouns = screen.getByRole('link', { name: /^İsimler/ });
+    expect(nouns).toHaveAttribute('href', '/decks/suggested/pos-noun');
+    expect(nouns.textContent).not.toMatch(/\bgo\b/);
+    expect(screen.queryByText(/Yakında/)).toBeNull();
+    expect(screen.queryByText('Phrasal verbs')).toBeNull();
+  });
+
+  it('Kalıplar appears once phrasal verbs and collocations are in the bank (ADR 0074)', async () => {
+    await applyWordBankPage([
+      ...BANK(),
+      row('give up', 'A1', 'phrasal verb', 4.6, 'vazgeçmek'),
+      row('find out', 'A2', 'phrasal verb', 4.5, 'öğrenmek'),
+      row('make a decision', 'B1', 'phrase', 3.9, 'karar vermek'),
+    ]);
+    open();
+    const section = await screen.findByRole('region', { name: 'Kalıplar' });
+    const phrasal = within(section).getByRole('link', { name: /^Phrasal verb’ler/ });
+    expect(phrasal).toHaveAttribute('href', '/decks/suggested/phrasal-verbs');
+    expect(phrasal.textContent).toMatch(/give up, find out/);
+    // One level chip per level that has phrases, when there is more than one.
+    expect(within(section).getByRole('link', { name: /^A2 phrasal verb’ler/ })).toHaveAttribute(
+      'href',
+      '/decks/suggested/phrasal-verbs-a2',
+    );
+    expect(within(section).getByRole('link', { name: /^Kalıp ifadeler/ })).toHaveAttribute(
+      'href',
+      '/decks/suggested/collocations',
+    );
+    // The word decks stay words.
+    expect(screen.getByRole('link', { name: /^A2 kelimeleri/ }).textContent).not.toMatch(/find out/);
+  });
+
+  it('without the word bank on the device: says so, in the user\'s words', async () => {
+    open();
+    expect(await screen.findByText('Kelime Bankası henüz indirilmedi')).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Kalıplar' })).toBeNull();
+    expect(document.body.textContent).not.toMatch(/kurulum|undefined|deckHub\./i);
+  });
+});
+
 describe('SuggestedDeckPage', () => {
   it('shows the status, adds only what is new and makes one deck', async () => {
     await applyWordBankPage(BANK());
@@ -117,6 +189,7 @@ describe('SuggestedDeckPage', () => {
     renderRoute(<SuggestedDeckPage />, { path: '/decks/suggested/:key', url: '/decks/suggested/a2-verb' });
 
     expect(await screen.findByRole('heading', { level: 1, name: 'A2 fiiller' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Hazır desteler' })).toHaveAttribute('href', '/decks?tab=ready');
     const list = await screen.findByRole('list', { name: 'Destedeki kelimeler' });
     await waitFor(() => expect(within(list).getAllByRole('listitem')).toHaveLength(4));
     expect(screen.getByRole('button', { name: 'Yeni 2' })).toBeInTheDocument();
@@ -148,6 +221,7 @@ describe('SuggestedDeckPage', () => {
   it('an unknown key says so', async () => {
     renderRoute(<SuggestedDeckPage />, { path: '/decks/suggested/:key', url: '/decks/suggested/x-y-z' });
     expect(await screen.findByRole('heading', { level: 2, name: 'Böyle bir deste yok' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Hazır destelere dön' })).toHaveAttribute('href', '/decks?tab=ready');
   });
 });
 

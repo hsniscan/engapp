@@ -289,7 +289,7 @@ export async function openGradedText(entry: { id: string; title: string }, now: 
 }
 
 /**
- * Opens a library text by its library id (a suggestion on Bugün or Keşfet, a link
+ * Opens a library text by its library id (a suggestion on Bugün or Oku, a link
  * `readerPath(gradedId)`): the user's reading row for it, made when needed. Null when this
  * device knows no such text (not in the catalogue and never opened).
  */

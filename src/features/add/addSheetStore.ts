@@ -1,5 +1,5 @@
 // The Add sheet ("Ne eklemek istersin?") is a modal, not a route: the (+) of the tab bar opens
-// it, and any screen may too (an empty Bugün, Kelimelerim's "İçe aktar", Metinlerim's "Metin
+// it, and any screen may too (an empty Bugün, Kelimeler's "İçe aktar", Metinlerim's "Metin
 // ekle"). One instance lives in the root layout; this tiny store is how the rest of the app
 // asks it to open, optionally at one of its four groups (v0.5.1, decision 0056).
 import { useSyncExternalStore } from 'react';

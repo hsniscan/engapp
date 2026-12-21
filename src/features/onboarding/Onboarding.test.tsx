@@ -89,7 +89,7 @@ describe('first-run onboarding on Bugün', () => {
     setOnboardingAdding(true);
     renderRoute(<HomeScreen />);
     expect(await screen.findByTestId('onboarding-deck')).toBeInTheDocument();
-    expect(screen.queryByTestId('home-words')).toBeNull();
+    expect(screen.queryByTestId('today-hero')).toBeNull();
     await waitFor(async () => expect([localStorage.getItem('engapp.onboarding'), JSON.stringify(await db.error_log.toArray())]).toEqual(['done', '[]']));
     const live = (await db.notes.toArray()).filter((n) => n.deleted_at === null);
     expect(live.map((n) => n.term).sort()).toEqual(['admit', 'afford', 'avoid']);
@@ -107,7 +107,7 @@ describe('first-run onboarding on Bugün', () => {
   it('a user with words never sees it', async () => {
     await addNoteWithSenses({ term: 'bank', senses: [{ meaning_tr: 'banka' }] });
     renderRoute(<HomeScreen />);
-    expect(await screen.findByTestId('home-words')).toBeInTheDocument();
+    expect(await screen.findByTestId('today-hero')).toBeInTheDocument();
     expect(screen.queryByTestId('onboarding-welcome')).toBeNull();
   });
 

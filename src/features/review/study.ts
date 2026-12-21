@@ -3,15 +3,12 @@
 import { useTranslation } from 'react-i18next';
 import { type CardView, getChoiceCandidates, logError } from '@/data';
 import type { ChoiceCandidate } from '@/domain/clozeChoices';
-import type { TFunction } from 'i18next';
-import { distinctIntervalParts, type IntervalPreview } from '@/domain/fsrs';
-import { intervalText } from './intervalText';
+import type { IntervalPreview } from '@/domain/fsrs';
 import { findSpan, isValidSpan } from '@/domain/recognition';
 import {
   cardStage,
   isRelearning,
   STAGE_LABEL_TR,
-  stageChangeLabel,
   stageProgress,
   type WordStage,
 } from '@/domain/stages';
@@ -35,23 +32,6 @@ export const ratingValue: Record<Rating, RatingValue> = {
 /** The stage after this answer, when the scheduler preview knows it (learning-model branch). */
 export function stageAfterOf(p: IntervalPreview): WordStage | null {
   return (p as IntervalPreview & { stageAfter?: WordStage }).stageAfter ?? null;
-}
-
-/** Under a rating button: "yarın", and "↑ Öğrenildi" when the answer changes the stage. */
-export function ratingLines(
-  view: CardView,
-  rating: RatingValue,
-  t: TFunction,
-): { interval: string; change: string | null } {
-  const p = view.previews[rating];
-  const after = stageAfterOf(p);
-  const order = [R.Again, R.Hard, R.Good, R.Easy] as const;
-  const labels = distinctIntervalParts(order.map((r) => view.previews[r].interval_ms));
-  const label = labels[order.indexOf(rating as (typeof order)[number])];
-  return {
-    interval: label ? intervalText(t, label) : '',
-    change: after ? stageChangeLabel(cardStage(view.card), after) : null,
-  };
 }
 
 /**

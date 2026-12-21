@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addNoteWithSenses, db, ensureSettings } from '@/data';
@@ -44,7 +44,7 @@ beforeEach(async () => {
 });
 
 describe('Üretim session', () => {
-  it('checks a typed answer, shows the letter diff and suggests a button', async () => {
+  it('checks a typed answer, shows the letter diff and goes on with one button', async () => {
     const user = userEvent.setup();
     renderRoute(<ReviewScreen studyMode="production" />, { path: '/study' });
 
@@ -60,9 +60,11 @@ describe('Üretim session', () => {
     expect(screen.getByTestId('right-answer')).toHaveAttribute('data-answer', 'reluctant');
     expect(document.querySelector('[data-diff="wrong"]')).toHaveTextContent('e');
     expect(document.querySelector('[data-diff="right"]')).toHaveTextContent('a');
-    expect(screen.getByText(/Önerimiz:/)).toHaveTextContent('Zor');
+    // One letter off, with a hint: Zor. No rating to weigh, one "Devam" (ADR 0092).
+    expect(screen.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'hard');
+    expect(screen.queryByRole('button', { name: 'Bildim' })).toBeNull();
 
-    fireEvent.keyDown(window, { key: '2' });
+    await user.click(screen.getByRole('button', { name: 'Devam' }));
     await waitFor(async () => expect(await db.review_logs.count()).toBe(1));
     expect((await db.review_logs.toArray())[0]!.rating).toBe(Rating.Hard);
   });
@@ -91,12 +93,30 @@ describe('Üretim session', () => {
     expect(screen.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'hard');
   });
 
-  it('"Bilmiyorum, göster" reveals the answer and suggests Tekrar', async () => {
+  it('"Bilmiyorum, göster" reveals the answer and counts as Tekrar', async () => {
     const user = userEvent.setup();
     renderRoute(<ReviewScreen studyMode="production" />, { path: '/study' });
     await user.click(await screen.findByRole('button', { name: 'Bilmiyorum, göster' }));
     expect(await screen.findByText('Doğrusu bu')).toBeInTheDocument();
-    expect(screen.getByText(/Önerimiz:/)).toHaveTextContent('Tekrar');
+    expect(screen.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'again');
+  });
+
+  it('"aklımdan" has no check: the learner says "Bildim" or "Bilemedim" (ADR 0092)', async () => {
+    const user = userEvent.setup();
+    try {
+      renderRoute(<ReviewScreen studyMode="production" />, { path: '/study' });
+      await screen.findByText('isteksiz');
+      await user.click(screen.getByRole('button', { name: /Yazmadan, aklımdan/ }));
+      fireEvent.keyDown(document.body, { key: ' ' });
+      const group = await screen.findByRole('group', { name: 'Hatırladın mı?' });
+      expect(within(group).getAllByRole('button')).toHaveLength(2);
+      expect(screen.queryByTestId('rating-continue')).toBeNull();
+      await user.click(within(group).getByRole('button', { name: 'Bildim' }));
+      await waitFor(async () => expect(await db.review_logs.count()).toBe(1));
+      expect((await db.review_logs.toArray())[0]!.rating).toBe(Rating.Good);
+    } finally {
+      localStorage.clear();
+    }
   });
 });
 
@@ -120,8 +140,7 @@ describe('Boşluk doldurma session', () => {
     expect(document.querySelector('[data-choice="right"]')).toHaveTextContent('reluctant');
     expect(document.querySelector('[data-choice="picked"]')).toHaveTextContent(wrongText);
     expect(screen.getByText('Seçtiğin kelime')).toBeInTheDocument();
-    expect(screen.getByText(/Önerimiz:/)).toHaveTextContent('Tekrar');
-    // The big "Devam" button follows the suggestion.
+    // "Devam" applies the result of the check.
     expect(screen.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'again');
 
     await user.click(screen.getByTestId('rating-continue'));
@@ -130,7 +149,7 @@ describe('Boşluk doldurma session', () => {
     expect(log).toMatchObject({ rating: Rating.Again, answer_mode: 'choice' });
   });
 
-  it('a right pick suggests Zor (a choice is not recall, B2) and Enter applies it', async () => {
+  it('a right pick counts as Zor (a choice is not recall, B2) and Enter goes on', async () => {
     const user = userEvent.setup();
     renderRoute(<ReviewScreen studyMode="cloze" />, { path: '/study' });
     const group = await screen.findByRole('group', { name: 'Seçenekler' });
@@ -141,9 +160,8 @@ describe('Boşluk doldurma session', () => {
     });
     await user.click(right);
     expect(await screen.findByTestId('rating-continue')).toHaveAttribute('data-rating', 'hard');
-    expect(screen.getByText(/Önerimiz:/)).toHaveTextContent('Zor');
-    // 2026-11-26 #3: the reason is said, so "Zor" does not read as "you were wrong".
-    expect(screen.getByTestId('rating-reason')).toHaveTextContent('Seçenekten bildin; yazarak bilirsen İyi olur.');
+    // 2026-11-26 #3: the reason is said; the learner does not wonder why the word is back early.
+    expect(screen.getByTestId('rating-reason')).toHaveTextContent('Seçenekten bildin, bu kelime biraz daha erken gelecek.');
     fireEvent.keyDown(document.body, { key: 'Enter' });
     await waitFor(async () => expect(await db.review_logs.count()).toBe(1));
     expect((await db.review_logs.toArray())[0]).toMatchObject({ rating: Rating.Hard, answer_mode: 'choice' });
@@ -155,7 +173,8 @@ describe('Boşluk doldurma session', () => {
     await user.click(await screen.findByRole('button', { name: /Seçenek yerine yazarak cevapla/ }));
     await user.type(screen.getByTestId('answer-input'), 'Reluctant{Enter}');
     expect(await screen.findByText('Doğru')).toBeInTheDocument();
-    expect(screen.getByText(/Önerimiz:/)).toHaveTextContent('İyi');
+    expect(screen.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'good');
+    expect(screen.queryByTestId('rating-reason')).toBeNull();
     await user.click(screen.getByTestId('rating-continue'));
     await waitFor(async () => expect(await db.review_logs.count()).toBe(1));
     expect((await db.review_logs.toArray())[0]).toMatchObject({ rating: Rating.Good, answer_mode: 'typed' });
@@ -207,23 +226,47 @@ describe('study modes picker', () => {
     expect(screen.getByRole('button', { name: /İlk kelimeni ekle/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Hazır desteye göz at' })).toHaveAttribute(
       'href',
-      '/kesfet?f=desteler',
+      '/decks?tab=ready',
     );
   });
 });
 
 describe('a wrong typed answer', () => {
-  it('suggests Tekrar and asks before İyi', async () => {
+  const wrong = async () => {
     const user = userEvent.setup();
     renderRoute(<ReviewScreen studyMode="production" />, { path: '/study' });
     await screen.findByText('isteksiz');
     await user.type(screen.getByTestId('answer-input'), 'zzz{Enter}');
     expect(await screen.findByText('Bu sefer olmadı')).toBeInTheDocument();
-    const good = document.querySelector<HTMLButtonElement>('[role="group"] [data-rating="good"]')!;
-    await user.click(good);
-    expect(await db.review_logs.count()).toBe(0);
-    expect(screen.getByTestId('rating-confirm')).toHaveTextContent('Yine de “İyi” mi?');
-    await user.click(good);
-    await waitFor(async () => expect(await db.review_logs.count()).toBe(1));
+    return user;
+  };
+  const ratings = async () => (await db.review_logs.toArray()).map((l) => l.rating);
+
+  it('"Devam" stores Tekrar', async () => {
+    const user = await wrong();
+    await user.click(screen.getByRole('button', { name: 'Devam' }));
+    await waitFor(async () => expect(await ratings()).toEqual([Rating.Again]));
+  });
+
+  it('"Aslında bildim" corrects it to İyi on one tap, and "geri al" takes that back (ADR 0092)', async () => {
+    const user = await wrong();
+    await user.click(screen.getByRole('button', { name: 'Aslında bildim' }));
+    await waitFor(async () => expect(await ratings()).toEqual([Rating.Good]));
+    const [log] = await db.review_logs.toArray();
+    // The last card: undo waits on the summary once the answer is stored.
+    await screen.findByRole('heading', { name: 'Oturum tamamlandı' });
+    await user.click(screen.getByRole('button', { name: /Son cevabı geri al/ }));
+    // The log itself is never changed: the undo is a row of its own.
+    await waitFor(async () =>
+      expect(await db.review_logs.filter((l) => l.undo_of === log!.id).count()).toBe(1),
+    );
+    expect(await db.review_logs.get(log!.id)).toEqual(log);
+    expect(await screen.findByText('isteksiz')).toBeInTheDocument();
+  });
+
+  it('the keys 1–4 still give the exact rating', async () => {
+    await wrong();
+    fireEvent.keyDown(document.body, { key: '2' });
+    await waitFor(async () => expect(await ratings()).toEqual([Rating.Hard]));
   });
 });

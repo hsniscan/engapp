@@ -1,10 +1,9 @@
 // v0.5.3 study (ADR 0071): multiple-choice answers and the ramp (B2), the format ladder (B2),
-// the suggested rating (B2, B6) and the pace thresholds (B6).
+// and the suggested rating (B2, B6). The pace itself: pace.test.ts.
 import { describe, expect, it } from 'vitest';
 import { suggestRating } from './answerCheck';
 import { cardFormat } from './formatLadder';
 import { applyRating, CHOICE_MAX_RAMP, createScheduler, emptyFsrs } from './fsrs';
-import { DEFAULT_MEDIAN_MS, isSlowAnswer, median, SLOW_FLOOR_MS, slowThresholds, type PaceSample } from './pace';
 import { replayCard } from './recompute';
 import { cardStage } from './stages';
 import { CardState, type FsrsFields, Rating, type ReviewLog } from './types';
@@ -119,35 +118,5 @@ describe('suggested rating (B2, B6)', () => {
     expect(suggestRating('correct', false, { slow: true })).toBe(Rating.Hard);
     expect(suggestRating('synonym', false, { slow: true })).toBe(Rating.Hard);
     expect(suggestRating('wrong', false, { slow: true })).toBe(Rating.Again);
-  });
-});
-
-describe('pace thresholds (B6)', () => {
-  const samples = (type: PaceSample['card_type'], ms: number, n: number, rating: PaceSample['rating'] = Rating.Good) =>
-    Array.from({ length: n }, () => ({ card_type: type, rating, duration_ms: ms }));
-
-  it('is twice the median of passing answers once there are enough', () => {
-    const t = slowThresholds([...samples('production', 10_000, 30), ...samples('production', 50_000, 30, Rating.Again)]);
-    expect(t.production).toBe(20_000);
-  });
-
-  it('falls back to a default median, and never goes under the floor', () => {
-    const t = slowThresholds(samples('recognition', 1_000, 40));
-    expect(t.recognition).toBe(SLOW_FLOOR_MS);
-    expect(t.dictation).toBe(2 * DEFAULT_MEDIAN_MS.dictation);
-  });
-
-  it('flags only answers above the threshold', () => {
-    const t = slowThresholds([]);
-    expect(isSlowAnswer(t.cloze + 1, 'cloze', t)).toBe(true);
-    expect(isSlowAnswer(t.cloze, 'cloze', t)).toBe(false);
-    expect(isSlowAnswer(null, 'cloze', t)).toBe(false);
-    expect(isSlowAnswer(99_000, 'cloze', null)).toBe(false);
-  });
-
-  it('median', () => {
-    expect(median([])).toBeNull();
-    expect(median([3, 1, 2])).toBe(2);
-    expect(median([4, 1, 2, 3])).toBe(2.5);
   });
 });

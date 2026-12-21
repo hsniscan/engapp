@@ -53,7 +53,8 @@ describe('learning steps later today', () => {
     vi.setSystemTime(T + 12 * MIN);
     await act(async () => bumpStudyTickForTesting());
     const hero = await screen.findByTestId('today-hero');
-    expect(within(hero).getByTestId('today-split')).toHaveTextContent('1 kart kaldı');
+    expect(within(hero).getByRole('heading', { level: 1 })).toHaveTextContent('Bugün 1 kelime');
+    expect(within(hero).getByTestId('today-split')).toHaveTextContent('1 öğrenme adımı');
     expect(within(hero).getByTestId('start-study')).toHaveAttribute('href', '/study?mode=word');
   });
 
@@ -62,15 +63,17 @@ describe('learning steps later today', () => {
     renderRoute(<HomeScreen />);
     expect(await screen.findByTestId('today-hero-done')).toBeInTheDocument();
     // Next morning, 09:00: the card graduated with Easy is not due yet, but the day changed:
-    // the new date, and the word's production card (unlocked by the graduation) waits under
-    // "Ekstra çalışma" (ADR 0079: not part of the daily word study, which has nothing today).
+    // the new date, and "0 cards today" instead of yesterday's "Bugünlük tamam". The word's
+    // production card (unlocked by the graduation) is extra practice, not part of the day (ADR 0079).
     vi.setSystemTime(T + 11.5 * 60 * MIN);
     await act(async () => bumpStudyTickForTesting());
     await waitFor(() => expect(screen.getByText('Salı, 16 Haziran')).toBeInTheDocument());
     await waitFor(() =>
-      expect(screen.getByTestId('extra-study-production')).toHaveTextContent('1 kart'),
+      expect(within(screen.getByTestId('today-hero-done')).getByRole('heading')).toHaveTextContent(
+        'Bugün kart yok',
+      ),
     );
-    const done = await screen.findByTestId('today-hero-done');
-    expect(within(done).getByRole('heading')).toHaveTextContent('Bugün kart yok');
+    expect(await screen.findByTestId('extra-study')).toHaveAttribute('href', '/study');
+    expect((await getTodayStudy()).extraModes).toContain('production');
   });
 });

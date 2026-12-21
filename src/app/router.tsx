@@ -27,9 +27,9 @@ const legacy = (path: (typeof LEGACY_PATHS)[number]): RouteObject => ({
 const ADD_SECTION = { navSection: 'add' } satisfies RouteHandle;
 
 /*
- * Information architecture (v0.5.1, ADR 0057; five places): Bugün `/` · Kelimelerim `/decks` ·
- * (+) the Add sheet (a modal, not a route) · Keşfet `/kesfet` · Profil `/profile` (İlerleme
- * `/progress` is reached from the top of Profil and from Bugün's numbers).
+ * Information architecture (ADR 0092; three places): Bugün `/` · Kelimeler `/decks` · Oku `/oku`,
+ * and (+), the Add sheet (a modal, not a route). Profil `/profile` (with İlerleme `/progress` and
+ * Ayarlar) is the button at the top of those three.
  * Feature screens are lazy chunks; the names below are the agreed exports of each feature.
  */
 const children: RouteObject[] = [
@@ -64,8 +64,8 @@ const children: RouteObject[] = [
     }),
   },
 
-  // ---- Kelimelerim: ?tab=mine|bank; a deck; a suggested deck; all my words. The old
-  // ?tab=discover|reading segments live in Keşfet now (redirect).
+  // ---- Kelimeler: ?tab=mine|ready|bank; a deck; a suggested deck; all my words. The old
+  // ?tab=discover|reading segments redirect to ?tab=ready and to Oku.
   {
     path: 'decks',
     loader: ({ request }) => {
@@ -97,16 +97,13 @@ const children: RouteObject[] = [
     }),
   },
   {
-    // Keşfet (v0.5.1): a feed of texts, suggested decks and words, with ?f=okuma|desteler|
-    // kelimeler filters. The graded library (old /kitaplik) is its "Okuma" filter.
-    path: 'kesfet',
+    // Oku (ADR 0092): the text left unfinished, today's story, Metinlerim and the library.
+    path: 'oku',
     HydrateFallback: () => null,
-    lazy: async () => ({
-      Component: (await import('@/features/discover/DiscoverPage')).DiscoverPage,
-    }),
+    lazy: async () => ({ Component: (await import('@/features/reader/ReadPage')).ReadPage }),
   },
   {
-    // "Tüm kelimelerim" (reached from Kelimelerim and Profil).
+    // "Tüm kelimelerim" (reached from Kelimeler and Profil).
     path: 'library',
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await import('@/features/cards/LibraryPage')).LibraryPage }),
@@ -118,7 +115,7 @@ const children: RouteObject[] = [
     handle: {
       immersive: true,
       ownTopBar: true,
-      exitTo: '/kesfet?f=okuma',
+      exitTo: '/oku',
     } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await import('@/features/reader/ReaderPage')).ReaderPage }),
@@ -157,7 +154,7 @@ const children: RouteObject[] = [
     lazy: async () => ({ Component: (await import('@/features/ocr/OcrPage')).OcrPage }),
   },
   {
-    // "Kelimelerimle metin oluştur" (v0.5.1, decision 0056). Keşfet may link here too.
+    // "Kelimelerimle metin oluştur" (v0.5.1, decision 0056).
     path: 'metin-olustur',
     handle: ADD_SECTION,
     HydrateFallback: () => null,
@@ -277,7 +274,7 @@ const TITLES: Record<string, RouteHandle['title']> = {
   'decks/themes': 'themes',
   'decks/suggested/:key': 'suggestedDeck',
   'decks/:id': 'deck',
-  kesfet: 'discover',
+  oku: 'read',
   library: 'library',
   'oku/:textId': 'reader',
   add: 'add',

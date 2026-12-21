@@ -133,7 +133,7 @@ export function LibraryPage() {
     }, 300);
     return () => clearTimeout(id);
   }, [deferredQ, filters.q, setFilters]);
-  // Kelimelerim's search icon lands here with ?find=1: focus the field once.
+  // Kelimeler's search icon lands here with ?find=1: focus the field once.
   const searchRef = useRef<HTMLInputElement>(null);
   const wantFocus = params.get('find') === '1';
   useEffect(() => {

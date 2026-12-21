@@ -1,5 +1,5 @@
 // The offline word bank in the background (v0.5.3 A2, ADR 0072). Guests used to get it only
-// when Kelime Bankası or Keşfet opened, so the reader and the add sheet told them to sign in
+// when the word bank or the ready-made decks opened, so the reader and the add sheet told them to sign in
 // for words the app ships. Now the first start fetches it once the app is idle: online only,
 // never on a connection that asks to save data (or a slow / mobile one), and it resumes where a
 // cut-short run stopped (the fetch goes page by page after the device's cursor). A lookup that

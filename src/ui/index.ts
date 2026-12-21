@@ -4,7 +4,7 @@ export * from './tokens';
 export * from './theme';
 
 export { AppShell, type AppShellProps } from './AppShell';
-export { isNavActive, navItems, type NavItem, type NavLinkItem } from './nav';
+export { isNavActive, navItems, profileItem, type NavItem, type NavLinkItem } from './nav';
 export { Badge, type BadgeProps, type BadgeTone } from './Badge';
 export { Card, type CardPadding, type CardProps, type CardTone } from './Card';
 export {
@@ -37,7 +37,7 @@ export { Sheet, type SheetProps } from './Sheet';
 export { StageBar, StagePill, type StageBarProps, type StagePillProps } from './Stage';
 export { stageBg, stageColor, uiStages, type UiStage } from './stage-scale';
 export { StatRow, StatTile, type StatTileProps } from './StatTile';
-export { SideRail, TabBar, type SideRailProps, type TabBarProps } from './TabBar';
+export { ProfileButton, SideRail, TabBar, type SideRailProps, type TabBarProps } from './TabBar';
 export { Term, type TermProps } from './Term';
 export { Button, type ButtonProps } from './Button';
 export { buttonClasses, type ButtonSize, type ButtonVariant } from './button-styles';
@@ -54,12 +54,7 @@ export { Logo, type LogoProps } from './brand/Logo';
 /** @deprecated use PageFrame */
 export { Page, type PageProps } from './Page';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
-export {
-  RatingBar,
-  RatingButton,
-  type RatingBarProps,
-  type RatingButtonProps,
-} from './RatingButton';
+export { RatingButton, type RatingButtonProps } from './RatingButton';
 export { ratingLook, ratings, type Rating } from './rating';
 export {
   SegmentedControl,

@@ -1,5 +1,5 @@
 /*
- * Engapp colour tokens (v0.5.2 identity "Çam": porcelain + pine, ADR 0065).
+ * Engapp colour tokens (look "Gece": white + night blue, soft edges, ADR 0092).
  * The single source of truth for both themes.
  *
  * Every colour is written once as light-dark(<light>, <dark>). The browser picks the
@@ -21,90 +21,93 @@
 }
 
 :root {
-  /* Surfaces: cool porcelain (light) / green-black slate (dark) */
-  --canvas: light-dark(#f3f4f1, #101312);
-  --surface: light-dark(#fafbf9, #171b1a);
-  --surface-raised: light-dark(#ffffff, #1e2321);
-  --surface-sunken: light-dark(#e9ece6, #0b0d0c);
+  /* Surfaces: white with pale blue fields (light) / deep night (dark) */
+  --canvas: light-dark(#ffffff, #0f1424);
+  --surface: light-dark(#f1f4fa, #181f35);
+  --surface-raised: light-dark(#ffffff, #1f2742);
+  --surface-sunken: light-dark(#e4e9f5, #0a0e1b);
 
   /* Lines */
-  --border: light-dark(#dde1da, #2b312e);
-  --border-strong: light-dark(#7d847c, #6e7772);
+  --border: light-dark(#dbe2f0, #2a3452);
+  --border-strong: light-dark(#737d9b, #717ca4);
 
   /* Ink */
-  --fg: light-dark(#141a17, #e6ebe8);
-  --fg-muted: light-dark(#4b544e, #a3aca7);
-  --fg-subtle: light-dark(#5d6660, #8f9893);
-  --fg-inverse: light-dark(#fafbf9, #101312);
+  --fg: light-dark(#141a2e, #e8ebf5);
+  --fg-muted: light-dark(#4e566f, #abb3cc);
+  --fg-subtle: light-dark(#59617b, #969fbc);
+  --fg-inverse: light-dark(#ffffff, #0f1424);
 
-  /* The one accent: pine */
-  --accent: light-dark(#1f5c4f, #2b7765);
-  --accent-hover: light-dark(#184c41, #256a5a);
+  /* The one accent: night blue */
+  --accent: light-dark(#1b2547, #4a60b0);
+  --accent-hover: light-dark(#2a3768, #4055a2);
   --accent-fg: light-dark(#ffffff, #ffffff);
-  --accent-text: light-dark(#1f5c4f, #88cdb9);
-  --accent-soft: light-dark(#e0ece7, #19302a);
-  --focus: light-dark(#1f5c4f, #88cdb9);
+  --accent-text: light-dark(#26366e, #b4c1f2);
+  --accent-soft: light-dark(#dbe2f4, #26315a);
+  --focus: light-dark(#3b52a8, #b4c1f2);
   /* Accent text on the inverse surface (toast action "Geri al", tooltip links) */
-  --accent-on-inverse: light-dark(#88cdb9, #1f5c4f);
+  --accent-on-inverse: light-dark(#b4c1f2, #26366e);
 
   /* Status */
-  --success: light-dark(#3a7a2c, #63ad6f);
-  --success-text: light-dark(#2d6322, #9ad3a3);
-  --success-soft: light-dark(#e6f0e2, #1b2e1f);
+  --success: light-dark(#2f6cab, #6fa5dc);
+  --success-text: light-dark(#24568b, #a6cbef);
+  --success-soft: light-dark(#e1ecf8, #1a2c44);
   --warn: light-dark(#a86b00, #d29a35);
   --warn-text: light-dark(#7a4d00, #e7c178);
-  --warn-soft: light-dark(#f6ecd6, #33291a);
-  --danger: light-dark(#b03a24, #b9503c);
-  --danger-hover: light-dark(#962f1c, #a54533);
+  --warn-soft: light-dark(#f8efdc, #33291a);
+  --danger: light-dark(#b23a3a, #bb5050);
+  --danger-hover: light-dark(#962e2e, #a54343);
   --danger-fg: light-dark(#ffffff, #ffffff);
-  --danger-text: light-dark(#a6341f, #f09a87);
-  --danger-soft: light-dark(#f8e6e1, #3a221d);
+  --danger-text: light-dark(#a23030, #f3a19c);
+  --danger-soft: light-dark(#f9e6e5, #3b2126);
 
   /* Answer ratings — ONE map everywhere (answer bar, summary, stats, docs):
-     Tekrar = rust · Zor = ochre · İyi = pine (the accent, the filled default) · Kolay = slate blue.
+     Tekrar = red · Zor = ochre · İyi = night blue (the accent) · Kolay = sky blue.
      graphic = dot/bar, text = label, soft = tinted button fill. */
-  --rating-again: light-dark(#c0502a, #e07a52);
-  --rating-again-text: light-dark(#9a3a18, #f2a586);
-  --rating-again-soft: light-dark(#f7e7df, #3a241c);
+  --rating-again: light-dark(#c25050, #e08080);
+  --rating-again-text: light-dark(#983232, #f3a9a5);
+  --rating-again-soft: light-dark(#f9e8e7, #3b2329);
   --rating-hard: light-dark(#b07d12, #d3a23e);
   --rating-hard-text: light-dark(#7a5300, #e8c47c);
-  --rating-hard-soft: light-dark(#f5eedb, #33291a);
-  --rating-good: light-dark(#1f5c4f, #4fae95);
-  --rating-good-text: light-dark(#1f5c4f, #88cdb9);
-  --rating-good-soft: light-dark(#e0ece7, #19302a);
-  --rating-easy: light-dark(#3d6593, #6f9bd0);
-  --rating-easy-text: light-dark(#2f5480, #a5c4ea);
-  --rating-easy-soft: light-dark(#e4ebf3, #1c2836);
+  --rating-hard-soft: light-dark(#f7f0df, #33291a);
+  --rating-good: light-dark(#1b2547, #8fa3e6);
+  --rating-good-text: light-dark(#26366e, #b4c1f2);
+  --rating-good-soft: light-dark(#dbe2f4, #26315a);
+  --rating-easy: light-dark(#2f7fb5, #6ab0dd);
+  --rating-easy-text: light-dark(#1f5f8b, #a3d2f0);
+  --rating-easy-soft: light-dark(#e0eff8, #173047);
 
-  /* Word stages — ONE sequential pine ramp everywhere (bars, pills, legends, rings):
+  /* Word stages — ONE sequential blue ramp everywhere (bars, pills, legends, rings):
      Yeni · Öğreniyor · Pekişiyor · Öğrenildi · Kalıcı (light → deep in light theme, dim → bright in dark). */
-  --stage-new: light-dark(#d5d9d2, #59625d);
-  --stage-learning: light-dark(#b6d6cb, #3d6e61);
-  --stage-consolidating: light-dark(#73ad9c, #3b8771);
-  --stage-learned: light-dark(#2b7563, #6cc0a8);
-  --stage-mastered: light-dark(#143a32, #c4ebde);
+  --stage-new: light-dark(#d3d8e6, #59627f);
+  --stage-learning: light-dark(#b9c6ec, #3f5090);
+  --stage-consolidating: light-dark(#8094d2, #5f76c6);
+  --stage-learned: light-dark(#41579f, #8fa3e6);
+  --stage-mastered: light-dark(#1b2547, #d5defc);
 
   /* Activity: "studied day" is heat-completed everywhere (week strip, heatmap, profile) */
-  --heat-empty: light-dark(#e3e6e0, #232826);
-  --heat-active: light-dark(#a9d0c3, #24493f);
-  --heat-completed: light-dark(#1f5c4f, #6cc0a8);
+  --heat-empty: light-dark(#e4e9f5, #232c48);
+  --heat-active: light-dark(#b9c6ec, #34447c);
+  --heat-completed: light-dark(#41579f, #8fa3e6);
 
   /* Charts: bars are the accent; the comparison series is a ramp step; grid is a hairline */
-  --chart-bar: light-dark(#1f5c4f, #6cc0a8);
-  --chart-bar-muted: light-dark(#a9d0c3, #2f6d5d);
+  --chart-bar: light-dark(#41579f, #8fa3e6);
+  --chart-bar-muted: light-dark(#b9c6ec, #3f5090);
 
-  /* Legacy hero (v0.5.1 Bugün slab; replaced by the calm Today card in wave 2) */
-  --hero-ring: light-dark(#9fd0c0, #cfe9e0);
-  --hero-muted: light-dark(#e0ece7, #f2f7f5);
-  --hero-action: light-dark(#fafbf9, #e6ebe8);
-  --hero-action-fg: light-dark(#143a32, #12302a);
+  /* The night block: the one dark field of a screen (Bugün's card, the end of a session) */
+  --hero: light-dark(#1b2547, #202b55);
+  --hero-raised: light-dark(#26325c, #2b3869);
+  --hero-fg: light-dark(#ffffff, #ffffff);
+  --hero-muted: light-dark(#c3cce6, #c3cce6);
+  --hero-line: light-dark(#6f80bd, #6f80bd);
+  --hero-action: light-dark(#ffffff, #ffffff);
+  --hero-action-fg: light-dark(#1b2547, #1b2547);
   --streak-flame: light-dark(#f0c36d, #f0c36d);
 
   /* Brand: the stress tick on the logo tile */
-  --logo-tick: light-dark(#9fd0c0, #b9e4d6);
+  --logo-tick: light-dark(#aebcec, #aebcec);
 
   /* Non-hex helpers (not contrast-checked) */
-  --scrim: light-dark(rgb(20 26 23 / 0.32), rgb(0 0 0 / 0.62));
-  --shadow-color: light-dark(rgb(20 40 32 / 0.08), rgb(0 0 0 / 0.5));
-  --shadow-color-strong: light-dark(rgb(20 40 32 / 0.14), rgb(0 0 0 / 0.6));
+  --scrim: light-dark(rgb(16 23 47 / 0.36), rgb(0 0 0 / 0.62));
+  --shadow-color: light-dark(rgb(27 37 71 / 0.08), rgb(0 0 0 / 0.5));
+  --shadow-color-strong: light-dark(rgb(27 37 71 / 0.16), rgb(0 0 0 / 0.6));
 }

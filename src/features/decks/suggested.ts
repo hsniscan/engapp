@@ -1,4 +1,4 @@
-// Names and data hooks of the suggested decks (Keşfet, SuggestedDeckPage, the bank tab).
+// Names and data hooks of the suggested decks (Hazır desteler, SuggestedDeckPage, the bank tab).
 // The words come from the device's word bank copy (decision 0038), downloaded the first time
 // one of these screens opens and refreshed at most every 15 minutes; after that, offline.
 import { useLiveQuery } from 'dexie-react-hooks';
