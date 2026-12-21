@@ -16,7 +16,7 @@
 # stops all submitting.
 #
 # Money: every batch reserves its upper-bound cost first on the monthly Claude budget shared
-# with the picture and word-bank jobs (80 % of CLAUDE_MONTHLY_CREDIT_USD) AND on the library's
+# with the word-bank job (80 % of CLAUDE_MONTHLY_CREDIT_USD) AND on the library's
 # own monthly cap: the `cap_usd` input of a manual run, else GRADED_MONTHLY_USD, else 20 US$.
 # It never touches the text budget of the app's own AI features (CLAUDE_TEXT_MONTHLY_USD).
 # Without the ANTHROPIC_API_KEY secret, collect and submit are skipped.

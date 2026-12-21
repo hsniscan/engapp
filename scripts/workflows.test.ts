@@ -88,6 +88,8 @@ describe('workflows', () => {
     const removal = readFileSync('supabase/migrations/20261221000100_picture_jobs_off.sql', 'utf8');
     expect(removal).toContain("'engapp-gh-images-nightly'");
     expect(removal).toContain("'engapp-gh-images-collect'");
+    // … and only the picture job's heartbeat goes, or ops_health() warns about it every night.
+    expect(removal.match(/^\s*delete from .*$/gm)).toEqual(["delete from public.job_runs where job = 'images';"]);
     const calls = [...sql.matchAll(/ops_dispatch\('([a-z0-9-]+\.yml)'(?:, '(\{[^']*\})')?\)/g)].filter((m) => m[1] !== 'images.yml').map((m) => ({
       file: m[1]!,
       inputs: JSON.parse(m[2] ?? '{}') as Record<string, string>,

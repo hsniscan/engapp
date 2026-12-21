@@ -110,7 +110,7 @@ In the GitHub repository: **Settings → Secrets and variables → Actions**.
 | `SKIP_PRE_MIGRATION_BACKUP` | `true`: deploy without the backup before migrating (only if the backup itself is broken) [off]            |
 | `AI_SYSTEM_DAILY_LIMIT`     | model calls per UTC day for system jobs (the level job), separate from users' budgets [`100`]             |
 | `CLAUDE_MONTHLY_CREDIT_USD` | the monthly Claude credit in USD; the content jobs may use 80 % of it [`100`]                                     |
-| `APP_ADMIN_USER_ID`         | your Supabase user id (step 12): the app admin; no screen uses it since pictures were removed [none]                            |
+| `APP_ADMIN_USER_ID`         | the owner's Supabase user id (**Authentication → Users**): this user may spend `AI_OWNER_MAX_SHARE` of the text budget instead of one user's share [none: no owner share] |
 | `CLAUDE_CHECK_MODEL`        | model that checks library texts and word meanings [`claude-haiku-5-5`]                                                |
 | `CLAUDE_WORDBANK_MODEL`     | model of the word bank job (step 14) [`CLAUDE_CHECK_MODEL`]                                               |
 | `WORD_BANK_NIGHTLY`         | `true`: the word bank job also runs every night (step 14) [off]                                           |
@@ -224,8 +224,7 @@ resolves what was stored, then ends red.
 The schedule only runs from `main`, and GitHub may start a scheduled run late or (rarely) drop
 it. The level job reached `main` on 22 October after that day's 02:30 slot, so its first
 scheduled run was the night of 23 October; until then all `lexicon_terms.zipf` were empty.
-Nothing depends on that: the picture jobs read frequencies from the reference data directly
-(decision 0037). See "Job health" (step 13) for how a job that stopped running shows up.
+Nothing depended on that. See "Job health" (step 13) for how a job that stopped running shows up.
 
 Check after the first run: the job ends green and its summary prints the counts; in **SQL
 Editor**, `select count(*) filter (where zipf is not null), count(*) from public.lexicon_terms;`
@@ -318,7 +317,7 @@ table that every device, guests too, downloads. Until it has run, the app's Keli
 screen says it is still empty (nothing else is affected).
 
 Needs: the migration `20261026001100_word_bank.sql` deployed (step 5), `ANTHROPIC_API_KEY`
-(step 12.1), and the service-role key exactly like the level job (step 9). It spends from the
+(step 12), and the service-role key exactly like the level job (step 9). It spends from the
 shared monthly Claude credit (`CLAUDE_MONTHLY_CREDIT_USD`, 80 % cap); the whole
 list is expected to cost about **$2** (upper bound reserved per batch ≈ $8).
 
@@ -406,8 +405,8 @@ Short texts for each level, A1 to C1, with a Turkish translation and audio for e
 sentence (decisions 0047, 0073). Claude writes and checks them in nightly batches. Until there are
 texts, the library page says new texts are being prepared; nothing else changes.
 
-Needs: the `ANTHROPIC_API_KEY` secret (step 12) and the service-role key, exactly as for
-pictures.
+Needs: the `ANTHROPIC_API_KEY` secret (step 12) and the service-role key, exactly like
+the level job (step 9).
 
 1. **Deploy** (step 5), so that the migrations `20261101000500_text_budget.sql` and
    `20261101000510_graded_texts.sql` are in place.

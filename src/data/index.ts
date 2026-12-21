@@ -7,7 +7,7 @@ export * from './queries';
 export * from './wordStages';
 export * from './examples';
 export * from './mnemonics';
-export { retirePictureCards } from './pictureCards';
+export { retireGuestPictureCards, retirePictureCards } from './pictureCards';
 export {
   computeWeeklySummary,
   deferReportDraft,

@@ -12,7 +12,7 @@
 #                           of words without a pre-made file. At least one of the two is required.
 # Repository variables (same page > Variables), all optional:
 #   GEMINI_MODEL, GEMINI_FALLBACK_MODEL, AI_DAILY_LIMIT, ALLOWED_ORIGINS, VAPID_SUBJECT,
-#   APP_ADMIN_USER_ID (the owner's auth user id: may use the picture review screen),
+#   APP_ADMIN_USER_ID (the owner's auth user id: gets AI_OWNER_MAX_SHARE of the text budget),
 #   ARTICLE_DAILY_LIMIT, CLAUDE_TEXT_MODEL, AI_CLAUDE_FALLBACK (decision 0044),
 #   STORY_DAILY_LIMIT, CLAUDE_STORY_MODEL, CLAUDE_TEXT_MONTHLY_USD (decision 0050),
 #   AI_TEXT_PRIMARY, AI_USER_MONTHLY_USD, AI_USER_MAX_SHARE, AI_OWNER_MAX_SHARE (decision 0077)
@@ -191,6 +191,11 @@ jobs:
         run: |
           # Written to a temp file (not the command line) so values never show in logs.
           set -euo pipefail
+          if [ -z "$APP_ADMIN_USER_ID" ]; then
+            echo "::notice::APP_ADMIN_USER_ID is not set: the owner gets the same share of the text budget as every user."
+          elif ! [[ "$APP_ADMIN_USER_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
+            echo "::warning::APP_ADMIN_USER_ID is not a user id (uuid): the owner's share of the text budget will not apply."
+          fi
           umask 077
           f="$(mktemp)"
           trap 'rm -f "$f"' EXIT # also when `secrets set` fails
@@ -313,28 +318,6 @@ jobs:
           psql "$(cat "$RUNNER_TEMP/db-url")" -v ON_ERROR_STOP=1 -qAt <<'SQL'
           \getenv tok GH_DISPATCH_TOKEN
           select 'job clock token: ' || public.ops_dispatch_set_token(:'tok');
-          SQL
-
-      - name: Picture review admin
-        # The owner's auth user id from the repository variable APP_ADMIN_USER_ID (Supabase
-        # dashboard > Authentication > Users). Idempotent; skipped when the variable is empty.
-        env:
-          APP_ADMIN_USER_ID: ${{ vars.APP_ADMIN_USER_ID }}
-        run: |
-          set -euo pipefail
-          if [ -z "$APP_ADMIN_USER_ID" ]; then
-            echo "::notice::APP_ADMIN_USER_ID is not set: nobody can open the picture review screen."
-            exit 0
-          fi
-          if ! [[ "$APP_ADMIN_USER_ID" =~ ^[0-9a-fA-F-]{36}$ ]]; then
-            echo "::error::APP_ADMIN_USER_ID must be a user id (uuid)"; exit 1
-          fi
-          command -v psql >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client; }
-          # psql variables (:'uid') are only substituted in script input, hence stdin.
-          psql "$(cat "$RUNNER_TEMP/db-url")" -v ON_ERROR_STOP=1 -qAt -v uid="$APP_ADMIN_USER_ID" <<'SQL'
-          insert into public.app_admins (user_id)
-            select id from auth.users where id = :'uid'::uuid on conflict do nothing;
-          select 'picture admins: ' || count(*) from public.app_admins;
           SQL
 
       - name: Forget the database URL

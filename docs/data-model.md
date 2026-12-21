@@ -10,7 +10,7 @@ only from `@/data` (`src/data/index.ts`).
 | --- | --- | --- | --- |
 | notes | yes | `id`, `term_norm`, `lexicon_term_id`, `updated_at`, `deleted_at`, `*tags` | One live note per `term_norm` (enforced in actions, not by a unique index, so account merges can keep duplicates flagged `possible_duplicate`). `level_override` (A1–C2 or null) is the user's own level for the word; null = the computed one (Dexie v4 filled null on old rows). |
 | senses | yes | `id`, `note_id`, `[note_id+lexicon_sense_id]`, `lexicon_sense_id`, `deleted_at` | `sense_no` is the display order. `meaning_tr_override` beats `meaning_tr`. `span` is `[start, end)` in `source_sentence`. `source_sentence_tr` is the user's Turkish translation of that sentence (AI or typed; null when none, dropped with its sentence; never in the shared lexicon; Dexie v2 filled null on old rows). |
-| cards | yes | `id`, `note_id`, `sense_id`, `[state+due]`, `due`, `card_type`, `deleted_at` | FSRS fields in UTC ms. `unlocked`, `suspended`. `card_type`: `recognition` (per note, or per sense after a split), `production`, `cloze`, `image` (v0.4 İP8, decision 0036: picture recall, one per sense, id derived from the sense id; see "Picture recall cards"). Learning model (Dexie v26, decision 0041): `ramp_step` (counted reviews since graduation or the last lapse) and `learned_at` (first time at Öğrenildi, ms; never cleared), both derived from the review logs by replay; production/cloze/picture cards unlock when the recognition card reaches `ramp_step ≥ 1` (Pekişiyor). `rest_until` (Dexie v39, decision 0071): ms until which a card rests after its sixth lapse (not studiable before it; absent/null = not resting; FSRS fields untouched). |
+| cards | yes | `id`, `note_id`, `sense_id`, `[state+due]`, `due`, `card_type`, `deleted_at` | FSRS fields in UTC ms. `unlocked`, `suspended`. `card_type`: `recognition` (per note, or per sense after a split), `production`, `cloze`, `image` (legacy picture recall, removed; see "Pictures"). Learning model (Dexie v26, decision 0041): `ramp_step` (counted reviews since graduation or the last lapse) and `learned_at` (first time at Öğrenildi, ms; never cleared), both derived from the review logs by replay; production/cloze/picture cards unlock when the recognition card reaches `ramp_step ≥ 1` (Pekişiyor). `rest_until` (Dexie v39, decision 0071): ms until which a card rests after its sixth lapse (not studiable before it; absent/null = not resting; FSRS fields untouched). |
 | review_logs | yes, insert-only | `id`, `card_id`, `reviewed_at`, `undo_of` | Never updated or deleted. An undo is a new row with `undo_of`. `origin` (v0.3 İP1): `anki` for answers imported from an Anki revlog; absent/null = `app` (not indexed, Dexie v12 fills nothing). Imported answers are never offered for undo. `answer_mode` (Dexie v39, decision 0071): `choice` / `typed` / `flip`, how the answer was given; absent/null = unknown. A `choice` answer never moves a card to Öğrenildi on replay and is not a target of the personal FSRS fit. |
 | practice_logs | yes, insert-only | `id`, `card_id`, `practiced_at`, `session_id` | One row per answer in a practice round: `result` (`known`/`unknown`), `mode` (the source: `hard`, `recent`, `tag`; free text, 1–32 chars), `session_id`, `duration_ms` (≤ 60 s), `device_id`. Never read by scheduling, `daily_activity` or the streak (Dexie v3, decision 0010). |
 | decks | yes | `id`, `sort`, `deleted_at` | Smart decks (Dexie v8, ADR 0016): `name` (1–60 chars on the client), `filter` (versioned JSON, see "Smart decks"), `sort` (1..n). The deck is a saved filter: no note ids are stored, membership is computed on the device. |
@@ -63,8 +63,8 @@ Every synced mutable row has `id` (UUID v7), `user_id` (null in guest mode), `cr
    card (decision 0014), and so has a contrast note (`term_type = 'contrast'`, "affect ↔
    effect", decision 0026). Split senses (one recognition card per sense, `sense_id` set)
    and reset copies are extra cards the user asked for; the card they replace stays,
-   suspended, with its logs. A sense with a usable picture also has 1 picture card (v0.4
-   İP8, decision 0036; not for root/affix or contrast notes).
+   suspended, with its logs. Picture cards (`image`) are not made any more: a live one from an
+   older version or an old backup is tombstoned (decision 0091, see "Pictures").
 6. **HLC.** The format is `"<ms:15>:<counter:5>:<device_id>"`, and the strings compare
    lexicographically. The clock is stored in `meta.hlc` and advanced inside each write
    transaction. Remote and restored stamps are merged with `receive`, so the next local
@@ -344,7 +344,9 @@ Copying cards to another account does not copy them (decision 0009).
 ## Pictures (removed, decision 0091)
 
 - Dexie v46 drops the `images` cache. Picture cards (`card_type 'image'`) are tombstoned by
-  `data/pictureCards.ts`; their review logs stay. `settings.show_image_front`,
+  `data/pictureCards.ts`: a guest's at start-up and after a restore, a linked device's after its
+  next successful sync. The study queue and practice leave live ones out; their review logs
+  stay. `settings.show_image_front`,
   `settings.image_cards`, `user_content` kinds `image_choice` / `image_feedback` and
   `content_feedback` with target `image` are legacy: still read and synced, never used.
 - Server, kept until the owner decides to delete the pictures: `lexicon_images`,

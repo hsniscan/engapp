@@ -151,7 +151,7 @@ merged so the functions (AI import, audio) accept requests from the app. No secr
 5. Open **Engapp**, sign in with Google (or continue as guest). Allow notifications when you turn
    on the reminder in Settings → Bildirim.
 6. Go through the short phone check in Turkish, [real-device-checklist.md](real-device-checklist.md)
-   (install, sign-in, offline review, read-aloud, notification, share, pictures, dark mode,
+   (install, sign-in, offline review, read-aloud, notification, share, dark mode,
    account deletion with a throwaway account), once per new build.
 
 Updating: download the newer `engapp-apk` and install it the same way; Android replaces the app

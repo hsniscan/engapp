@@ -119,7 +119,8 @@ describe('job health', () => {
       lateJobs(
         [
           { job: 'levels', status: 'failed', last_run_at: '2026-10-24T01:40:00Z', last_ok_at: '2026-10-22T01:40:00Z' },
-          // The removed picture job's old row (decision 0091) never raises an alarm.
+          // Only the jobs in NIGHTLY_JOBS count here: the removed picture job's row (decision 0091)
+          // is no alarm. ops_health() reads every row; migration 20261221000100 deletes this one.
           { job: 'images', status: 'failed', last_run_at: '2026-10-20T01:40:00Z', last_ok_at: '2026-10-20T01:40:00Z' },
         ],
         now,
