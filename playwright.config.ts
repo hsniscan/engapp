@@ -9,7 +9,7 @@ import { defineConfig, devices } from '@playwright/test';
  */
 import { existsSync } from 'node:fs';
 
-const preinstalled = '/opt/pw-browsers/chromium-1194/chrome-linux/chrome';
+const preinstalled = '/opt/pw-browsers/chromium';
 const executablePath =
   process.env.CHROMIUM_PATH ?? (existsSync(preinstalled) ? preinstalled : undefined);
 const port = Number(process.env.E2E_PORT ?? 4173);
