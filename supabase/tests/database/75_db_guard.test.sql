@@ -2,7 +2,7 @@
 -- (20261106000520_db_cleanup.sql), decision 0075.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(19);
 
 -- ---------------------------------------------------------------- limits
 select is((select value from public.sync_limits where name = 'push_bytes_per_day'), 20971520::bigint, 'push bytes: 20 MB a day');
@@ -81,20 +81,6 @@ set local role service_role;
 select is((select status from public.ops_storage_health() where check_name = 'db_guard'), 'ok', 'db_guard is ok below the limit');
 select ok((select detail from public.ops_storage_health() where check_name = 'top_tables') is not null, 'the largest tables are named');
 reset role;
-
-create temporary table lex as select public.lexicon_upsert('[
-  {"lemma":"Pgguardlamp","lemma_norm":"pgguardlamp","term_type":"word","pos":"noun","gloss_en":"a light","gloss_key":"light","meaning_tr":"lamba","ipa":null,"model":"test"}
-]'::jsonb) -> 0 ->> 'sense_id' as sense;
-insert into public.lexicon_images (sense_id, variant, svg, alt_tr, status, checks, prompt_version, updated_at) values
-  ((select sense::uuid from lex), 0, '<svg/>', 'lamba', 'approved',
-   jsonb_build_object('vision', 'ok', 'attempt', 1, 'coverage', jsonb_build_object('light', 0.4, 'dark', 0.4),
-     'contrast', jsonb_build_object('ok', true, 'detail', repeat('x', 500))), 'image-v2', now() - interval '40 days'),
-  ((select sense::uuid from lex), 1, '<svg/>', 'lamba', 'rejected', '{}'::jsonb, 'image-v2', now() - interval '100 days');
-select is((public.purge_image_checks(30, 90) ->> 'checks_trimmed')::int, 1, 'old picture diagnostics are trimmed');
-select is((select checks from public.lexicon_images where sense_id = (select sense::uuid from lex) and variant = 0),
-  '{"vision": "ok", "attempt": 1}'::jsonb, 'the scalar facts are kept');
-select is((select svg from public.lexicon_images where sense_id = (select sense::uuid from lex) and variant = 1), '',
-  'a picture rejected long ago drops its drawing');
 
 select * from finish();
 rollback;

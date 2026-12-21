@@ -3,11 +3,18 @@
 -- closed to clients.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(8);
+select plan(10);
 
 set local role service_role;
 select ok((select count(*) from public.ops_health() where check_name in ('text_budget', 'image_budget', 'db_size')) = 3,
   'the budgets and the database size are checked');
+-- The shared Claude budget (image_budget, its old name) is not a picture budget (decision 0093).
+select public.image_budget_reserve(8.5, 10, 'wordbank');
+select results_eq(
+  $$ select status, detail from public.ops_health() where check_name = 'image_budget' $$,
+  $$ values ('info', '85 % of the monthly Claude budget of the content jobs used') $$,
+  'the shared Claude budget is reported under what it is');
+select is_empty($$ select check_name from public.ops_health() where detail ~* 'picture' $$, 'no check talks about pictures');
 select is((select status from public.ops_health() where check_name = 'text_budget_refusals'), 'ok',
   'no refusals: ok');
 select public.ops_event('text_budget_global_cap', '{"purpose": "story"}');

@@ -76,7 +76,7 @@ export const privacyEn: LegalDocument = {
           p: '**Usage counters.** To enforce the daily AI and read-aloud limits, the number of calls per day is counted.',
         },
         {
-          p: '**Pictures.** The app no longer shows or makes pictures. Pictures you hid, your yes/no answers and the pictures you chose in older versions, if any, stay with your learning data until you delete your account.',
+          p: '**Pictures.** The app no longer shows or makes pictures; the pictures made earlier, your picture requests and the picture counters were deleted from the server. Pictures you hid, your yes/no answers and the pictures you chose in older versions, if any, stay with your learning data until you delete your account.',
         },
         {
           p: "**Notifications.** If you turn on reminders: your browser's push service address and encryption keys, the device or browser name, and the days a reminder was sent.",
@@ -174,7 +174,7 @@ export const privacyEn: LegalDocument = {
           ],
         },
         {
-          p: 'What is deleted: your cards and words, your reading texts and word encounter counts, study history and statistics, settings, reports, error reports, notification records, AI cache, AI and sync counters, your monthly AI spend amount, picture counters, picture requests and picture answers (for an admin also the admin record and picture review decisions), and then the account itself. Pictures in the shared dictionary stay. Deletion cannot be undone; if you like, first download the JSON backup under **Profil → Ayarlar → Yedek ve veri (Backup and data)**.',
+          p: 'What is deleted: your cards and words, your reading texts and word encounter counts, study history and statistics, settings, reports, error reports, notification records, AI cache, AI and sync counters, your monthly AI spend amount, your picture answers and choices from older versions (for an admin also the admin record), and then the account itself. Deletion cannot be undone; if you like, first download the JSON backup under **Profil → Ayarlar → Yedek ve veri (Backup and data)**.',
         },
         {
           p: 'Guest-mode data exists only on your device: delete it with **Profil → Ayarlar → Hesap ve eşitleme → Bu cihazdaki verileri sil (Delete the data on this device)** or by uninstalling the app.',

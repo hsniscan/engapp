@@ -15,7 +15,7 @@ copied here; `src/ai/docs-sync.test.ts` fails when this file and the code differ
 (budget used up, outage, no key): see "Provider chain" below. Only the pronunciation audio of a
 missing word still uses Gemini TTS first.
 
-Pictures were removed (decision 0091). The word bank job
+Pictures were removed (decisions 0091 and 0093). The word bank job
 (`wordbank-v1`, decision 0038) also uses Claude: see "Word bank" below.
 
 ## Content made once, not on request (v0.5.2, decision 0061)
@@ -36,12 +36,9 @@ and `ai-image` ("Görsel üret" / "Yeniden üret", 10 a day) were removed at the
   rows sit below the pull cursor);
   translations, TTS, card-front rotation and like / skip / edit / reject work on that cache.
   A user can still type an own example sentence in the card's edit form.
-- **Server leftovers on purpose:** the tables and functions `lexicon_examples_insert`,
-  `image_consume`, `image_user_has_sense`, `image_usage` and
-  `image_request_users` are kept (no migration in v0.5.2): a future bulk sentence job can write
-  through `lexicon_examples_insert`, and account deletion and the 90-day purge still clean the
-  per-user rows. `lexicon_examples_find` is now called by the sync engine (see above); nothing
-  calls the image functions any more.
+- **Server leftovers on purpose:** `lexicon_examples_insert` is kept: a bulk sentence job can
+  write through it. `lexicon_examples_find` is now called by the sync engine (see above). The
+  picture tables and functions kept in v0.5.2 are deleted (decision 0093).
 - Shared sentence helpers (cleaning, duplicate keys, locating a term) moved to
   `_shared/sentences.ts`; the mnemonic, contrast, report and story pipelines use them. The
   context catalogue and level bands stay in `_shared/examples-contracts.ts`.

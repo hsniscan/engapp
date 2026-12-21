@@ -207,7 +207,7 @@ export const paths = {
       <path d="m4.5 15.75 7.5 3.75 7.5-3.75" />
     </>
   ),
-  // v0.4: pictures (word detail, leech sheet, review screen).
+  // "Text from a photo" (OCR).
   image: (
     <>
       <rect x="4.25" y="5" width="15.5" height="14" rx="1.75" />
