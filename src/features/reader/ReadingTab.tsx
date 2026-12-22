@@ -11,18 +11,20 @@ import { deleteText, listTexts, logError, restoreText } from '@/data';
 import { readerPath, readingProgress, type ReaderText } from '@/domain/texts';
 import { openAddSheet } from '@/features/add/addSheetStore';
 import { GradedLibraryList } from '@/features/library/GradedLibraryList';
-import { Button, IconButton, ListGroup, Skeleton, toast } from '@/ui';
+import { Button, DropdownMenu, IconButton, ListGroup, Skeleton, toast } from '@/ui';
 import { useTextKindLabel } from './kindLabel';
 import { progressLabel } from './progressLabel';
 
 /** Metinlerim shows this many texts first; the rest are one tap away. */
 const SHORT = 4;
 
-export function ReadingTab({ children }: { children?: ReactNode } = {}) {
+/** `hold`: `children` is still being read; the lists wait for it, so none jumps. */
+export function ReadingTab({ children, hold }: { children?: ReactNode; hold?: boolean } = {}) {
   return (
     <div className="flex flex-col gap-9">
       <GradedLibraryList
         hideOwn
+        hold={hold}
         between={
           <>
             {children}
@@ -109,12 +111,19 @@ function MyTexts() {
                     {kindLabel(text)} · {progressLabel(t, text)}
                   </span>
                 </Link>
-                <IconButton
-                  icon="trash"
-                  label={t('reader.list.delete', { title: text.title })}
-                  tooltip={false}
-                  className="-mr-2"
-                  onClick={() => void remove(text)}
+                <DropdownMenu
+                  label={t('reader.list.actions', { title: text.title })}
+                  trigger={
+                    <IconButton
+                      icon="more"
+                      label={t('reader.list.actions', { title: text.title })}
+                      tooltip={false}
+                      className="-mr-2"
+                    />
+                  }
+                  items={[
+                    { label: t('common.delete'), danger: true, onSelect: () => void remove(text) },
+                  ]}
                 />
               </div>
             ))}

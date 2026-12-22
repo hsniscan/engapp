@@ -168,7 +168,7 @@ export function OwnSentence({
   const own = view.ownSentence;
   if (!own) return null;
   return (
-    <div data-testid="own-sentence" className="flex w-full flex-col items-start gap-1 px-6 text-left">
+    <div data-testid="own-sentence" className="flex w-full flex-col items-start gap-1 px-4 text-left">
       <Eyebrow>{t('study.ownExample')}</Eyebrow>
       <Sentence sentence={own.text} span={own.span} term={view.note.term} size="text-lead" className="min-w-0" />
       {own.tr && (

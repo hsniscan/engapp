@@ -47,6 +47,7 @@ import { readerPath, TEXT_FEEDBACKS, type ReaderText, type TextFeedback } from '
 import type { Id } from '@/domain/types';
 import { storyCoverage, storyEncounterNotes } from '@/domain/story';
 import { possessiveAccusativeSuffix } from '@/domain/trSuffix';
+import { ThemePicker } from '@/features/settings/ThemePicker';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import { StoryEnd, StoryGlossary } from '@/features/story/StoryParts';
 import {
@@ -60,9 +61,9 @@ import {
   IconButton,
   Sheet,
   Skeleton,
-  ThemeSwitcher,
   toast,
 } from '@/ui';
+import { useTabTitle } from '@/lib/tabTitle';
 import { MARK_CLASS } from './marks';
 import { NewWordsSheet, type NewWordItem } from './NewWordsSheet';
 import { ReaderBody, type Selection } from './ReaderBody';
@@ -135,7 +136,7 @@ function LibraryRedirect({ id }: { id: string }) {
       <TopBar />
       <div className="mx-auto max-w-(--page-reading) px-5 pt-6 sm:px-6">
         <EmptyState
-          icon="sync-offline"
+          pageTitle
           title={t('reader.graded.unavailableTitle')}
           description={t('reader.graded.offline')}
           action={
@@ -225,7 +226,7 @@ function NotFound() {
       <h1 className="sr-only">{t('reader.notFound.title')}</h1>
       <div className="mx-auto max-w-(--page-reading) px-5 pt-6 sm:px-6">
         <EmptyState
-          icon="file"
+          pageTitle
           title={t('reader.notFound.title')}
           description={t('reader.notFound.body')}
           action={
@@ -303,7 +304,7 @@ function GradedReader({ text }: { text: ReaderText }) {
       <TopBar />
       <div className="mx-auto max-w-(--page-reading) px-5 pt-6 sm:px-6">
         <EmptyState
-          icon={state.reason === 'offline' ? 'sync-offline' : 'file'}
+          pageTitle
           title={t('reader.graded.unavailableTitle')}
           description={t(`reader.graded.${state.reason === 'offline' ? 'offline' : 'missing'}`)}
           action={
@@ -538,6 +539,7 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   }, [speaking]);
 
   // ---- resume where the user left off.
+  useTabTitle(text.title);
   const [resumed] = useState(() => !finished && text.progress_offset > 0);
   const [resumeAt] = useState(text.progress_offset);
   const didResume = useRef(false);
@@ -796,12 +798,6 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
               </span>
             </>
           )}
-          {resumed && (
-            <>
-              <span aria-hidden="true"> · </span>
-              <span>{t('reader.resumed')}</span>
-            </>
-          )}
         </p>
 
         {highlight && <FirstLegend />}
@@ -831,7 +827,7 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
           {finished && (
             <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-1">
-                <h2 className="font-serif text-sheet font-normal text-ink">
+                <h2 className="text-body font-semibold text-fg">
                   {t('reader.finished.title')}
                 </h2>
                 {minutes > 0 && (
@@ -953,7 +949,7 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
         <div className="flex flex-col gap-6 pb-1">
           <div className="flex flex-col gap-5">
             <TextSizePicker value={prefs.size} onChange={(size) => setPrefs({ size })} />
-            <ThemeSwitcher />
+            <ThemePicker />
             <ListenSpeedPicker value={prefs.rate} onChange={(rate) => setPrefs({ rate })} />
           </div>
           <div className="flex flex-col gap-4 pt-2">
@@ -996,7 +992,7 @@ function FirstLegend() {
       data-testid="reader-legend"
     >
       <div className="-mt-1 -mr-2 flex items-center justify-between gap-2">
-        <h2 id="reader-legend" className="font-serif text-word font-normal text-ink">
+        <h2 id="reader-legend" className="text-body font-semibold text-fg">
           {t('reader.legend.title')}
         </h2>
         <IconButton
@@ -1024,13 +1020,13 @@ function Legend() {
   return (
     <ul className="flex flex-col gap-2.5">
       {items.map(([key, cls]) => (
-        <li key={key} className="flex items-center gap-3 text-meta text-fg-muted">
+        <li key={key} className="flex flex-wrap items-center gap-x-3 text-meta text-fg-muted">
           <span className="w-18 shrink-0 pl-1">
-            <span lang="en" className={cn('font-serif text-title text-fg', cls)}>
+            <span lang="en" className={cn('font-serif text-title text-ink', cls)}>
               {t('reader.legend.sample')}
             </span>
           </span>
-          {t(`reader.legend.${key}`)}
+          <span className="min-w-[min(100%,10rem)] flex-1">{t(`reader.legend.${key}`)}</span>
         </li>
       ))}
     </ul>

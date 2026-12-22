@@ -5,6 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import { type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
 import { isStrayTap } from '@/domain/tapGuard';
 import { cn, duration, ease } from '@/ui';
+import { useToastsAbove } from './useToastsAbove';
 
 export const endPrimaryButton =
   'inline-flex min-h-16 w-full items-center justify-center rounded-full bg-hero-action px-7 py-3 text-center text-lead font-semibold text-hero-action-fg transition-[filter,transform] duration-(--duration-micro) hover:brightness-95 motion-safe:active:scale-[0.98] focus-visible:outline-hero-action';
@@ -55,6 +56,8 @@ export function EndScreen({
   useEffect(() => {
     if (ready) headingRef.current?.focus({ preventScroll: true });
   }, [ready]);
+  const barRef = useRef<HTMLDivElement>(null);
+  useToastsAbove(barRef, ready);
   // The buttons stand where "Bildim" was: the second tap of a double tap is not for them.
   const shownAt = useRef(-Infinity);
   useLayoutEffect(() => {
@@ -129,6 +132,7 @@ export function EndScreen({
             )}
 
             <motion.div
+              ref={barRef}
               {...item(2)}
               className={cn(
                 '-mx-3 mt-auto flex flex-col gap-1.5 bg-hero pt-8 pb-[max(1.5rem,env(safe-area-inset-bottom))] md:mt-0',

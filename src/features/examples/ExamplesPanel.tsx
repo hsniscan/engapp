@@ -38,7 +38,7 @@ function Marked({ text, span, term }: { text: string; span: [number, number] | n
   return (
     <>
       {text.slice(0, at[0])}
-      <mark className="rounded-[3px] bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">
+      <mark className="rounded-xs bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">
         {text.slice(at[0], at[1])}
       </mark>
       {text.slice(at[1])}
@@ -111,7 +111,7 @@ export function ExamplesSection(props: ExamplesProps & { headingId?: string }) {
   const headingId = props.headingId ?? `${id}-h`;
   return (
     <section aria-labelledby={headingId} aria-live="off" className="flex flex-col gap-2">
-      <h3 id={headingId} className="text-ui font-semibold text-fg">
+      <h3 id={headingId} className="text-body font-semibold text-fg">
         {t('examples.title')}
       </h3>
       <ExamplesBody {...props} />

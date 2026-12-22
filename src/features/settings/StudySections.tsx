@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useLocation } from 'react-router';
-import type { NewCardOrder, Settings, ThemePref } from '@/domain/types';
+import type { NewCardOrder, Settings } from '@/domain/types';
 import { Button, SegmentedControl, Select, Skeleton, Slider, Switch } from '@/ui';
 import { FsrsOptimizerRow, RetentionHelper } from '@/features/fsrs/FsrsSettings';
 import { SettingsRow, SettingsSection } from './SettingsLayout';
@@ -12,7 +12,7 @@ import {
   sessionCards,
   studyOptionsOf,
 } from '@/domain/studyOptions';
-import { setTheme } from './themeSync';
+import { ThemePicker } from './ThemePicker';
 import { getTextSize, setTextSize, TEXT_SIZES, type TextSize } from '@/ui/theme';
 import { useAppSettings } from './useAppSettings';
 import type { SettingsPatch } from '@/data';
@@ -198,7 +198,7 @@ type LimitedMode = 'production' | 'cloze' | 'dictation';
 
 /**
  * v0.5.2 (ADR 0062): each of Üretim, Boşluk doldurma and Dikte may have its own daily limit of
- * first-time cards inside the shared "Günlük yeni kart" budget ("Ortak" = no own limit).
+ * first-time cards inside the shared "Günlük yeni kelime" budget ("Ortak" = no own limit).
  */
 function ModeLimitRows({
   settings,
@@ -306,6 +306,7 @@ function NewOrderRow({
     <SettingsRow stack>
       <SegmentedControl<NewCardOrder>
         legend={t('settings.study.newOrder')}
+        rowLabel
         value={shown}
         onValueChange={(v) => {
           setPending({ from: value, to: v });
@@ -327,25 +328,10 @@ function NewOrderRow({
 
 export function AppearanceSection() {
   const { t } = useTranslation();
-  const { settings } = useAppSettings();
-  const [pref, setPref] = useState<ThemePref | null>(null);
-  const value = pref ?? settings?.theme ?? 'system';
   return (
     <SettingsSection id="gorunum" title={t('settings.sections.gorunum')}>
       <SettingsRow stack>
-        <SegmentedControl<ThemePref>
-          legend={t('theme.label')}
-          value={value}
-          onValueChange={(v) => {
-            setPref(v);
-            void setTheme(v).then(() => setPref(null));
-          }}
-          options={[
-            { value: 'system', label: t('theme.system') },
-            { value: 'light', label: t('theme.light') },
-            { value: 'dark', label: t('theme.dark') },
-          ]}
-        />
+        <ThemePicker />
         <p className="-mt-1 text-meta text-fg-muted">{t('settings.appearance.hint')}</p>
       </SettingsRow>
       <TextSizeRow />
@@ -361,6 +347,7 @@ function TextSizeRow() {
     <SettingsRow stack>
       <SegmentedControl<TextSize>
         legend={t('settings.appearance.textSize')}
+        rowLabel
         value={size}
         onValueChange={(v) => {
           setSize(v);
@@ -424,6 +411,7 @@ export function VoiceSection() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <SegmentedControl<'en-US' | 'en-GB'>
             legend={t('settings.voice.accent')}
+            rowLabel
             className="flex-1"
             value={voice}
             onValueChange={(v) => void update({ voice: v })}

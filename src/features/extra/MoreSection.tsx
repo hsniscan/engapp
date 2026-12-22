@@ -1,4 +1,4 @@
-// One section of "Biraz daha çalış": straight on the page, a serif title and one line (ADR 0092).
+// One section of "Biraz daha çalış": straight on the page, a title and one line (ADR 0092).
 import type { ReactNode } from 'react';
 
 export function MoreSection({
@@ -14,11 +14,11 @@ export function MoreSection({
 }) {
   return (
     <section aria-labelledby={id}>
-      <h2 id={id} className="px-2 font-serif text-heading text-ink">
+      <h2 id={id} className="px-2 text-body font-semibold text-fg">
         {title}
       </h2>
       <div className="mt-1 px-2 text-ui text-fg-muted">{body}</div>
-      {children && <div className="mt-5">{children}</div>}
+      {children && <div className="mt-4">{children}</div>}
     </section>
   );
 }

@@ -132,7 +132,7 @@ test('a guest sharing a sentence reads it in the reader; only extraction asks fo
   await page.goto(`/share?text=${encodeURIComponent(text)}`);
   await expect(page.getByRole('heading', { name: 'Paylaşılan metin' })).toBeVisible();
   await expect(page.getByTestId('shared-text')).toHaveText(text);
-  await expect(page.getByText(/Kelimeleri çıkarmayı yapay zekâ yapar; bunun için giriş yap/)).toBeVisible();
+  await expect(page.getByText(/Yeni kelimeleri yapay zekâ bulur; bunun için giriş yap/)).toBeVisible();
   await noSideScroll(page);
   await page.getByTestId('open-in-reader').click();
   await expect(page).toHaveURL(/\/oku\/[0-9a-f-]+$/);
@@ -153,7 +153,7 @@ test('signed in: a shared text waits for a choice, then lands in the extraction 
   const choices = page.getByTestId('capture-actions').getByRole('button');
   await expect(choices).toHaveCount(2);
   await expect(choices.first()).toContainText('Okuyucuda aç');
-  await expect(choices.nth(1)).toContainText('Bu metindeki kelimeleri çıkar');
+  await expect(choices.nth(1)).toContainText('Metindeki yeni kelimeleri bul');
   expect(backend.count('ai-extract')).toBe(0);
   const started = Date.now();
   await choices.nth(1).click();

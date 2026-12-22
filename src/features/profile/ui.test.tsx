@@ -87,12 +87,12 @@ describe('interests page', () => {
     const bars = within(weights).getAllByRole('progressbar');
     expect(bars.map((b) => b.getAttribute('aria-label'))).toEqual(['Seyahat', 'Teknoloji']);
     expect(within(weights).getByText('Sen seçtin')).toBeInTheDocument();
-    expect(within(weights).getByText('1 metin yükledin')).toBeInTheDocument();
+    expect(within(weights).getByText('1 metin ekledin')).toBeInTheDocument();
 
     await user.click(within(weights).getByRole('button', { name: 'Teknoloji konusunu kapat' }));
     const muted = await screen.findByRole('region', { name: 'Kapalı konular' });
     expect((await getSettings()).muted_topics).toEqual(['technology']);
-    expect(within(weights).queryByText('1 metin yükledin')).toBeNull();
+    expect(within(weights).queryByText('1 metin ekledin')).toBeNull();
 
     await user.click(within(muted).getByRole('button', { name: 'Teknoloji konusunu aç' }));
     await waitFor(() =>

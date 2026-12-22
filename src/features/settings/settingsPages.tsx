@@ -45,11 +45,12 @@ export const SETTINGS_GROUPS: {
 ];
 
 /**
- * What each sub-page shows. `solo`: one group, so its heading would only repeat the page title.
+ * What each sub-page shows. `solo`: one group, so its heading would only repeat the page title;
+ * 'first': the same for the first group of several ("Yedek ve veri" › "Veri").
  */
 export const PAGE_CONTENT: Record<
   SettingsPageId,
-  { parts: ComponentType[]; solo?: boolean; noSavedNote?: boolean }
+  { parts: ComponentType[]; solo?: boolean | 'first'; noSavedNote?: boolean }
 > = {
   calisma: { parts: [StudySection, ReadingSettingsSection, StudyAdvancedSection] },
   yuk: { parts: [LoadSettingsSection], solo: true },
@@ -61,8 +62,8 @@ export const PAGE_CONTENT: Record<
   gorunum: { parts: [AppearanceSection], solo: true },
   // "Değişiklikler hemen kaydedilir…" only where a synced setting lives (review d3).
   hesap: { parts: [AccountGroup, SyncGroup], noSavedNote: true },
-  veri: { parts: [DataSection, ImportSection], noSavedNote: true },
-  hakkinda: { parts: [AboutSection, AppSection], noSavedNote: true },
+  veri: { parts: [DataSection, ImportSection], solo: 'first', noSavedNote: true },
+  hakkinda: { parts: [AboutSection, AppSection], solo: 'first', noSavedNote: true },
   gelismis: { parts: [AdvancedSection], solo: true, noSavedNote: true },
   'ilgi-alanlari': { parts: [InterestsBody], noSavedNote: true },
 };

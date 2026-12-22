@@ -65,7 +65,7 @@ test('guest, offline: the offered level test sets the level, the counter and the
   await page.goto('/');
   const offer = page.getByTestId('level-offer');
   await expect(offer).toBeVisible();
-  await offer.getByRole('link', { name: 'Teste başla' }).click();
+  await offer.getByRole('link', { name: /^Seviyeni 5 dakikada ölçelim mi\?/ }).click();
   await expect(page).toHaveURL(/\/level-test$/);
   await expect(page.getByRole('heading', { name: 'Seviyeni ölçelim' })).toBeVisible();
   const start = page.getByRole('button', { name: 'Teste başla', disabled: false });
@@ -98,7 +98,7 @@ test('guest, offline: the offered level test sets the level, the counter and the
   }
 
   // Home: the offer is gone.
-  await page.getByRole('link', { name: 'Ana sayfaya dön' }).click();
+  await page.getByRole('link', { name: "Bugün'e dön" }).click();
   await expect(page.getByRole('heading', { name: 'Hoş geldin', level: 1 })).toBeVisible();
   await expect(page.getByTestId('level-offer')).toHaveCount(0);
   // Back online for the rest (other screens' lazy chunks; no service worker in this test).

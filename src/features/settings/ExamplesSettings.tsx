@@ -57,7 +57,7 @@ export function ExamplesSettingsSection() {
                     title={locked ? t('settings.examples.contextsLimit', { min: MIN_SELECTED_CONTEXTS, max: MAX_EXAMPLE_CONTEXTS }) : undefined}
                     onClick={() => toggle(key)}
                     className={cn(
-                      'inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-ui font-medium transition-colors duration-(--duration-micro)',
+                      'inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-full px-4 text-ui font-semibold transition-colors duration-(--duration-micro)',
                       on
                         ? 'bg-accent text-accent-fg'
                         : 'bg-field text-fg hover:bg-field-hover',

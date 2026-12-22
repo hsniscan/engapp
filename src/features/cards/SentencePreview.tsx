@@ -23,9 +23,9 @@ export function SentencePreview({
   return (
     <p id={id} className="px-2 text-meta text-fg-muted" aria-live="polite">
       {t('cards.sentence.found')}{' '}
-      <span lang="en" className="font-serif text-ui text-fg">
+      <span lang="en" className="font-serif text-ui text-fg italic">
         {sentence.slice(0, span[0])}
-        <mark className="rounded-xs bg-accent-soft px-1 text-accent-text">
+        <mark className="rounded-xs bg-accent-soft px-1 font-semibold text-fg not-italic">
           {sentence.slice(span[0], span[1])}
         </mark>
         {sentence.slice(span[1])}

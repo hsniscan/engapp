@@ -388,7 +388,7 @@ export function DataSection() {
         {pending && (
           <div className="flex flex-col gap-4">
             <p
-              className="font-serif text-word text-ink"
+              className="text-body font-medium text-fg"
               data-testid="restore-summary"
             >
               {t('restore.summary', {
@@ -454,7 +454,7 @@ export function ImportSection() {
       <SettingsRow label={t('anki.title')} description={t('anki.description')}>
         <Link
           to="/import/anki"
-          className={buttonClasses({ variant: 'secondary', className: 'shrink-0' })}
+          className={buttonClasses({ variant: 'secondary', wrap: true })}
         >
           {t('anki.entry.link')}
         </Link>

@@ -9,6 +9,7 @@ import { forwardRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Rating as R, type RatingValue } from '@/domain/types';
 import { buttonClasses, cn, Icon, ratings } from '@/ui';
+import { answerClass, answerIconClass } from './answerButtons';
 import { ratingValue } from './study';
 
 const nameOf = (value: RatingValue) => ratings.find((r) => ratingValue[r] === value)!;
@@ -24,10 +25,6 @@ export interface RatingBarProps {
   /** One short line on why a checked answer counts as it does. */
   reason?: string | null;
 }
-
-const answerClass = 'min-h-16 min-w-0 flex-1 px-2 text-lead';
-// Large text on a phone: the words need the room, the icons go.
-const iconClass = 'hidden @[20rem]:block';
 
 export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function RatingBar(
   { onAnswer, knew, suggested, raise, reason },
@@ -113,7 +110,7 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
         onClick={(e) => onAnswer(R.Again, e.detail === 0)}
         className={buttonClasses({ variant: 'tonal', className: answerClass })}
       >
-        <Icon name="x" size={21} strokeWidth={2} className={iconClass} />
+        <Icon name="x" size={21} strokeWidth={2} className={answerIconClass} />
         {t('study.didNot')}
       </button>
       <button
@@ -123,7 +120,7 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
         onClick={(e) => onAnswer(knew, e.detail === 0)}
         className={cn(buttonClasses({ className: answerClass }))}
       >
-        <Icon name="check" size={21} strokeWidth={2} className={iconClass} />
+        <Icon name="check" size={21} strokeWidth={2} className={answerIconClass} />
         {t('study.did')}
       </button>
     </div>

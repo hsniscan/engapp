@@ -21,7 +21,7 @@ import { newLimitAction } from '@/domain/progressView';
 import { useAuth } from '@/features/auth/session';
 import { practiceHref } from '@/features/extra/links';
 import { formatDayMonth, formatNumber, formatPercent } from '@/features/stats/format';
-import { groupLabel } from '@/features/stats/groupLabel';
+import { weakestGroupLabel } from '@/features/stats/groupLabel';
 import { KeySection, QuietDetails } from '@/features/stats/KeySection';
 import { Button, buttonClasses, cn, EmptyState, Skeleton, toast } from '@/ui';
 import { kickReports } from './queue';
@@ -80,10 +80,8 @@ function weekRange(s: Pick<WeeklyReportSummary, 'week' | 'week_end'>, t: TFuncti
 }
 
 function groupText(t: TFunction, g: ReportGroupStat, sourceTitles: Record<string, string>): string {
-  return t('report.groupName', {
-    name: groupLabel(t, g, sourceTitles),
-    dimension: t(`progress.groups.dimensions.${g.dimension}`).toLocaleLowerCase('tr'),
-  });
+  // "Türkçeden İngilizceye sorulanlar", "C1 kelimeler": says what it is on its own.
+  return weakestGroupLabel(t, g, sourceTitles);
 }
 
 function ReportCard({

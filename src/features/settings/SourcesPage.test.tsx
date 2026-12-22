@@ -15,6 +15,11 @@ describe('Kaynaklar', () => {
     expect(within(card('Tatoeba')).getByRole('link')).toHaveAttribute('href', 'https://tatoeba.org/downloads');
     expect(within(card('Wiktionary')).getByText('CC BY-SA 4.0')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Örnek cümleler' })).toBeInTheDocument();
+    // The back link names the page it goes to.
+    expect(screen.getByRole('link', { name: 'Hakkında ve yardım' })).toHaveAttribute(
+      'href',
+      '/settings/hakkinda',
+    );
     expect(screen.getByText(/eksik kalanları Claude \(Anthropic\) bir kez yazdı/)).toBeInTheDocument();
   });
 });

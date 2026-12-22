@@ -109,10 +109,10 @@ export function DeleteAccountPage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button variant="danger" onClick={() => setOpen(true)}>
+                <Button variant="danger" wrap onClick={() => setOpen(true)}>
                   {t('legal.deletePage.deleteButton')}
                 </Button>
-                <Button variant="ghost" onClick={() => void auth.signOut().catch(() => undefined)}>
+                <Button variant="ghost" wrap onClick={() => void auth.signOut().catch(() => undefined)}>
                   {t('legal.deletePage.notYou')}
                 </Button>
               </div>
@@ -128,7 +128,8 @@ export function DeleteAccountPage() {
             <>
               <p className="text-fg">{t('legal.deletePage.signInLead')}</p>
               <Button
-                size="lg"
+                variant="secondary"
+                wrap
                 leadingIcon="google"
                 loading={redirecting}
                 onClick={() => void signIn()}

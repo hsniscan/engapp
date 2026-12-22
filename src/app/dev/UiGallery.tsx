@@ -1,3 +1,4 @@
+import { ThemePicker } from '@/features/settings/ThemePicker';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
@@ -40,7 +41,6 @@ import {
   Tabs,
   TextArea,
   TextField,
-  ThemeSwitcher,
   Tooltip,
   applyTheme,
   colorTokens,
@@ -136,7 +136,9 @@ export function UiGallery() {
           </div>
           {!embed && (
             <div className="flex flex-col gap-3 sm:items-end">
-              <ThemeSwitcher className="w-full sm:w-80" />
+              <div className="w-full sm:w-80">
+                <ThemePicker />
+              </div>
               <a
                 href="/dev/ui?split=1"
                 className="hidden text-sm font-medium text-accent-text underline underline-offset-4 lg:inline"
@@ -375,7 +377,6 @@ export function UiGallery() {
             <EmptyState
               tone="placeholder"
               compact
-              icon="cards"
               title={t('library.empty')}
               description={t('library.emptyHint')}
               action={
@@ -392,7 +393,6 @@ export function UiGallery() {
             <EmptyState
               tone="card"
               compact
-              icon="sync-offline"
               title={t('dev.errorTitle')}
               description={t('dev.errorBody')}
               action={
@@ -605,7 +605,6 @@ export function UiGallery() {
           </Row>
           <Surface padding="none">
             <EmptyState
-              icon="cards"
               title={t('library.empty')}
               description={t('library.emptyHint')}
               action={<Button variant="secondary">{t('home.addCard')}</Button>}
@@ -640,7 +639,7 @@ export function UiGallery() {
               trigger={<Button variant="secondary">{t('dev.openSheet')}</Button>}
               title={t('settings.title')}
             >
-              <ThemeSwitcher />
+              <ThemePicker />
             </Dialog>
             <DropdownMenu
               label={t('common.more')}

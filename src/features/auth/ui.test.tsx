@@ -54,7 +54,9 @@ describe('AuthPage', () => {
     setAuthStateForTesting({ status: 'guest', user: null });
     const router = renderAt(<AuthPage />, '/auth');
     expect(
-      screen.getByText(/eşitlenir ve metinlerden yapay zekâ ile kart çıkarabilirsin/),
+      screen.getByText(
+        'Hesabınla kelimelerin bütün cihazlarında olur; yapay zekâ da metinlerindeki yeni kelimeleri bulur.',
+      ),
     ).toBeInTheDocument();
     const google = screen.getByRole('button', { name: 'Google ile giriş yap' });
     // No backend in tests: starting the redirect fails and says so.
@@ -121,8 +123,8 @@ describe('AccountLinkDialog', () => {
     const dialog = await screen.findByRole('dialog', { name: 'Bu hesapta zaten kartların var' });
     expect(dialog).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /Birleştir/ })).toBeChecked();
-    expect(screen.getByRole('radio', { name: /Bu cihazdakini at/ })).not.toBeChecked();
-    await userEvent.click(screen.getByRole('radio', { name: /Hesaptakini at/ }));
+    expect(screen.getByRole('radio', { name: /Bu cihazdakileri sil/ })).not.toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: /Hesabımdakileri sil/ }));
     expect(screen.getByRole('alert')).toHaveTextContent('geri alınamaz');
     // Deleting the account's words on every device needs a confirm first (v0.5.2).
     expect(screen.getByRole('button', { name: 'Devam et' })).toBeDisabled();
@@ -143,7 +145,7 @@ describe('AccountLinkDialog', () => {
     expect(screen.getByRole('radio', { name: /Kartları kopyala \(çalışma geçmişi olmadan\)/ })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: /Bu hesabın verisiyle başla/ }));
     expect(screen.queryByRole('radio', { name: /Birleştir/ })).toBeNull();
-    expect(screen.queryByRole('radio', { name: /Hesaptakini at/ })).toBeNull();
+    expect(screen.queryByRole('radio', { name: /Hesabımdakileri sil/ })).toBeNull();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });

@@ -45,7 +45,7 @@ export function MnemonicSection({ termNorm, senses, headingId, requestDeps }: Mn
   if (!sense) return null;
   return (
     <section aria-labelledby={hId} aria-live="off" className="flex flex-col gap-2" data-testid="mnemonic-section">
-      <h3 id={hId} className="font-serif text-word font-normal text-ink">
+      <h3 id={hId} className="text-body font-semibold text-fg">
         {t('mnemonic.title')}
       </h3>
       {senses.length > 1 && (
@@ -59,13 +59,13 @@ export function MnemonicSection({ termNorm, senses, headingId, requestDeps }: Mn
                 aria-pressed={on}
                 onClick={() => setSenseId(s.id)}
                 className={cn(
-                  'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-4 text-ui transition-colors duration-(--duration-micro)',
+                  'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-4 text-meta font-semibold transition-colors duration-(--duration-micro)',
                   on
                     ? 'bg-accent text-accent-fg'
                     : 'bg-field text-fg hover:bg-field-hover',
                 )}
               >
-                <span className="tabular font-serif font-semibold">{i + 1}.</span>
+                <span className="tabular">{i + 1}.</span>
                 <span className="truncate">{s.meaning_tr_override ?? s.meaning_tr}</span>
               </button>
             );

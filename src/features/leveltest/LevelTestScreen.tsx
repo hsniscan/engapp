@@ -21,6 +21,7 @@ import {
 } from '@/domain/levelTest';
 import type { CefrLevel } from '@/domain/types';
 import { requestSync } from '@/sync';
+import { StudyClose } from '@/features/review/CloseRow';
 import { Button, cn, Icon, Kbd, ProgressBar, Skeleton, Spinner, toast } from '@/ui';
 import { LevelResult, type LevelTestOutcome } from './LevelResult';
 
@@ -195,7 +196,7 @@ export function LevelTestScreen() {
   }
 
   return (
-    <Frame>
+    <Frame progress={<TestProgress state={phase.state} />}>
       <TestView
         state={phase.state}
         canUndo={phase.history.length > 0}
@@ -313,25 +314,10 @@ function TestView({
   if (!q) {
     return <Skeleton className="h-60 w-full" />;
   }
-  const done = answeredCount(state);
   const step = `${state.items.length}:${q.kind}`;
 
   return (
     <>
-      <div className="mb-4 flex items-center gap-2">
-        <ProgressBar
-          value={Math.round(progress(state) * 100)}
-          label={t('a11y.progress')}
-          valueText={t('levelTest.progressOf', { done, max: MAX_QUESTIONS })}
-        />
-        <span
-          aria-hidden="true"
-          className="tabular min-w-8 shrink-0 pl-1 text-right text-meta text-fg-muted"
-        >
-          {t('levelTest.counter', { done, max: MAX_QUESTIONS })}
-        </span>
-      </div>
-
       <div
         key={step}
         className="flex min-h-[min(40dvh,20rem)] flex-1 flex-col items-center justify-center gap-4 px-2 py-8 text-center motion-safe:animate-fade-in md:flex-none md:py-20"
@@ -353,7 +339,7 @@ function TestView({
 
       <div className="pt-6 pb-1">
         {q.kind === 'word' ? (
-          <div role="group" aria-label={t('levelTest.question')} className="grid grid-cols-2 gap-3">
+          <div role="group" aria-label={t('levelTest.question')} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-3">
             <AnswerButton
               tone="no"
               shortcut="1"
@@ -445,11 +431,35 @@ function AnswerButton({
   );
 }
 
-function Frame({ children }: { children: ReactNode }) {
+/** How far the test is, beside the × as in a study session. */
+function TestProgress({ state }: { state: TestState }) {
+  const { t } = useTranslation();
+  const done = answeredCount(state);
+  return (
+    <>
+      <ProgressBar
+        size="md"
+        className="ml-1.5"
+        value={Math.round(progress(state) * 100)}
+        label={t('a11y.progress')}
+        valueText={t('levelTest.progressOf', { done, max: MAX_QUESTIONS })}
+      />
+      <span aria-hidden="true" className="tabular shrink-0 pl-1.5 text-ui text-fg-muted">
+        {t('levelTest.counter', { done, max: MAX_QUESTIONS })}
+      </span>
+    </>
+  );
+}
+
+function Frame({ progress, children }: { progress?: ReactNode; children: ReactNode }) {
   const { t } = useTranslation();
   return (
-    <div className="mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-xl flex-col px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5">
+    <div className="safe-top mx-auto flex min-h-dvh w-full max-w-(--page-reading) flex-col px-4 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6">
       <h1 className="sr-only">{t('levelTest.title')}</h1>
+      <div className="sticky top-0 z-10 flex min-h-14 items-center gap-2 bg-canvas">
+        <StudyClose />
+        {progress}
+      </div>
       {children}
     </div>
   );

@@ -111,6 +111,7 @@ export function DeckDetailPage() {
     return (
       <PageFrame back={back} title={t('deckHub.detail.notFound')} hideTitle>
         <EmptyState
+          pageTitle
           title={t('deckHub.detail.notFound')}
           description={t('deckHub.detail.notFoundBody')}
           action={

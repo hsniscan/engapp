@@ -58,7 +58,7 @@ export function ConfusionPicker({ noteId, senseId, onReported }: ConfusionPicker
               className="flex min-h-12 w-full items-center gap-3 rounded-control px-2 py-2 text-left hover:bg-hover disabled:opacity-60"
             >
               <span className="flex min-w-0 flex-1 flex-col">
-                <span lang="en" className="truncate font-serif text-word text-ink">
+                <span lang="en" className="wrap-break-word font-serif text-word text-ink">
                   {e.term}
                 </span>
                 {e.meaning && <span className="truncate text-meta text-fg-muted">{e.meaning}</span>}

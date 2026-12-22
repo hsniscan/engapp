@@ -203,7 +203,7 @@ test('the 6th lapse is flagged in the session with at least 3 paths; only the us
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Bugünlük tamam', level: 1 })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: /^Sıradaki çalışma: / })).toBeVisible();
-  await expect(page.getByText(/Sıradaki kart .* sonra|Yarın \d+ kart planlı/)).toHaveCount(0);
+  await expect(page.getByText(/Sıradaki kart .* sonra|Yarın \d+ kelime var/)).toHaveCount(0);
 
   // A guest sends nothing of theirs to the server; the only call allowed is the public word
   // bank read the background prefetch makes when the app is idle (v0.5.3 A2, ADR 0072).

@@ -22,7 +22,7 @@ export function LevelSection({ detail }: { detail: NoteDetail }) {
   const auto = level?.auto ?? null;
   return (
     <section aria-labelledby={`${id}-level`} className="flex flex-col gap-3" data-testid="level-section">
-      <h3 id={`${id}-level`} className="flex items-center gap-2 font-serif text-word font-normal text-ink">
+      <h3 id={`${id}-level`} className="flex items-center gap-2 text-body font-semibold text-fg">
         {t('wordLevel.section')}
         {level && <LevelBadge level={level} />}
       </h3>

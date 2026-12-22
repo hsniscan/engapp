@@ -3,7 +3,7 @@
 Where the product stands, release by release. The plan for v0.1 is `docs/plan-v0.1.md`; later
 releases are described by their decision records in `docs/decisions/` (the "Decisions" column
 gives the approximate range; each record names its release).
-Current version: **0.5.3** (`package.json`).
+Current version: **0.6.0** (`package.json`).
 
 ## Releases
 
@@ -17,11 +17,7 @@ Current version: **0.5.3** (`package.json`).
 | v0.5.1 | Toparlama | 2026-10-27 (#27) | Five-place navigation, Add sheet, Keşfet feed, Bugün for the whole day, onboarding | 0054–0059 |
 | v0.5.2 | Çam | 2026-11-02 (#28) | Review fixes and the redesign of every screen on the "Çam" design system; on-demand AI pictures and sentences removed; server hardening | 0060–0070 |
 | v0.5.3 | Öğren ve doldur | 2026-11-06 (#31) | Study ladder and rescue path, first run, library audio and levels, example sentences and phrases | 0071–0077 |
-
-After v0.5.3 (no version bump): Turkish-learner level corrections (#32), daily study is word
-study only, reader sheet redesign, deck session size (#36, decisions 0078–0080), the fixes from
-the 2026-11-26 browser review (#37, #39, #40, decisions 0082–0090), pictures removed (decision
-0091).
+| v0.6.0 | Gece | 2026-12-22 | Turkish-learner level corrections, daily study is word study only, deck session size, browser-review fixes; pictures removed; every screen in the "Gece" look, three places, two answers | 0078–0094 |
 
 ## Open
 

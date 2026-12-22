@@ -18,7 +18,7 @@ export function ChipCount({
   return (
     <>
       {label}{' '}
-      <span className={cn(selected ? 'opacity-75' : 'text-fg-muted')}>
+      <span className={cn(selected ? 'font-normal' : 'text-fg-muted')}>
         {count.toLocaleString('tr-TR')}
       </span>
     </>

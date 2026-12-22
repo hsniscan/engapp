@@ -28,7 +28,7 @@ function AffixBack({ termNorm }: { termNorm: string }) {
       {mine.length > 0 && (
         <p className="text-ui text-fg-muted">
           <span>{t('family.yourWords')}: </span>
-          <span lang="en" className="font-serif text-fg">
+          <span lang="en" className="font-serif text-ink">
             {mine
               .slice(0, 8)
               .map((w) => w.term)

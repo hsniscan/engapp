@@ -124,7 +124,7 @@ function PdfImportForm() {
             dragging ? 'bg-accent-soft' : 'bg-surface',
           )}
         >
-          <p className="hidden font-serif text-word font-normal text-ink pointer-fine:block">
+          <p className="hidden text-body font-semibold text-fg pointer-fine:block">
             {t('importer.pdf.drop')}
           </p>
           {fileInput}

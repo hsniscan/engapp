@@ -2,18 +2,20 @@
 // how many words, about how long, and the one button. Three states (ADR 0062): ready (cards
 // now), waiting (learning steps later today) and done. ADR 0079: the day is Kelime çalışma only.
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { getStreakFreezeView } from '@/data';
 import type { StreakSummary } from '@/domain/streak';
 import type { TodayStudy } from '@/features/review/studyModes';
-import { durationText } from '@/features/review/intervalText';
+import { waitingTitle } from '@/features/review/waitingText';
 import { useNow } from '@/features/settings/useNow';
 import { formatClock, formatDayLong } from '@/features/stats/format';
 import { Card, Dialog, HeatStrip, type HeatLevel } from '@/ui';
 import { nextDueText } from './nextDueText';
 import type { NextDue } from './queries';
+import { heroButton } from './heroButton';
+import { TodayFrame } from './TodayFrame';
 import type { TodayActivity, WeekDot } from './todayQueries';
 
 /** Bugün's primary button: the daily word study (ADR 0079). */
@@ -45,40 +47,6 @@ export function TodayHero({ data, moreBelow = false }: TodayHeroProps) {
 function answeredToday(data: HeroData): number {
   return data.study.dailyModes.reduce((n, m) => n + data.activity.answers[m], 0);
 }
-
-/** The night block: one layout for every state, so nothing jumps when the day moves on. */
-function TodayFrame({
-  testId,
-  title,
-  meta,
-  children,
-}: {
-  testId: string;
-  title: string;
-  meta: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <section
-      aria-labelledby="today-hero-title"
-      data-testid={testId}
-      className="flex min-h-[min(24rem,52dvh)] flex-col gap-4 rounded-4xl bg-hero px-6 pt-8 pb-5 text-hero-fg sm:px-9 sm:pt-10 sm:pb-8"
-    >
-      <h1
-        id="today-hero-title"
-        className="font-serif text-[min(3.625rem,14vw)] leading-[1.03] tracking-[-0.025em] whitespace-pre-line"
-      >
-        {title}
-      </h1>
-      <div className="flex flex-col gap-3 text-lead text-hero-muted">{meta}</div>
-      {children && <div className="mt-auto flex flex-col gap-2 pt-4">{children}</div>}
-    </section>
-  );
-}
-
-/** The one button of the block, light on the night. */
-const heroButton =
-  'inline-flex h-15 w-full items-center justify-center gap-2 rounded-full bg-hero-action px-7 text-lead font-semibold text-hero-action-fg transition-[filter,transform] duration-(--duration-micro) hover:brightness-95 motion-safe:active:scale-[0.98] focus-visible:outline-hero-action';
 
 /** Cards done of today's cards: a thin line, only once the day has begun. */
 function DayProgress({ done, total }: { done: number; total: number }) {
@@ -129,11 +97,13 @@ function StreakText({ streak, done }: { streak: StreakSummary; done: boolean }) 
   // One line: "· en uzun 10" wrapped under the streak at 360 px (2026-11-26 M2); the whole
   // button moves below the week strip instead.
   return (
-    <span className="whitespace-nowrap">
+    // At 160 % text it is wider than the phone: then it breaks between the two parts.
+    <span className="[&>span]:whitespace-nowrap">
       <span className="font-semibold text-fg">
         {t('today.streakDays', { count: streak.currentStreak })}
       </span>
-      {extra && <span className="font-normal text-fg-muted"> {extra}</span>}
+      {extra && ' '}
+      {extra && <span className="font-normal text-fg-muted">{extra}</span>}
     </span>
   );
 }
@@ -258,13 +228,10 @@ function WaitingCard({ data }: { data: HeroData }) {
   const now = useNow();
   const { study } = data;
   const at = study.nextLearningDue;
-  // A number and its unit stay on one line of the large title.
-  const time =
-    at === null ? '' : durationText(t, Math.max(60_000, at - now)).replaceAll(' ', '\u00a0');
   return (
     <TodayFrame
       testId="today-hero-waiting"
-      title={t('today.waitingTitle', { count: study.later, time })}
+      title={waitingTitle(t, study.later, at, now)}
       meta={
         <>
           <p role="status">

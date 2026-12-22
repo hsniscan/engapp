@@ -37,7 +37,9 @@ test('first open: add 3 words, review with the keyboard (Space, 1–4, Z), strea
 
   const answered = await reviewAll(page, '3');
   expect(answered).toBeGreaterThanOrEqual(WORDS.length);
-  await expect(page.locator('#summary-title')).toHaveText(/^Bugünlük\s+bu kadar$/);
+  // Every word was answered "İyi": the learning steps come back later today, so "for now".
+  await expect(page.locator('#summary-title')).toHaveText(/^Şimdilik\s+bu kadar$/);
+  await expect(page.getByTestId('summary-words')).toHaveText('3 kelimenin hepsini hatırladın.');
   // Today joined the streak.
   await expect(page.getByTestId('summary-quiet')).toContainText('1 günlük seri');
 

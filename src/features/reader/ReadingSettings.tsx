@@ -24,6 +24,7 @@ export function DifficultyPicker() {
     <div className="flex flex-col gap-2">
       <SegmentedControl<ReadingDifficulty>
         legend={t('reader.difficulty.label')}
+        rowLabel
         value={value}
         onValueChange={(v) => {
           setPending(v);
@@ -98,6 +99,7 @@ export function ListenSpeedPicker({ value, onChange }: { value: ListenRate; onCh
   return (
     <SegmentedControl<ListenRate>
       legend={t('reader.speed.label')}
+      rowLabel
       value={value}
       onValueChange={onChange}
       options={LISTEN_RATES.map((r) => ({ value: r, label: t(`reader.speed.r${r.replace('.', '')}` as 'reader.speed.r1') }))}
@@ -110,6 +112,7 @@ export function TextSizePicker({ value, onChange }: { value: TextSize; onChange:
   return (
     <SegmentedControl<TextSize>
       legend={t('reader.textSize.label')}
+      rowLabel
       value={value}
       onValueChange={onChange}
       options={TEXT_SIZES.map((s) => ({ value: s, label: t(`reader.textSize.${s}`) }))}

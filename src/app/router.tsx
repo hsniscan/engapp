@@ -40,9 +40,6 @@ const children: RouteObject[] = [
     path: 'study',
     handle: {
       immersive: (search) => search.has('mode'),
-      // The session draws its own top row (× beside the progress, as on the boards).
-      ownTopBar: true,
-      exitTo: '/',
     } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await loadStudy()).StudyRoute }),
@@ -57,7 +54,7 @@ const children: RouteObject[] = [
   },
   {
     path: 'practice',
-    handle: { immersive: true, ownTopBar: true } satisfies RouteHandle,
+    handle: { immersive: true } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({
       Component: (await import('@/features/practice/PracticeScreen')).PracticeRoute,
@@ -106,11 +103,7 @@ const children: RouteObject[] = [
   // ---- Reading (v0.5 İP1): every text opens here; the screen draws its own top bar.
   {
     path: 'oku/:textId',
-    handle: {
-      immersive: true,
-      ownTopBar: true,
-      exitTo: '/oku',
-    } satisfies RouteHandle,
+    handle: { immersive: true } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await import('@/features/reader/ReaderPage')).ReaderPage }),
   },

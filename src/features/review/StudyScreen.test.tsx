@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addNoteWithSenses, db, ensureSettings } from '@/data';
+import { addNoteWithSenses, answerCard, db, ensureSettings, getStudyQueue } from '@/data';
 import { reconcileDictationCards } from '@/data/dictation';
 import { Rating } from '@/domain/types';
 import { manualClock } from '@/test/clock';
@@ -379,6 +379,70 @@ describe('study modes picker', () => {
       'href',
       '/decks?tab=ready',
     );
+  });
+});
+
+describe('only learning steps wait (audit 2026-12-22)', () => {
+  /** One word answered "İyi": its next step comes in ten minutes, nothing else is left. */
+  async function oneWaits() {
+    await db.cards.filter((c) => c.card_type !== 'recognition').modify({ suspended: true });
+    await addNoteWithSenses({ term: 'patient', senses: [{ meaning_tr: 'sabırlı' }] });
+    const [item] = (await getStudyQueue({ studyMode: 'word' })).items;
+    await answerCard({ card_id: item!.card_id, rating: Rating.Good, duration_ms: 3000 });
+  }
+
+  it('Çalış says when they come and has no start button', async () => {
+    await oneWaits();
+    renderRoute(<StudyModesPage />, { path: '/study' });
+    expect(await screen.findByText(/^1 kelime\s+10\sdk sonra$/)).toBeInTheDocument();
+    expect(screen.getByTestId('study-waiting')).toHaveTextContent(/Saat \d\d[.:]\d\d olunca hazır/);
+    expect(screen.queryByTestId('study-start')).toBeNull();
+    expect(screen.queryByText('Bugünlük kelime çalışman bitti')).toBeNull();
+  });
+
+  it('Çalış counts what can be studied now; the waiting word is a line of its own', async () => {
+    await oneWaits();
+    await addNoteWithSenses({ term: 'brave', senses: [{ meaning_tr: 'cesur' }] });
+    renderRoute(<StudyModesPage />, { path: '/study' });
+    expect(await screen.findByTestId('study-start')).toHaveAttribute('href', '/study?mode=word');
+    expect(screen.getByText(/^Bugün 1 kelime kaldı/)).toBeInTheDocument();
+    const daily = screen.getByTestId('study-mode-word');
+    expect(daily).toHaveTextContent('1 yeni');
+    expect(daily).not.toHaveTextContent('öğrenme adımı');
+    expect(daily).toHaveTextContent('1 kelime daha sonra tekrar gelecek');
+  });
+
+  it.each([
+    ['word', <ReviewScreen key="w" studyMode="word" />],
+    ['mixed', <ReviewScreen key="m" />],
+  ])('the session (%s) does not say "bitti" either', async (_mode, screenEl) => {
+    await oneWaits();
+    renderRoute(screenEl, { path: '/study' });
+    expect(await screen.findByRole('heading', { level: 1 }, { timeout: 4000 })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('1 kelime 10 dk sonra'),
+    );
+    expect(screen.queryByText(/bitti/i)).toBeNull();
+    expect(screen.getByTestId('study-waiting')).toBeInTheDocument();
+    expect(screen.queryByTestId('study-resume')).toBeNull();
+  });
+});
+
+describe('nothing to study in an extra mode', () => {
+  it('one button (the word study while it has words), the rest as rows', async () => {
+    await addNoteWithSenses({ term: 'patient', senses: [{ meaning_tr: 'sabırlı' }] });
+    renderRoute(<ReviewScreen studyMode="dictation" />, { path: '/study' });
+    expect(
+      await screen.findByRole('heading', { level: 1, name: "Dikte'de bugün kelime yok" }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Kelime çalışmaya başla' })).toHaveAttribute(
+      'href',
+      '/study?mode=word',
+    );
+    const rows = within(screen.getByRole('list', { name: 'Başka türlü çalış' }));
+    expect(rows.getByRole('link', { name: /^Üretim/ })).toHaveAttribute('href', '/study?mode=production');
+    expect(rows.getByRole('link', { name: 'Biraz daha çalış' })).toHaveAttribute('href', '/study/more');
+    expect(rows.queryByRole('link', { name: /^Kelime çalışma/ })).toBeNull();
   });
 });
 

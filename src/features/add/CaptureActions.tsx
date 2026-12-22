@@ -139,6 +139,7 @@ export function ExtractSignIn() {
       <Button
         variant="secondary"
         leadingIcon="google"
+        wrap
         loading={busy}
         onClick={() => void signIn()}
         className="self-start"

@@ -6,40 +6,33 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useSearchParams } from 'react-router';
+import { useLocation, useSearchParams } from 'react-router';
 import { db, getSettings, getPaceThresholds, logError, setCardRest } from '@/data';
 import { isSlowAnswer, knewItRating, type PaceThresholds } from '@/domain/pace';
-import { STUDY_MODE_CARD_TYPES, type StudyMode } from '@/domain/studyMode';
+import type { StudyMode } from '@/domain/studyMode';
 import type { Id, RatingValue } from '@/domain/types';
-import { getNextDue, cfgOf } from '@/features/home/queries';
-import { nextDueText } from '@/features/home/nextDueText';
 import { AfterAgainBar, LeechSheet } from '@/features/leech';
 import { requestSync } from '@/sync';
 import {
   Badge,
   Button,
-  buttonClasses,
-  Card,
   DropdownMenu,
-  EmptyState,
   IconButton,
   ProgressBar,
-  Skeleton,
   setToastLimit,
   toast,
 } from '@/ui';
 import { CardInfoDialog } from './CardInfo';
-import { emptyTitle, modeText } from './modeText';
+import { modeText } from './modeText';
 import { flipsWithSpace, learnedInSession, resetChoiceCandidates, wordShows } from './study';
 import { EditSheet } from './EditSheet';
 import type { KindProps } from './kinds';
 import { StudyKind } from './StudyKind';
-import { CloseRow, StudyClose } from './CloseRow';
+import { StudyClose } from './CloseRow';
 import { SessionSummary } from './SessionSummary';
-import { modeLeft, useTodayStudy } from './studyModes';
-import { useStudyTick } from './studyClock';
-import { DEFAULT_LEARN_AHEAD_MS } from '@/domain/queue';
+import { StudyEmpty } from './StudyEmpty';
 import { StudyFrame } from './StudyFrame';
+import { CardPlaceholder, StudySkeleton } from './StudySkeleton';
 import { useReviewSession } from './useReviewSession';
 import { prefetchPronunciations } from './pronunciation';
 import { useSpeech } from './useSpeech';
@@ -264,28 +257,20 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
     />
   );
 
-  if (state.phase === 'loading')
-    return (
-      <>
-        <CloseRow />
-        <StudySkeleton />
-      </>
-    );
+  if (state.phase === 'loading') return <StudySkeleton />;
 
   if (state.phase === 'done') {
     const answers = session.getAnswers();
     if (answers.length === 0)
       return (
-        <>
-          <CloseRow />
-          <StudyEmpty
-            studyMode={studyMode}
-            ahead={ahead}
-            deckName={deckName ?? null}
-            canUndo={state.canUndo}
-            onUndo={doUndo}
-          />
-        </>
+        <StudyEmpty
+          studyMode={studyMode}
+          ahead={ahead}
+          deckId={deckId}
+          deckName={deckName ?? null}
+          canUndo={state.canUndo}
+          onUndo={() => void doUndo()}
+        />
       );
     return (
       <>
@@ -467,168 +452,4 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
 /** The screen-reader title of a session without a study mode (never "Tekrar", the button). */
 function sessionTitle(t: TFunction, ahead: boolean): string {
   return ahead ? t('review.aheadBadge') : t('study.mode.mixed.name');
-}
-
-function CardPlaceholder() {
-  return (
-    <div
-      aria-busy="true"
-      className="flex min-h-[min(52dvh,26rem)] flex-1 flex-col gap-4 px-2 pt-[clamp(0.5rem,20vh_-_4rem,6.5rem)]"
-    >
-      <Skeleton className="h-14 w-52 max-w-full" />
-      <Skeleton className="w-56" />
-    </div>
-  );
-}
-
-function StudySkeleton() {
-  const { t } = useTranslation();
-  return (
-    <div className="mx-auto flex w-full max-w-(--page-reading) flex-col px-4 pt-3 sm:px-6 sm:pt-5">
-      <h1 className="sr-only">{t('study.title')}</h1>
-      <p className="sr-only" role="status">
-        {t('common.loading')}
-      </p>
-      <div className="mb-4 flex h-11 items-center">
-        <Skeleton className="h-1 w-full" />
-      </div>
-      <CardPlaceholder />
-    </div>
-  );
-}
-
-/** Links to the other study modes that still have cards today. */
-export function OtherModes({ current }: { current?: StudyMode }) {
-  const { t } = useTranslation();
-  const study = useTodayStudy();
-  if (!study) return null;
-  const { counts } = study;
-  const left = modeLeft;
-  // Modes with cards studiable now (a mode whose steps come back later is not offered yet).
-  const others = study.modes.filter((m) => m !== current && modeLeft(counts[m]) > 0);
-  if (!others.length) return null;
-  return (
-    <Card className="flex w-full flex-col gap-2 text-left">
-      <h2 className="text-meta font-semibold text-fg-muted">{t('study.empty.others')}</h2>
-      {others.map((m) => (
-        <Link
-          key={m}
-          to={`/study?mode=${m}`}
-          className={buttonClasses({ variant: 'secondary', fullWidth: true })}
-          data-testid={`study-other-${m}`}
-        >
-          {t('study.empty.otherCount', { mode: modeText(t, m, 'name'), count: left(counts[m]) })}
-        </Link>
-      ))}
-    </Card>
-  );
-}
-
-function StudyEmpty({
-  studyMode,
-  ahead,
-  deckName,
-  canUndo,
-  onUndo,
-}: {
-  studyMode?: StudyMode;
-  ahead: boolean;
-  /** A deck-scoped session (Desteler → "Çalış"). */
-  deckName: string | null;
-  canUndo: boolean;
-  onUndo: () => void;
-}) {
-  const { t } = useTranslation();
-  const [wakeAt, setWakeAt] = useState<number | null>(null);
-  // v0.5.2: when the next learning step falls due while this screen is open (or the app comes
-  // back), the screen offers to go on ("Devam et") instead of staying on "9 dk sonra".
-  const tick = useStudyTick([wakeAt]);
-  const study = useTodayStudy();
-  const resumeCount = ahead || deckName || !study ? 0 : studyMode ? modeLeft(study.counts[studyMode]) : study.ready;
-  const info = useLiveQuery(async () => {
-    const [next, settings, anyNote] = await Promise.all([
-      // A mode's empty screen counts that mode's cards only ("Yarın 3 kart" in Dikte).
-      getNextDue(Date.now(), studyMode && !ahead ? STUDY_MODE_CARD_TYPES[studyMode] : undefined),
-      getSettings(),
-      db.notes.filter((n) => n.deleted_at === null).first(),
-    ]);
-    return { next, tz: cfgOf(settings).timezone, hasCards: !!anyNote, now: Date.now() };
-  }, [studyMode, ahead, tick]);
-  const later = info?.next.kind === 'later' ? info.next.at - DEFAULT_LEARN_AHEAD_MS : null;
-  if (later !== wakeAt) setWakeAt(later);
-  if (!info) return <StudySkeleton />;
-  const title = !info.hasCards
-    ? t('review.noCardsTitle')
-    : ahead
-      ? t('review.aheadEmptyTitle')
-      : deckName
-        ? t('study.empty.deck', { name: deckName })
-        : studyMode
-          ? emptyTitle(t, studyMode)
-          : t('review.emptyTitle');
-  const description = !info.hasCards
-    ? t('review.noCardsBody')
-    : studyMode === 'production'
-      ? t('study.empty.productionBody')
-      : nextDueText(t, info.next, info.now, info.tz);
-  return (
-    <div className="mx-auto w-full max-w-(--page-reading) px-4 pt-6 sm:px-6 md:pt-12">
-      <h1 className="sr-only">
-        {studyMode ? modeText(t, studyMode, 'name') : sessionTitle(t, ahead)}
-      </h1>
-      <EmptyState
-        tone="card"
-        icon={info.hasCards ? 'check' : 'cards'}
-        title={title}
-        description={description}
-        action={
-          <>
-            {info.hasCards ? (
-              <>
-                {resumeCount > 0 ? (
-                  <Link
-                    to={`/study?mode=${studyMode ?? 'mixed'}`}
-                    data-testid="study-resume"
-                    className={buttonClasses({ size: 'lg', className: 'min-w-60' })}
-                  >
-                    {t('study.empty.resume', { count: resumeCount })}
-                  </Link>
-                ) : (
-                  info.next.kind === 'later' &&
-                  !ahead && (
-                    <p className="text-meta text-fg-muted" data-testid="study-waiting">
-                      {t('study.empty.waitingHint')}
-                    </p>
-                  )
-                )}
-                {studyMode && !ahead && <OtherModes current={studyMode} />}
-                <Link
-                  to="/study/more"
-                  className={buttonClasses({
-                    variant: resumeCount > 0 ? 'secondary' : 'primary',
-                    size: 'lg',
-                    className: 'min-w-60',
-                  })}
-                >
-                  {t('review.moreStudy')}
-                </Link>
-                <Link to="/" className={buttonClasses({ variant: 'ghost', className: 'min-w-60' })}>
-                  {t('review.backHome')}
-                </Link>
-              </>
-            ) : (
-              <Link to="/add" className={buttonClasses({ size: 'lg', className: 'min-w-60' })}>
-                {t('review.addCards')}
-              </Link>
-            )}
-            {canUndo && (
-              <Button variant="ghost" leadingIcon="undo" onClick={onUndo}>
-                {t('review.undoLast')}
-              </Button>
-            )}
-          </>
-        }
-      />
-    </div>
-  );
 }

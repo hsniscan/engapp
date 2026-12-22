@@ -276,6 +276,43 @@ describe('Add sheet (decision 0092): one field', () => {
     expect(readPastedText(router.state.location.state)).toBe(text);
   });
 
+  it('Esc gives the focus back to the (+); a way out to another page does not', async () => {
+    const router = renderShell();
+    const plus = screen.getByTestId('nav-add');
+    plus.focus();
+    fireEvent.click(plus);
+    expect(plus).not.toHaveFocus();
+    fireEvent.keyDown(sheet(), { key: 'Escape' });
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(plus).toHaveFocus());
+
+    fireEvent.click(plus);
+    fireEvent.click(within(sheet()).getByRole('link', { name: 'PDF' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/add'));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.getByTestId('nav-add')).not.toHaveFocus();
+  });
+
+  it('a pasted list of words is no single term: it goes on whole', async () => {
+    const router = renderShell();
+    openSheet();
+    type('apple\nbread\nchair');
+    expect(within(sheet()).queryByRole('button', { name: 'Anlamını bul' })).toBeNull();
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Metni aç' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?tab=paste'));
+    expect(readPastedText(router.state.location.state)).toBe('apple\nbread\nchair');
+  });
+
+  it('a list with meanings goes to the word list import whole', async () => {
+    const router = renderShell();
+    openSheet();
+    type('give up - vazgeçmek\nbank - kıyı');
+    expect(within(sheet()).getByTestId('add-list-result')).toHaveTextContent('2 kelimelik bir liste');
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Listeyi aç' }));
+    await waitFor(() => expect(router.state.location.pathname).toBe('/import/csv'));
+    expect(readPastedText(router.state.location.state)).toBe('give up - vazgeçmek\nbank - kıyı');
+  });
+
   it('a link opens the article page with its address; a guest is told what it needs', async () => {
     const router = renderShell();
     openSheet();

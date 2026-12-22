@@ -7,6 +7,7 @@ export function NotFoundPage() {
   return (
     <PageFrame width="reading" title={t('notFound.title')} hideTitle>
       <EmptyState
+        pageTitle
         title={t('notFound.title')}
         description={t('notFound.body')}
         action={

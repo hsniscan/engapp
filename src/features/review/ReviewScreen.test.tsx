@@ -139,7 +139,10 @@ describe('review session', () => {
     await db.cards.toCollection().modify({ suspended: true });
     renderRoute(<ReviewScreen />, { path: '/review' });
     expect(await screen.findByRole('heading', { name: 'Bugünlük bitti' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Ana ekrana dön' })).toHaveAttribute('href', '/');
+    // One button; the × is the way back to Bugün.
+    expect(screen.getByRole('link', { name: 'Biraz daha çalış' })).toHaveAttribute('href', '/study/more');
+    expect(screen.getByRole('link', { name: 'Oturumu bitir' })).toHaveAttribute('href', '/');
+    expect(screen.getAllByRole('link')).toHaveLength(2);
   });
 
   it('skips a card that is deleted while it is on screen', async () => {

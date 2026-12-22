@@ -29,11 +29,11 @@ export function PublicLayout({
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-fg">
       <header className="safe-top">
-        <div className="mx-auto flex w-full max-w-(--page-reading) items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-(--page-reading) flex-wrap items-center justify-between gap-x-4 px-4 py-3 sm:px-6">
           <a href="/" className="flex min-h-11 items-center rounded-control">
             <Logo size={28} />
           </a>
-          <a href="/" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
+          <a href="/" className={buttonClasses({ variant: 'ghost', size: 'sm', wrap: true, className: '-mx-3.5' })}>
             {t('legal.toApp')}
           </a>
         </div>

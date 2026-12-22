@@ -5,8 +5,9 @@ import { AddSheet } from '@/features/add/AddSheet';
 import { openAddSheet, useAddSheetOpen } from '@/features/add/addSheetStore';
 import { ImportJobNotices } from '@/features/import/ImportJobNotices';
 import { IosInstallGuide } from '@/features/settings/IosInstallGuide';
+import { useCurrentTabTitle } from '@/lib/tabTitle';
 import { AppShell } from '@/ui';
-import { isImmersive, isRouteHandle, navSectionOf, pageTitleOf } from './routeHandle';
+import { isImmersive, navSectionOf, pageTitleOf } from './routeHandle';
 import { SyncIndicator, SyncServices } from './SyncIndicator';
 
 export type { RouteHandle } from './routeHandle';
@@ -18,23 +19,17 @@ export function RootLayout() {
   const addOpen = useAddSheetOpen();
   const { t } = useTranslation();
   const handles = matches.map((m) => m.handle);
-  const title = pageTitleOf(matches, t);
+  const routeTitle = pageTitleOf(matches, t);
+  const heading = useCurrentTabTitle();
+  const title = heading ? t('pageTitle.app', { title: heading }) : routeTitle;
   useEffect(() => {
     document.title = title;
   }, [title]);
   const immersive = isImmersive(handles, new URLSearchParams(location.search));
-  const ownTopBar = handles.filter(isRouteHandle).some((h) => h.ownTopBar === true);
-  const exitHandle = handles.filter(isRouteHandle).findLast((h) => h.exitTo !== undefined);
-  const exit =
-    exitHandle?.exitTo !== undefined
-      ? { to: exitHandle.exitTo, label: t(exitHandle.exitLabelKey ?? 'review.endSession') }
-      : undefined;
   return (
     <>
       <AppShell
         immersive={immersive}
-        ownTopBar={ownTopBar}
-        exit={exit}
         syncSlot={<SyncIndicator />}
         onAdd={openAddSheet}
         addOpen={addOpen}

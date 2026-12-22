@@ -192,7 +192,7 @@ export function extraAfterStep(input: { step: number; extra: number; introduced:
 }
 
 export interface NewBudgetInput {
-  /** "Günlük yeni kart": first-time cards a day over every mode together (after the ramp). */
+  /** "Günlük yeni kelime": first-time cards a day over every mode together (after the ramp). */
   total: number;
   /** First-time cards each mode introduced today. */
   introduced: ModeNumbers;

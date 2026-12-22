@@ -57,7 +57,7 @@ export function Toaster() {
               <div className="flex min-w-[min(100%,8rem)] flex-1 flex-col gap-0.5 py-0.5">
                 <RadixToast.Title className="text-ui font-medium wrap-break-word">{item.title}</RadixToast.Title>
                 {item.description && (
-                  <RadixToast.Description className="text-meta wrap-break-word opacity-80">
+                  <RadixToast.Description className="max-h-[40dvh] overflow-y-auto text-meta wrap-break-word opacity-80">
                     {item.description}
                   </RadixToast.Description>
                 )}
@@ -84,7 +84,8 @@ export function Toaster() {
       <RadixToast.Viewport
         className={cn(
           'fixed inset-x-0 z-50 mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none',
-          'bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+12px)] md:right-6 md:bottom-6 md:left-auto md:mx-0 md:px-0',
+          // --toast-bottom: a screen with its own bottom bar (the study session) lifts toasts above it.
+          'bottom-[var(--toast-bottom,calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+12px))] md:right-6 md:bottom-[var(--toast-bottom,1.5rem)] md:left-auto md:mx-0 md:px-0',
         )}
       />
     </RadixToast.Provider>

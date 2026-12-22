@@ -23,7 +23,7 @@ describe('level test offer', () => {
     const user = userEvent.setup();
     renderRoute(<LevelTestOffer />);
     const offer = await screen.findByTestId('level-offer');
-    expect(within(offer).getByRole('link', { name: 'Teste başla' })).toHaveAttribute(
+    expect(within(offer).getByRole('link', { name: /^Seviyeni 5 dakikada ölçelim mi\?/ })).toHaveAttribute(
       'href',
       '/level-test',
     );

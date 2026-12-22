@@ -5,15 +5,10 @@ import type tr from '@/i18n/tr.json';
 /** What a route tells the shell about itself (route `handle`). */
 export interface RouteHandle {
   /**
-   * Hide navigation chrome (a study session). A function decides from the query string, for
+   * Hide navigation chrome (a study session); the screen draws its own top row with the ×. A function decides from the query string, for
    * routes that are a picker without it and a session with it (/study?mode=word).
    */
   immersive?: boolean | ((search: URLSearchParams) => boolean);
-  /** Immersive pages that draw their own top bar (✕, progress): the shell draws none. */
-  ownTopBar?: boolean;
-  /** Immersive pages: where the top bar's ✕ goes (default: home) and its i18n label key. */
-  exitTo?: string;
-  exitLabelKey?: 'review.endSession';
   /**
    * The (+) group this page belongs to (v0.5.1, decision 0056): the add and capture pages
    * (/add, /makale, /fotograf, /altyazi, /import/*, /metin-olustur). The tab bar highlights no

@@ -30,14 +30,14 @@ export function AddFlowPage({
 }) {
   return (
     <div
-      className={cn(
-        'mx-auto w-full px-4 pt-6 pb-10 sm:px-6 md:pt-10 lg:px-10',
-        width === 'wide' ? 'max-w-(--page-wide)' : 'max-w-(--page-reading)',
-      )}
+      className="mx-auto w-full max-w-(--page-wide) px-4 pt-8 pb-10 sm:px-6 md:pt-10 lg:px-10"
     >
-      {back ? null : <BackToAdd />}
-      <TabHeader title={title} description={description} actions={actions} back={back} />
-      {children}
+      {/* The same left edge as every other page (ui/PageFrame). */}
+      <div className={width === 'reading' ? 'max-w-(--page-reading)' : undefined}>
+        {back ? null : <BackToAdd />}
+        <TabHeader title={title} description={description} actions={actions} back={back} />
+        {children}
+      </div>
     </div>
   );
 }
@@ -59,7 +59,7 @@ export function BackToAdd() {
       type="button"
       onClick={back}
       data-testid="add-back"
-      className="-ml-2 mb-2 inline-flex h-11 w-fit items-center gap-1 rounded-full pr-3 pl-1 text-ui font-medium text-fg-muted hover:bg-hover hover:text-fg"
+      className="mb-2 inline-flex h-11 w-fit items-center gap-1 rounded-full pr-3 pl-1 text-ui font-medium text-fg-muted hover:bg-hover hover:text-fg"
     >
       <Icon name="chevron-left" size={20} />
       {t('add.backToSheet')}
@@ -160,6 +160,8 @@ export function StickyBar({
       data-testid={testId}
       className={cn(
         'sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom))] z-10 -mx-4 mt-6 bg-canvas px-4 pt-3 pb-6 sm:-mx-6 sm:px-6 md:bottom-0 md:pb-3 lg:-mx-10 lg:px-10',
+        // The page does not show again between this bar and the floating tab bar.
+        "after:absolute after:inset-x-0 after:top-full after:h-(--nav-height) after:bg-canvas after:content-[''] md:after:hidden",
         className,
       )}
     >

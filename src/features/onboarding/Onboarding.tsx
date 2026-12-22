@@ -183,11 +183,11 @@ function HaveAccount() {
     }
   };
   return (
-    <p className="flex flex-wrap items-center justify-center gap-x-1 text-ui text-fg-muted">
+    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-ui text-fg-muted">
       {t('onboarding.welcome.haveAccount')}
       <Button
-        variant="ghost"
-        size="sm"
+        variant="secondary"
+        leadingIcon="google"
         loading={busy}
         onClick={() => void signIn()}
         data-testid="onboarding-signin"

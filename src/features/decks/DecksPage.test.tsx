@@ -200,11 +200,11 @@ describe('Hazır desteler (was Keşfet → Desteler)', () => {
     ]);
     open();
     const section = await screen.findByRole('region', { name: 'Kalıplar' });
-    const phrasal = within(section).getByRole('link', { name: /^Phrasal verb’ler/ });
+    const phrasal = within(section).getByRole('link', { name: /^Phrasal verb'ler/ });
     expect(phrasal).toHaveAttribute('href', '/decks/suggested/phrasal-verbs');
     expect(phrasal.textContent).toMatch(/give up, find out/);
     // One level chip per level that has phrases, when there is more than one.
-    expect(within(section).getByRole('link', { name: /^A2 phrasal verb’ler/ })).toHaveAttribute(
+    expect(within(section).getByRole('link', { name: /^A2 phrasal verb'ler/ })).toHaveAttribute(
       'href',
       '/decks/suggested/phrasal-verbs-a2',
     );
@@ -218,7 +218,7 @@ describe('Hazır desteler (was Keşfet → Desteler)', () => {
 
   it('without the word bank on the device: says so, in the user\'s words', async () => {
     open();
-    expect(await screen.findByText('Kelime Bankası henüz indirilmedi')).toBeInTheDocument();
+    expect(await screen.findByText('Banka henüz indirilmedi')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Kalıplar' })).toBeNull();
     expect(document.body.textContent).not.toMatch(/kurulum|undefined|deckHub\./i);
   });

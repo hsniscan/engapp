@@ -17,11 +17,11 @@ import { cfgOf, getNextDue } from '@/features/home/queries';
 import { useNow } from '@/features/settings/useNow';
 import { Icon, Spinner, toast } from '@/ui';
 import { EndScreen, endPrimaryButton, endTextButton } from './EndScreen';
-import { durationText } from './intervalText';
 import { meaningOf, stageChanges } from './study';
 import { useStudyTick } from './studyClock';
 import { getTodayStudy } from './studyModes';
 import type { SessionAnswer, SessionStart } from './useReviewSession';
+import { waitingTime } from './waitingText';
 
 export interface SessionSummaryProps {
   answers: readonly SessionAnswer[];
@@ -153,7 +153,7 @@ export function SessionSummary({
         : today.later > 0
           ? t('review.summary.waiting', {
               count: today.later,
-              time: durationText(t, Math.max(60_000, (today.nextLearningDue ?? now) - now)),
+              time: waitingTime(t, today.nextLearningDue ?? now, now),
             })
           : day.next.kind === 'tomorrow'
             ? t('review.summary.tomorrow', { count: day.next.count })

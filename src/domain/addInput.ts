@@ -1,5 +1,5 @@
 // What the user typed or pasted into the one field of "Ekle" (decision 0092): a word or phrase
-// to look up, a text to read, or a link to an article. Also the word and link helpers the share
+// to look up, a list of words with meanings, a text to read, or a link to an article. Also the word and link helpers the share
 // target uses (features/share/route.ts), so both read the same input the same way. Pure.
 import { LIMITS, TYPED_TERM_MAX } from './limits';
 
@@ -15,6 +15,8 @@ export type AddInput =
   | { kind: 'empty' }
   | { kind: 'word'; term: string }
   | { kind: 'text'; text: string; words: number }
+  /** One word and its meaning per line: the word list import takes it as it is. */
+  | { kind: 'list'; text: string; count: number }
   | { kind: 'link'; url: string };
 
 /** Words = whitespace-separated tokens that contain a letter. */
@@ -24,9 +26,18 @@ export function countWords(s: string): number {
 
 const EDGE_PUNCT = /^[\s"'“”‘’«»`([{<.,;:!?…*_~|•–—-]+|[\s"'“”‘’«»`)\]}>.,;:!?…*_~|•–—-]+$/gu;
 
-/** "“Serendipity.”" → "Serendipity": quotes and punctuation around a word go. */
+/**
+ * "“Serendipity.”" → "Serendipity": quotes and punctuation around a word go. One hyphen on a
+ * single word stays, it is part of a prefix or suffix ("un-", "-ness").
+ */
 export function cleanTerm(s: string): string {
-  return s.replace(/\s+/g, ' ').replace(EDGE_PUNCT, '').trim().slice(0, LIMITS.term);
+  const flat = s.replace(/\s+/g, ' ').trim();
+  const bare = flat.replace(EDGE_PUNCT, '').trim();
+  if (!bare || flat.includes(' ')) return bare.slice(0, LIMITS.term);
+  const at = flat.indexOf(bare);
+  const pre = /(?:^|[^-])-$/.test(flat.slice(0, at)) ? '-' : '';
+  const post = /^-(?:$|[^-])/.test(flat.slice(at + bare.length)) ? '-' : '';
+  return `${pre}${bare}${post}`.slice(0, LIMITS.term);
 }
 
 /** A complete http(s) address, normalised, or null. */
@@ -66,9 +77,26 @@ function bareAddress(text: string): string | null {
 const isSentence = (s: string) => /[.!?]["'”’)]*$/.test(s) || /(?:[,;:!?]|[^.\s]\.)\s/.test(s);
 
 function isTerm(text: string, words: number): boolean {
-  if (text.length > TYPED_TERM_MAX) return false;
+  // Several lines are a list or a text, however short.
+  if (text.length > TYPED_TERM_MAX || text.includes('\n')) return false;
   if (words <= MAX_TERM_WORDS) return true;
-  return words <= MAX_PHRASE_WORDS && !text.includes('\n') && !isSentence(text);
+  return words <= MAX_PHRASE_WORDS && !isSentence(text);
+}
+
+/** "give up - vazgeçmek", "bank;kıyı": the marks that part a word from its meaning. */
+const PAIR = /^(.+?)(?:\t|;| = | [-–—] )(.+)$/;
+
+/** The lines of a word list when every line is a short term and its meaning, else 0. */
+function listLines(text: string): number {
+  const lines = text.split('\n').filter((l) => l.trim() !== '');
+  if (lines.length < 2) return 0;
+  const pairs = lines.every((line) => {
+    const m = PAIR.exec(line.trim());
+    if (!m) return false;
+    const words = countWords(m[1]!);
+    return words > 0 && words <= MAX_TERM_WORDS && countWords(m[2]!) > 0;
+  });
+  return pairs ? lines.length : 0;
 }
 
 export function classifyAddInput(raw: string): AddInput {
@@ -79,6 +107,8 @@ export function classifyAddInput(raw: string): AddInput {
   if (link && countWords(link.rest) <= MAX_LINK_CAPTION_WORDS) return { kind: 'link', url: link.url };
   const words = countWords(text);
   if (words === 0) return { kind: 'empty' };
+  const count = listLines(text);
+  if (count > 0) return { kind: 'list', text, count };
   if (!isTerm(text, words)) return { kind: 'text', text, words };
   const term = cleanTerm(text);
   return term ? { kind: 'word', term } : { kind: 'empty' };

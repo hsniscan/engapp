@@ -23,7 +23,7 @@ interface ListRowBase {
 }
 
 type ListRowAs =
-  | ({ to: string; onClick?: never } & ListRowBase)
+  | ({ to: string; onClick?: never; /** Router state of the link. */ state?: unknown } & ListRowBase)
   | ({ onClick: () => void; to?: never; disabled?: boolean } & ListRowBase)
   | ({ to?: never; onClick?: never } & ListRowBase);
 
@@ -88,7 +88,12 @@ export function ListRow(props: ListRowProps) {
   );
   if (interactive === 'link') {
     return (
-      <Link to={(props as { to: string }).to} className={rowClass} data-testid={testId}>
+      <Link
+        to={(props as { to: string }).to}
+        state={(props as { state?: unknown }).state}
+        className={rowClass}
+        data-testid={testId}
+      >
         {body}
       </Link>
     );

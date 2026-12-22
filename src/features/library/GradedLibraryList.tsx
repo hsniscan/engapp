@@ -46,8 +46,11 @@ const FIT_KEY = { '-1': 'easy', '0': 'fits', '1': 'hard' } as const;
 export function GradedLibraryList({
   hideOwn = false,
   between,
+  hold = false,
 }: {
   hideOwn?: boolean;
+  /** Something in `between` is still being read: keep the placeholder a moment longer. */
+  hold?: boolean;
   /** Drawn between the suggestions and the whole library (Metinlerim), always. */
   between?: ReactNode;
 } = {}) {
@@ -141,26 +144,19 @@ export function GradedLibraryList({
 
   // `between` keeps its place in the tree in every state, so what the user started there (a story
   // being written) is not lost when the library arrives.
+  // While what stands above it is being read, `between` is there but not shown: it would jump.
+  const pending = lib === undefined || hold;
   const frame = (above: ReactNode, below: ReactNode) => (
     <>
       {above}
-      {between}
+      <div className={cn('flex flex-col gap-9 empty:hidden', pending && 'hidden')}>{between}</div>
       {below}
     </>
   );
 
-  if (lib === undefined || (lib.texts.length === 0 && pull === 'running')) {
-    return frame(
-      <div className="flex flex-col gap-5 px-2" aria-busy="true">
-        <span className="sr-only">{t('gradedLibrary.loading')}</span>
-        <Skeleton className="h-5 w-32" />
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-10 w-3/4" />
-        ))}
-      </div>,
-      null,
-    );
-  }
+  if (pending) return frame(<LibrarySkeleton />, null);
+  // The first download of the catalogue: under Metinlerim, which is ready to use meanwhile.
+  if (lib.texts.length === 0 && pull === 'running') return frame(null, <LibrarySkeleton />);
 
   if (lib.texts.length === 0) {
     const status = typeof pull === 'string' ? pull : pull.status;
@@ -341,6 +337,22 @@ export function GradedLibraryList({
         </>
       )}
     </section>,
+  );
+}
+
+function LibrarySkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div className="px-2" aria-busy="true">
+      <span className="sr-only">{t('gradedLibrary.loading')}</span>
+      <Skeleton className="my-1 h-4 w-32" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex min-h-[4.625rem] flex-col justify-center gap-2.5">
+          <Skeleton className="h-5 w-3/5" />
+          <Skeleton className="w-2/5" />
+        </div>
+      ))}
+    </div>
   );
 }
 

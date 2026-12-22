@@ -1,6 +1,6 @@
 // "Biraz daha çalış" on the local database: extra new cards, review ahead, practice.
 import fc from 'fast-check';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addDays, dayKeyOf } from '../domain/day';
 import { applyRating, emptyFsrs } from '../domain/fsrs';
 import type { StudyMode } from '../domain/studyMode';
@@ -391,6 +391,17 @@ describe('overview', () => {
     await addExtraNew(5, 'word', T + HOUR);
     expect(await getMoreStudyOverview(T + HOUR)).toMatchObject({ newWaiting: 4, extraNewToday: 5 });
     expect((await getStudyQueue({ studyMode: 'word', learnAheadMs: 0 }, T + HOUR)).counts.new).toBe(5);
+  });
+
+  it('reads the queues once for today and the "+10" question, once for tomorrow', async () => {
+    await addWords(12);
+    const spy = vi.spyOn(db, 'transaction');
+    await getMoreStudyOverview(T);
+    const queueReads = (spy.mock.calls as unknown[][]).filter(
+      ([, tables]) => Array.isArray(tables) && tables.includes(db.review_logs) && tables.includes(db.meta),
+    );
+    spy.mockRestore();
+    expect(queueReads).toHaveLength(2);
   });
 
   it('candidates load quickly for 1,000 cards', async () => {

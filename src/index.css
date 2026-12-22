@@ -31,6 +31,7 @@
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
   --color-field: var(--field);
+  --color-skeleton: var(--skeleton);
   --color-track: var(--track);
   --color-tab-current: var(--tab-current);
   --color-field-hover: color-mix(in oklab, var(--field) 94%, var(--fg));
@@ -59,18 +60,6 @@
   --color-danger-fg: var(--danger-fg);
   --color-danger-text: var(--danger-text);
   --color-danger-soft: var(--danger-soft);
-  --color-rating-again: var(--rating-again);
-  --color-rating-again-text: var(--rating-again-text);
-  --color-rating-again-soft: var(--rating-again-soft);
-  --color-rating-hard: var(--rating-hard);
-  --color-rating-hard-text: var(--rating-hard-text);
-  --color-rating-hard-soft: var(--rating-hard-soft);
-  --color-rating-good: var(--rating-good);
-  --color-rating-good-text: var(--rating-good-text);
-  --color-rating-good-soft: var(--rating-good-soft);
-  --color-rating-easy: var(--rating-easy);
-  --color-rating-easy-text: var(--rating-easy-text);
-  --color-rating-easy-soft: var(--rating-easy-soft);
   --color-heat-empty: var(--heat-empty);
   --color-heat-active: var(--heat-active);
   --color-heat-completed: var(--heat-completed);
@@ -267,6 +256,10 @@
 }
 
 @layer base {
+  /* The field draws its own × (ui/TextField). */
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
   html {
     background-color: var(--canvas);
     color: var(--fg);

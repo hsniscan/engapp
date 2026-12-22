@@ -49,6 +49,7 @@ import { posLabel } from '@/features/cards/labels';
 import { BankMissing } from '@/features/decks/DeckCatalog';
 import { nf } from '@/features/decks/deckUi';
 import { ChipCount } from '@/features/decks/parts';
+import { cameFrom } from '@/features/settings/cameFrom';
 import { specHref, useBankData, useWordBankDownload } from '@/features/decks/suggested';
 
 const PAGE = 50;
@@ -370,6 +371,7 @@ export function WordBankPanel({ q: query }: { q: string }) {
             {items.length > shown && (
               <Button
                 variant="ghost"
+                wrap
                 onClick={() => setPaging({ key: filterKey, shown: shown + PAGE })}
               >
                 {t('wordBank.more', { count: items.length - shown })}
@@ -383,6 +385,7 @@ export function WordBankPanel({ q: query }: { q: string }) {
         {t('wordBank.credit')}{' '}
         <Link
           to="/settings/kaynaklar"
+          state={cameFrom('bank')}
           className="text-accent-text underline underline-offset-4"
         >
           {t('wordBank.creditLink')}
@@ -421,10 +424,10 @@ function BankRow({
           onClick={() => setOpen((o) => !o)}
           className="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5 text-left focus-visible:outline-offset-2"
         >
-          <span lang="en" className="w-full truncate font-serif text-word text-ink">
+          <span lang="en" className="w-full wrap-break-word font-serif text-word text-ink">
             {entry.lemma}
           </span>
-          <span className="w-full truncate text-ui text-fg-muted">
+          <span className="line-clamp-2 w-full text-ui text-fg-muted">
             {entry.senses.map((s) => s.meaning_tr).join(', ')}
           </span>
         </button>

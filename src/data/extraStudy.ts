@@ -12,7 +12,7 @@ import { db } from './db';
 import { ActionError } from './errors';
 import { EXTRA_NEW_PREFIX, extraNewKey, setMeta } from './meta';
 import { getPracticeSourceCounts, type PracticeSourceCounts } from './practice';
-import { getExtraNewToday, getStudyQueue, getStudyQueues } from './queries';
+import { getExtraNewToday, getStudyQueue, getStudyQueuesWithStep } from './queries';
 import { dayConfig, getSettings } from './settings';
 
 /** The largest step the "+N" buttons offer. */
@@ -63,9 +63,8 @@ export interface MoreStudyOverview {
 }
 
 export async function getMoreStudyOverview(now: Millis = Date.now()): Promise<MoreStudyOverview> {
-  const [queues, stepped, ahead, practice, settings] = await Promise.all([
-    getStudyQueues({ learnAheadMs: 0 }, now),
-    getStudyQueues({ learnAheadMs: 0, moreNew: OFFERED_STEP }, now),
+  const [{ queues, stepped }, ahead, practice, settings] = await Promise.all([
+    getStudyQueuesWithStep(OFFERED_STEP, now),
     getStudyQueue({ mode: 'ahead', learnAheadMs: 0 }, now),
     getPracticeSourceCounts(now),
     getSettings(now),

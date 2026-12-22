@@ -149,9 +149,9 @@ describe('ReaderPage', () => {
     await user.click(word('walk'));
     const sheet = await screen.findByRole('dialog');
     // Growing the selection is behind "Daha fazla", which stays open for the next word.
-    expect(within(sheet).queryByRole('button', { name: 'Sonrakiyle →' })).toBeNull();
+    expect(within(sheet).queryByRole('button', { name: 'Sonraki kelimeyi de al' })).toBeNull();
     await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
-    await user.click(within(sheet).getByRole('button', { name: 'Sonrakiyle →' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Sonraki kelimeyi de al' }));
     await waitFor(() =>
       expect(screen.getByRole('dialog', { name: 'walk my' })).toBeInTheDocument(),
     );
@@ -371,7 +371,9 @@ describe('reading position (v0.5.1)', () => {
     const third = BODY.indexOf('One day');
     await db.texts.update(id, { progress_offset: third });
     const { unmount } = openReader(id);
-    expect(await screen.findByText('Kaldığın yerden')).toBeInTheDocument();
+    expect(await screen.findByTestId('reader-coverage')).toBeInTheDocument();
+    // No dangling "Kaldığın yerden" beside the word count: the text simply opens there.
+    expect(screen.queryByText('Kaldığın yerden')).toBeNull();
     unmount();
     await new Promise((r) => setTimeout(r, 50));
     expect((await getText(id))!.progress_offset).toBe(third);
@@ -546,7 +548,10 @@ describe('the lists of Oku and the line to read on Bugün', () => {
     expect(within(list).getByRole('link', { name: /Book/ })).toHaveTextContent('PDF · Bitti');
     expect(within(list).getByRole('link', { name: /First text/ })).toHaveTextContent('Başlanmadı');
     // Reversible, so no confirm: it goes at once, with "Geri al" in a toast.
-    await user.click(within(list).getByRole('button', { name: '“First text” metnini sil' }));
+    // "Sil" waits in the row's quiet ⋯ menu; no bin on every row.
+    expect(within(list).queryByRole('button', { name: /sil/i })).toBeNull();
+    await user.click(within(list).getByRole('button', { name: '“First text” için işlemler' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sil' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /First text/ })).toBeNull());
     expect((await db.texts.get(a))!.deleted_at).not.toBeNull();
   });
@@ -659,7 +664,7 @@ describe('Okuyucuda aç', () => {
     });
   });
 
-  it('signed in: next to "Kelimeleri çıkar" in the paste form', async () => {
+  it('signed in: next to "Metindeki yeni kelimeleri bul" in the paste form', async () => {
     const user = userEvent.setup();
     setAuthStateForTesting({
       status: 'signed_in',

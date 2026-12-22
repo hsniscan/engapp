@@ -1,10 +1,7 @@
 import type { ReactNode } from 'react';
 import { cn } from './cn';
-import type { IconName } from './Icon';
 
 export interface EmptyStateProps {
-  /** @deprecated ADR 0092: empty states are words only. Accepted, never drawn. */
-  icon?: IconName;
   title: ReactNode;
   description?: ReactNode;
   /** One primary action (and at most one secondary). */
@@ -14,7 +11,9 @@ export interface EmptyStateProps {
    * inside a page · error: same as plain.
    */
   tone?: 'plain' | 'card' | 'placeholder' | 'error';
-  /** Smaller padding/title, for an empty section inside a page. */
+  /** The title is the only visible title of the screen (a missing page, an error): serif, large. */
+  pageTitle?: boolean;
+  /** Smaller padding, for an empty section inside a page. */
   compact?: boolean;
   className?: string;
 }
@@ -25,6 +24,7 @@ export function EmptyState({
   description,
   action,
   tone = 'plain',
+  pageTitle,
   compact,
   className,
 }: EmptyStateProps) {
@@ -40,19 +40,18 @@ export function EmptyState({
     >
       <h2
         className={cn(
-          'font-serif font-normal text-ink',
-          compact ? 'text-word' : 'text-sheet',
+          pageTitle ? 'font-serif text-sheet font-normal text-ink' : 'text-body font-semibold text-fg',
         )}
       >
         {title}
       </h2>
       {description && (
-        <p className={cn('max-w-prose text-body text-fg-muted', compact ? 'mt-1' : 'mt-2')}>
+        <p className={cn('max-w-prose text-body text-fg-muted', pageTitle ? 'mt-2' : 'mt-1')}>
           {description}
         </p>
       )}
       {action && (
-        <div className={cn('flex flex-wrap items-center gap-2', compact ? 'mt-4' : 'mt-6')}>
+        <div className={cn('flex flex-wrap items-center gap-2', pageTitle ? 'mt-6' : 'mt-4')}>
           {action}
         </div>
       )}

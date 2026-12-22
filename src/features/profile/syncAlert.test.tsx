@@ -31,13 +31,17 @@ beforeEach(async () => {
 });
 
 describe('Profil sync state (Bugün has no sync pill; ADR 0070)', () => {
-  it('a refused daily quota says so in plain Turkish, at the top and in the row', async () => {
+  it('a refused daily quota says so in plain Turkish, once, at the top', async () => {
     renderRoute(<ProfilePage />, { path: '/profile' });
     const alert = await screen.findByTestId('profile-sync-alert');
     expect(alert).toHaveTextContent('Bugünkü eşitleme sınırı doldu');
     expect(alert).toHaveTextContent('bu cihazda güvende');
     expect(alert).toHaveAttribute('href', '/settings/hesap#senkron');
-    expect(screen.getByText('Sınır doldu')).toBeInTheDocument();
+    // A link with a name inside the announced wrapper (a link that is itself a status has none).
+    expect(alert).toHaveAccessibleName(/^Bugünkü eşitleme sınırı doldu/);
+    expect(alert.parentElement).toHaveAttribute('role', 'status');
+    // The row at the bottom does not say it a second time.
+    expect(screen.getAllByText(/sınır/i)).toHaveLength(1);
   });
 
   it('a plain server error is a different message; all fine shows no card', async () => {
@@ -46,6 +50,7 @@ describe('Profil sync state (Bugün has no sync pill; ADR 0070)', () => {
     expect(await screen.findByTestId('profile-sync-alert')).toHaveTextContent(
       'Eşitleme başarısız',
     );
+    expect(screen.getAllByText(/başarısız|hata/i)).toHaveLength(1);
     unmount();
     status.value = { ...status.value, state: 'synced', error: null };
     renderRoute(<ProfilePage />, { path: '/profile' });

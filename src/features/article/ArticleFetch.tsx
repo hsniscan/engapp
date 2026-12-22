@@ -39,13 +39,13 @@ export function ArticleFetch({
     return (
       <div className="flex flex-col gap-5" data-testid="article-error">
         <div className="flex flex-col gap-2 px-2">
-          <h2 className="font-serif text-word font-normal text-ink">{t('article.failTitle')}</h2>
+          <h2 className="text-body font-semibold text-fg">{t('article.failTitle')}</h2>
           <p role="alert" className="text-body text-fg" data-testid="article-error-message">
             {t(`article.errors.${state.error}`)}
           </p>
           <p className="text-ui text-fg-muted">{t('article.pasteHint')}</p>
           <div className="-mx-2 mt-3 flex flex-col gap-2 sm:flex-row">
-            <Link to="/add?tab=paste" className={buttonClasses()} data-testid="article-paste">
+            <Link to="/add?tab=paste" className={buttonClasses({ wrap: true })} data-testid="article-paste">
               {t('article.pasteCta')}
             </Link>
             {RETRYABLE.includes(state.error) && (

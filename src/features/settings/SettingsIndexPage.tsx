@@ -104,7 +104,7 @@ function Rows({
   return (
     <section>
       {showLabel && (
-        <h2 className="mb-3 px-2 font-serif text-word font-normal text-ink">{label}</h2>
+        <h2 className="mb-3 px-2 text-body font-semibold text-fg">{label}</h2>
       )}
       <ListGroup aria-label={label} lines={false}>
         {pages.map((p) => (

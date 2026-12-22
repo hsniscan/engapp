@@ -47,7 +47,7 @@ async function extraStudyTotal(page: Page): Promise<number> {
   const rows = page.locator(
     '[data-testid="study-mode-production"], [data-testid="study-mode-cloze"], [data-testid="study-mode-dictation"]',
   );
-  for (const text of await rows.allTextContents()) total += Number(/(\d+)\s*kart/.exec(text)?.[1] ?? 0);
+  for (const text of await rows.allTextContents()) total += Number(/(\d+)\s*kelime/.exec(text)?.[1] ?? 0);
   return total;
 }
 
@@ -172,7 +172,7 @@ test('vacation: no new cards, streak frozen, new cards ramp back 0 → ½ → fu
   // Second day back: half the limit (5 of 10).
   await page.clock.setSystemTime(at('2026-11-07'));
   await page.goto('/');
-  await expect(page.getByTestId('load-ramp')).toContainText('bugün 5 yeni kart');
+  await expect(page.getByTestId('load-ramp')).toContainText('bugün 5 yeni kelime');
   // The first word is still due; its production card stays locked (Pekişiyor, decision 0041).
   await expect.poll(() => todaySplit(page)).toEqual({ due: 1, fresh: 5 });
 
@@ -198,9 +198,11 @@ test('stats: 30-day forecast with the capacity line and a text summary', async (
   await page.goto('/progress');
   const section = page.getByRole('region', { name: 'Önümüzdeki 30 gün' });
   await expect(section.getByRole('img', { name: /beklenen tekrar sayısı/ })).toBeVisible();
-  await expect(section.getByText(/günde ortalama \d+ tekrar bekleniyor/)).toBeVisible();
-  await expect(section.getByText(/Kapasite: günde \d+ kart/)).toBeVisible();
+  // The average is the section's key number, with its unit (ADR 0092).
+  await expect(section.locator('p').first()).toHaveText(/^\d+\s*tekrar, günde ortalama$/);
   await section.getByRole('button', { name: 'Günlere göre liste' }).click();
+  // The capacity in words comes with the list (on the chart too when the line is in its scale).
+  await expect(section.getByText(/Kapasite: günde \d+ kart/).first()).toBeVisible();
   await expect(
     section.getByRole('table', { name: 'Günlere göre liste' }).getByRole('row'),
   ).toHaveCount(31);

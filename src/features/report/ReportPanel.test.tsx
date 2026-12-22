@@ -77,8 +77,8 @@ describe('weekly report tab', () => {
     expect(within(card).getByText('212')).toBeInTheDocument();
     expect(within(card).getByText('64 dk')).toBeInTheDocument();
     expect(within(card).getByText('%85')).toBeInTheDocument();
-    expect(within(card).getByText('En çok zorlandığın: C1 (seviye), %70')).toBeInTheDocument();
-    expect(within(card).getByText('En iyi hatırladığın: Seyahat (konu), %95')).toBeInTheDocument();
+    expect(within(card).getByText('En çok zorlandığın: C1 kelimeler, %70')).toBeInTheDocument();
+    expect(within(card).getByText('En iyi hatırladığın: Seyahat konusundaki kelimeler, %95')).toBeInTheDocument();
     expect(within(card).getByText('Haftada çalışma günü: 5 / 6')).toBeInTheDocument();
     expect(within(card).getByTestId('report-comment')).toHaveTextContent(
       'C1 kelimeleri biraz zorluyor',
@@ -116,7 +116,7 @@ describe('weekly report tab', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sınırı 6 yap' }));
     await waitFor(async () => expect((await db.settings.get('settings'))?.daily_new_limit).toBe(6));
     expect(
-      await screen.findByText('Günlük yeni kart sınırın artık 6.', { selector: 'p' }),
+      await screen.findByText('Günlük yeni kelime sınırın artık 6.', { selector: 'p' }),
     ).toBeInTheDocument();
   });
 
@@ -128,7 +128,7 @@ describe('weekly report tab', () => {
     renderRoute(<ReportPanel onOpen={noop} />);
     const focus = await screen.findByTestId('report-focus');
     expect(
-      await within(focus).findByText('Günlük yeni kart sınırın zaten 4; değiştirmen gerekmiyor.'),
+      await within(focus).findByText('Günlük yeni kelime sınırın zaten 4; değiştirmen gerekmiyor.'),
     ).toBeInTheDocument();
     expect(within(focus).queryByRole('button', { name: /Sınırı/ })).toBeNull();
   });
@@ -155,7 +155,7 @@ describe('goals', () => {
     expect(await screen.findByText(/Kendine bir hedef koy/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Hedef koy' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Önerimiz: 4 gün/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Önerimiz: 4 gün\. \S/)).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Öneriyi kullan: Haftada çalışma günü' }),
     );

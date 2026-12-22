@@ -88,7 +88,7 @@ describe('Oku: "Bugünün hikâyesi"', () => {
     renderRoute(<ReadPage />);
     const row = await screen.findByTestId('today-story');
     expect(within(row).getByText(/Hazırlanması için giriş yap/)).toBeInTheDocument();
-    expect(within(row).getByRole('button', { name: 'Giriş yap' })).toBeInTheDocument();
+    expect(within(row).getByRole('button', { name: 'Google ile giriş yap' })).toBeInTheDocument();
     expect(fetchStory).not.toHaveBeenCalled();
   });
 

@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { Card, PageFrame } from '@/ui';
+import { useBackTo } from './cameFrom';
 
 const SOURCES = [
   { key: 'cefrj', url: 'https://github.com/openlanguageprofiles/olp-en-cefrj' },
@@ -19,19 +20,20 @@ const SOURCES = [
  */
 export function SourcesPage() {
   const { t } = useTranslation();
+  const back = useBackTo('about');
   return (
     <PageFrame
       width="reading"
       title={t('sources.title')}
       description={t('sources.intro')}
-      back={{ to: '/settings/hakkinda', label: t('sources.back') }}
+      back={back}
     >
       <div className="flex flex-col gap-4">
         <ul className="flex flex-col gap-3" aria-label={t('sources.title')}>
           {SOURCES.map(({ key, url }) => (
             <li key={key}>
               <Card className="flex flex-col gap-2">
-                <h2 className="font-serif text-word text-ink">
+                <h2 className="text-body font-semibold text-fg">
                   {t(`sources.${key}.name`)}
                 </h2>
                 <p className="text-ui text-fg-muted">{t(`sources.${key}.what`)}</p>
@@ -39,7 +41,7 @@ export function SourcesPage() {
                   <dt className="text-fg-subtle">{t('sources.license')}</dt>
                   <dd className="text-fg">{t(`sources.${key}.license`)}</dd>
                 </dl>
-                <p lang="en" className="text-meta text-fg-muted italic">
+                <p lang="en" className="text-meta wrap-anywhere text-fg-muted italic">
                   {t(`sources.${key}.cite`)}
                 </p>
                 <a
@@ -56,7 +58,7 @@ export function SourcesPage() {
           ))}
           <li>
             <Card className="flex flex-col gap-2">
-              <h2 className="font-serif text-word text-ink">
+              <h2 className="text-body font-semibold text-fg">
                 {t('sources.derived.name')}
               </h2>
               <p className="text-ui text-fg-muted">{t('sources.derived.what')}</p>
@@ -68,13 +70,13 @@ export function SourcesPage() {
           </li>
         </ul>
         <section aria-labelledby="sources-ai" className="flex flex-col gap-1.5 px-2 pt-6">
-          <h2 id="sources-ai" className="font-serif text-word text-ink">
+          <h2 id="sources-ai" className="text-body font-semibold text-fg">
             {t('sources.aiTitle')}
           </h2>
           <p className="text-ui text-fg-muted">{t('sources.aiBody')}</p>
         </section>
         <section aria-labelledby="sources-word-bank" className="flex flex-col gap-1.5 px-2 pt-6">
-          <h2 id="sources-word-bank" className="font-serif text-word text-ink">
+          <h2 id="sources-word-bank" className="text-body font-semibold text-fg">
             {t('sources.wordBankTitle')}
           </h2>
           <p className="text-ui text-fg-muted">{t('sources.wordBankBody')}</p>
@@ -86,7 +88,7 @@ export function SourcesPage() {
           </Link>
         </section>
         <section aria-labelledby="sources-examples" className="flex flex-col gap-1.5 px-2 pt-6">
-          <h2 id="sources-examples" className="font-serif text-word text-ink">
+          <h2 id="sources-examples" className="text-body font-semibold text-fg">
             {t('sources.examplesTitle')}
           </h2>
           <p className="text-ui text-fg-muted">{t('sources.examplesBody')}</p>

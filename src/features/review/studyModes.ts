@@ -8,9 +8,9 @@
 // and the numbers are recomputed when a step falls due, at the day change and on resume.
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getSettings, getStudyQueues, type StudyQueue } from '@/data';
+import { getSettings, getStudyQueues, type StudyQueue } from '@/data';
 import { dictationAvailable } from '@/data/dictation';
-import { DAILY_MODES, STUDY_MODE_CARD_TYPES, STUDY_MODES, type StudyMode } from '@/domain/studyMode';
+import { DAILY_MODES, STUDY_MODES, type StudyMode } from '@/domain/studyMode';
 import { type ModeLeft, minutesFor, answersLeft, planToday, sessionShare, type SessionShare, type TodayPlan } from '@/domain/studyPlan';
 import { sessionCards } from '@/domain/studyOptions';
 import { DEFAULT_LEARN_AHEAD_MS } from '@/domain/queue';
@@ -88,23 +88,6 @@ export interface TodayStudy extends TodayPlan {
   dayEnd: Millis;
   /** Cards answered today that are done for today (the ring counts cards, not answers). */
   doneCards: number;
-  /** Modes with no unlocked card at all yet (Üretim / Boşluk open at Pekişiyor). */
-  locked: StudyMode[];
-}
-
-/** Modes whose card types have no live, unlocked card yet (walks only until the first one). */
-async function lockedModes(modes: readonly StudyMode[]): Promise<StudyMode[]> {
-  const out: StudyMode[] = [];
-  for (const m of modes) {
-    if (m === 'word') continue;
-    const any = await db.cards
-      .where('card_type')
-      .anyOf([...STUDY_MODE_CARD_TYPES[m]])
-      .filter((c) => c.deleted_at === null && c.unlocked)
-      .first();
-    if (!any) out.push(m);
-  }
-  return out;
 }
 
 export async function getTodayStudy(now: Millis = Date.now()): Promise<TodayStudy> {
@@ -133,8 +116,6 @@ export async function getTodayStudy(now: Millis = Date.now()): Promise<TodayStud
     if (q.nextLearningDue !== null && (nextLearningDue === null || q.nextLearningDue < nextLearningDue))
       nextLearningDue = q.nextLearningDue;
   }
-  const idle = modes.filter((m) => modeLeftToday(counts[m]) === 0);
-  const locked = idle.length ? await lockedModes(idle) : [];
   return {
     ...plan,
     counts,
@@ -153,7 +134,6 @@ export async function getTodayStudy(now: Millis = Date.now()): Promise<TodayStud
     nextLearningDue,
     dayEnd: queues.word.dayEnd,
     doneCards,
-    locked,
   };
 }
 

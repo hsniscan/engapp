@@ -26,6 +26,7 @@ export function RouteErrorPage() {
   return (
     <PageFrame width="reading" title={t(chunk ? 'routeError.chunkTitle' : 'routeError.title')} hideTitle>
       <EmptyState
+        pageTitle
         tone="error"
         title={t(chunk ? 'routeError.chunkTitle' : 'routeError.title')}
         description={t(chunk ? 'routeError.chunkBody' : 'routeError.body')}

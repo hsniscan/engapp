@@ -28,6 +28,8 @@
   --surface-sunken: light-dark(#e4e9f5, #0a0e1b);
   /* Inputs, chips, quiet buttons: shows on the page, on cards and in dialogs without a line */
   --field: light-dark(#eaeff8, #263050);
+  /* Loading placeholders: darker than the page by day, lighter at night, on the page and on cards */
+  --skeleton: light-dark(#e4e9f5, #2a3452);
   /* The empty part of a progress bar, on the page and on cards */
   --track: light-dark(#dbe2f0, #35416c);
   /* The place you are in, on the pale tab pill: always lighter than the pill */
@@ -67,22 +69,6 @@
   --danger-fg: light-dark(#ffffff, #ffffff);
   --danger-text: light-dark(#a23030, #f3a19c);
   --danger-soft: light-dark(#f9e6e5, #3b2126);
-
-  /* Answer ratings — ONE map everywhere (answer bar, summary, stats, docs):
-     Tekrar = red · Zor = ochre · İyi = night blue (the accent) · Kolay = sky blue.
-     graphic = dot/bar, text = label, soft = tinted button fill. */
-  --rating-again: light-dark(#c25050, #e08080);
-  --rating-again-text: light-dark(#983232, #f3a9a5);
-  --rating-again-soft: light-dark(#f9e8e7, #3b2329);
-  --rating-hard: light-dark(#b07d12, #d3a23e);
-  --rating-hard-text: light-dark(#7a5300, #e8c47c);
-  --rating-hard-soft: light-dark(#f7f0df, #33291a);
-  --rating-good: light-dark(#1b2547, #8fa3e6);
-  --rating-good-text: light-dark(#26366e, #b4c1f2);
-  --rating-good-soft: light-dark(#dbe2f4, #26315a);
-  --rating-easy: light-dark(#2f7fb5, #6ab0dd);
-  --rating-easy-text: light-dark(#1f5f8b, #a3d2f0);
-  --rating-easy-soft: light-dark(#e0eff8, #173047);
 
   /* Word stages — ONE sequential blue ramp everywhere (bars, pills, legends, rings):
      Yeni · Öğreniyor · Pekişiyor · Öğrenildi · Kalıcı (light → deep in light theme, dim → bright in dark). */

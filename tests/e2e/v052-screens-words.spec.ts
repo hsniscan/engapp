@@ -69,7 +69,7 @@ test('W2 screens: Kelimelerim, Tüm kelimelerim, word sheet, decks, tags, Kelime
   await shot(page, '01-kelimelerim-bos', true);
   await page.goto('/decks?tab=bank');
   await expect(
-    page.getByRole('heading', { name: 'Kelime Bankası henüz indirilmedi' }),
+    page.getByRole('heading', { name: 'Banka henüz indirilmedi' }),
   ).toBeVisible();
   await shot(page, '02-kelime-bankasi-yuklenemedi');
 

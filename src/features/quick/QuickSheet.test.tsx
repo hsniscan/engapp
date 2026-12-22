@@ -208,7 +208,7 @@ describe('QuickPage (web)', () => {
     });
   });
 
-  it('"Kelimeleri çıkar" hands the text to the share flow', async () => {
+  it('"Metindeki yeni kelimeleri bul" hands the text to the share flow', async () => {
     const text = 'The committee reluctantly postponed the decision.';
     const router = renderPage(`/quick?text=${encodeURIComponent(text)}`);
     fireEvent.click(await screen.findByTestId('quick-extract'));

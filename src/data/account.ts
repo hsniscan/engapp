@@ -196,6 +196,8 @@ export async function copyCardsFromOtherAccount(userId: string, snapshot: Remote
     };
 
     for (const t of db.tables) if (!KEEP_ON_COPY.has(t.name)) await t.clear();
+    // The pace belongs to the person who gave those answers.
+    await db.meta.delete(META.paceSamples);
     await setMeta(META.userId, userId);
     await setMeta(META.syncCursor, snapshot.nextSeq);
     await setMeta(META.lexiconCursor, 0);

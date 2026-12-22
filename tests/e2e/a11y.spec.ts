@@ -171,6 +171,7 @@ for (const width of [360, 1280]) {
       // "Süz ve sırala".
       await page.getByRole('button', { name: /^Süz ve sırala($|,)/ }).click();
       await expect(page.getByRole('dialog', { name: 'Süz ve sırala' })).toBeVisible();
+      await check(page, 'library-filter', tag);
       await page.keyboard.press('Escape');
       // The other two views, and Oku.
       await page.goto('/decks?tab=ready');

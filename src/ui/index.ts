@@ -26,6 +26,7 @@ export { PageFrame, TabHeader, type PageFrameProps, type TabHeaderProps } from '
 export {
   Eyebrow,
   SectionHeader,
+  sectionTitleClass,
   type EyebrowProps,
   type SectionHeaderProps,
 } from './SectionHeader';
@@ -67,4 +68,3 @@ export { TextField, type TextFieldProps } from './TextField';
 export { Toaster } from './Toast';
 export { setToastLimit, toast, type ToastOptions, type ToastTone, type UndoToastOptions } from './toast-store';
 export { Tooltip, TooltipProvider, type TooltipProps } from './Tooltip';
-export { ThemeSwitcher } from './ThemeSwitcher';

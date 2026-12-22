@@ -12,6 +12,8 @@ export interface SegmentedControlProps<V extends string> {
   /** Accessible name of the group (a visible legend unless hideLegend). */
   legend: string;
   hideLegend?: boolean;
+  /** The legend stands among settings rows and looks like their labels; default: a form label. */
+  rowLabel?: boolean;
   options: SegmentedOption<V>[];
   value: V;
   onValueChange: (value: V) => void;
@@ -27,6 +29,7 @@ export interface SegmentedControlProps<V extends string> {
 export function SegmentedControl<V extends string>({
   legend,
   hideLegend,
+  rowLabel,
   options,
   value,
   onValueChange,
@@ -37,7 +40,12 @@ export function SegmentedControl<V extends string>({
   const groupName = name ?? autoName;
   return (
     <fieldset className={cn('flex min-w-0 flex-col gap-1.5', className)}>
-      <legend className={cn('mb-1.5 px-2 text-ui text-fg-muted', hideLegend && 'sr-only')}>
+      <legend
+        className={cn(
+          rowLabel ? 'mb-2 text-body font-medium text-fg' : 'mb-1.5 px-2 text-ui text-fg-muted',
+          hideLegend && 'sr-only',
+        )}
+      >
         {legend}
       </legend>
       {/* Equal segments; with large text a segment keeps its words and the row wraps. */}

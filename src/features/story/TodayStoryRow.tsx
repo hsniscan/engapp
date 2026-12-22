@@ -48,7 +48,14 @@ function StoryCard({
 }
 
 /** `hideTextId`: the text the page already shows as "continue" (a story left unfinished). */
-export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null }) {
+export function TodayStoryRow({
+  hideTextId = null,
+  onKnown,
+}: {
+  hideTextId?: Id | null;
+  /** Called once it is known whether there is something to show. */
+  onKnown?: () => void;
+}) {
   const { t } = useTranslation();
   const auth = useAuth();
   const online = useOnline();
@@ -63,6 +70,14 @@ export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null })
       live.current = false;
     };
   }, []);
+
+  const known =
+    auth.status === 'unavailable' ||
+    (auth.status !== 'loading' && story !== undefined && (story !== null || inputs !== undefined));
+  const report = useRef(onKnown);
+  useEffect(() => {
+    if (known) report.current?.();
+  }, [known]);
 
   if (auth.status === 'unavailable' || auth.status === 'loading' || story === undefined) return null;
 
@@ -97,7 +112,7 @@ export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null })
       <StoryCard
         sub={t('story.guest')}
         action={
-          <Button variant="secondary" onClick={() => void auth.signIn()}>
+          <Button variant="secondary" leadingIcon="google" onClick={() => void auth.signIn()}>
             {t('story.signIn')}
           </Button>
         }

@@ -94,7 +94,7 @@ export function StoryEnd({ story }: { story: StoryInfo }) {
     >
       {story.questions.length > 0 && (
         <div className="flex flex-col gap-6">
-          <h2 id="story-questions" className="font-serif text-sheet font-normal text-ink">
+          <h2 id="story-questions" className="text-body font-semibold text-fg">
             {t('story.questions.title')}
           </h2>
           {story.questions.map((q, i) => (

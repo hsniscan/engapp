@@ -17,16 +17,8 @@ import { useAppSettings } from '@/features/settings/useAppSettings';
 import { formatNumber } from '@/features/stats/format';
 import { useWordStages } from '@/features/stats/useWordStages';
 import { useSyncStatus } from '@/sync/status';
-import {
-  buttonClasses,
-  cn,
-  Icon,
-  ListGroup,
-  ListRow,
-  PageFrame,
-  Skeleton,
-  SyncStatus,
-} from '@/ui';
+import { buttonClasses, cn, Icon, ListGroup, ListRow, PageFrame, Skeleton, SyncStatus } from '@/ui';
+import { cameFrom } from '@/features/settings/cameFrom';
 import { StreakLine } from './StreakLine';
 
 export function ProfilePage() {
@@ -43,6 +35,7 @@ export function ProfilePage() {
     <PageFrame
       width="reading"
       title={name}
+      tabTitle={t('pageTitle.profile')}
       description={
         auth.status === 'loading' ? (
           <Skeleton className="h-4 w-40" />
@@ -83,27 +76,30 @@ function SyncAlert() {
   if (sync.mode !== 'account' || sync.state !== 'error') return null;
   const quota = sync.error === 'quota';
   return (
-    <Link
-      to="/settings/hesap#senkron"
-      role="status"
-      data-testid="profile-sync-alert"
-      className={cn(
-        'flex min-h-16 items-center gap-3 rounded-card px-5 py-4 transition-colors duration-(--duration-micro) hover:brightness-[0.98]',
-        quota ? 'bg-warn-soft text-warn-text' : 'bg-danger-soft text-danger-text',
-      )}
-    >
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="text-body font-semibold">{quota ? t('sync.quota') : t('sync.error')}</span>
-        <span className="text-ui">
-          {quota
-            ? t('syncPanel.quotaHint')
-            : sync.stuck > 0
-              ? t('syncPanel.stuck', { count: sync.stuck })
-              : t('syncPanel.errorHint')}
+    <div role="status">
+      <Link
+        to="/settings/hesap#senkron"
+        data-testid="profile-sync-alert"
+        className={cn(
+          'flex min-h-16 items-center gap-3 rounded-card px-5 py-4 transition-colors duration-(--duration-micro) hover:brightness-[0.98]',
+          quota ? 'bg-warn-soft text-warn-text' : 'bg-danger-soft text-danger-text',
+        )}
+      >
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span className="text-body font-semibold">
+            {quota ? t('sync.quota') : t('sync.error')}
+          </span>
+          <span className="text-ui">
+            {quota
+              ? t('syncPanel.quotaHint')
+              : sync.stuck > 0
+                ? t('syncPanel.stuck', { count: sync.stuck })
+                : t('syncPanel.errorHint')}
+          </span>
         </span>
-      </span>
-      <Icon name="chevron-right" size={18} className="shrink-0" />
-    </Link>
+        <Icon name="chevron-right" size={18} className="shrink-0" />
+      </Link>
+    </div>
   );
 }
 
@@ -149,6 +145,7 @@ function Shortcuts() {
           />
           <ListRow
             to="/settings/bilinen-kelimeler"
+            state={cameFrom('profile')}
             title={t('profile.home.knownWords')}
             meta={known === undefined ? undefined : formatNumber(known)}
           />
@@ -196,19 +193,21 @@ function LevelRow() {
 function SyncRow() {
   const { t } = useTranslation();
   const sync = useSyncStatus();
-  const quota = sync.mode === 'account' && sync.state === 'error' && sync.error === 'quota';
-  const line = quota
-    ? t('sync.quotaShort')
-    : sync.mode === 'account' && sync.state === 'synced' && sync.lastSyncAt
+  // A failure is said once, by the card at the top (SyncAlert); the row keeps the last good time.
+  const failed = sync.mode === 'account' && sync.state === 'error';
+  const line =
+    sync.mode === 'account' && sync.lastSyncAt && (failed || sync.state === 'synced')
       ? t('syncPanel.lastSync', { when: formatSince(sync.lastSyncAt) })
-      : syncTitle(t, sync);
+      : failed
+        ? undefined
+        : syncTitle(t, sync);
   return (
     <ListRow
       to="/settings/hesap#senkron"
       title={t('profile.home.sync')}
       description={line}
       trailing={
-        sync.mode === 'account' && !quota && sync.state !== 'synced' ? (
+        sync.mode === 'account' && !failed && sync.state !== 'synced' ? (
           <SyncStatus state={sync.state} pendingCount={sync.pending} />
         ) : undefined
       }

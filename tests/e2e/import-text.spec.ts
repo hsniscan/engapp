@@ -21,7 +21,7 @@ test('signed in: paste text → saved text + preview (edit, deselect) → cards 
   await page.getByLabel('Başlık').fill('Şehirler ve iklim');
   // v0.5.1: one result for every text; extraction saves the text first and opens the job.
   await expect(page.getByTestId('open-in-reader')).toBeVisible();
-  await page.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }).click();
+  await page.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }).click();
   await expect(page).toHaveURL(/\/import\//);
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   expect(backend.count('ai-extract')).toBe(1);
@@ -31,7 +31,7 @@ test('signed in: paste text → saved text + preview (edit, deselect) → cards 
   // Smart extraction (B1): the four B1 phrases and the two lower words are pre-selected; the
   // B2 words wait unselected in "Senin için"; the three C1/C2 items are only counted.
   await expect(page.getByTestId('smart-summary')).toHaveText(
-    'B1 seviyene göre bu metinde 12 aday: senin için 9, kolay 0, zaten bildiğin 0. Seviyenin bir üstünü aşan 3 aday önerilmedi.',
+    'B1 seviyene göre bu metinde 12 kelime: senin için 9, kolay 0, zaten bildiğin 0. Seviyenin çok üstünde olan 3 kelime önerilmedi.',
   );
   await expect(page.getByText('6/9 seçili').first()).toBeVisible();
 
@@ -67,7 +67,7 @@ test('signed in: paste text → saved text + preview (edit, deselect) → cards 
   // Same text again: answered from this device's chunk cache, zero ai-extract requests.
   await page.goto('/add?tab=paste');
   await page.getByLabel('İngilizce metin').fill(TEXT);
-  await page.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }).click();
+  await page.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }).click();
   await expect(page).toHaveURL(/\/import\//);
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   expect(backend.count('ai-extract')).toBe(1);
@@ -85,7 +85,7 @@ test('another device (fresh browser): the same text is answered by the server ca
 }) => {
   await page.goto('/add?tab=paste');
   await page.getByLabel('İngilizce metin').fill(TEXT);
-  await page.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }).click();
+  await page.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }).click();
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   expect(backend.model.calls).toBe(1);
 
@@ -96,7 +96,7 @@ test('another device (fresh browser): the same text is answered by the server ca
   const page2 = await ctx2.newPage();
   await page2.goto('/add?tab=paste');
   await page2.getByLabel('İngilizce metin').fill(TEXT);
-  await page2.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }).click();
+  await page2.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }).click();
   await expect(page2.getByTestId('smart-summary')).toBeVisible();
   expect(backend.count('ai-extract')).toBe(2); // the request is made ...
   expect(backend.model.calls).toBe(1); // ... but the model is not called again
@@ -108,7 +108,7 @@ test('"Metni oku": the text behind an extraction opens in the reader (v0.5.1)', 
   await page.goto('/add?tab=paste');
   await page.getByLabel('İngilizce metin').fill(TEXT);
   await page.getByLabel('Başlık').fill('Şehirler ve iklim');
-  await page.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }).click();
+  await page.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }).click();
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   expect(backend.count('ai-extract')).toBe(1);
   await page.getByTestId('read-text').click();

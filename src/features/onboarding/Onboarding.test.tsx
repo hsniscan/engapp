@@ -51,7 +51,7 @@ describe('first-run onboarding on Bugün', () => {
     try {
       renderRoute(<HomeScreen />);
       const welcome = await screen.findByTestId('onboarding-welcome');
-      expect(within(welcome).getByTestId('onboarding-signin')).toHaveTextContent('Giriş yap');
+      expect(within(welcome).getByTestId('onboarding-signin')).toHaveTextContent('Google ile giriş yap');
       expect(within(welcome).getByText(/Zaten hesabın var mı/)).toBeInTheDocument();
     } finally {
       setAuthStateForTesting({ status: 'unavailable', user: null });

@@ -67,7 +67,7 @@ export function PrivacyPage({ lang }: { lang: 'tr' | 'en' }) {
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-6">
             <h2
               id={`${s.id}-h`}
-              className="mb-3 font-serif text-heading text-ink"
+              className="mb-3 text-body font-semibold text-fg"
             >
               {i + 1}. {s.heading}
             </h2>

@@ -20,10 +20,11 @@ import {
   RecognitionFront,
   type StudyCardProps,
 } from '@/features/review/StudyCards';
+import { answerClass, answerIconClass } from '@/features/review/answerButtons';
 import { StudyFrame } from '@/features/review/StudyFrame';
 import { useSpeech } from '@/features/review/useSpeech';
 import { requestSync } from '@/sync';
-import { Button, buttonClasses, EmptyState, ProgressBar, Skeleton } from '@/ui';
+import { Button, buttonClasses, EmptyState, Icon, ProgressBar, Skeleton } from '@/ui';
 import { HandsFreeScreen } from './HandsFreeScreen';
 import { PracticeSummary } from './PracticeSummary';
 import { usePracticeSession } from './usePracticeSession';
@@ -77,10 +78,10 @@ export function PracticeScreen() {
       if (e.key === ' ' || e.code === 'Space') {
         if (target?.closest('button, a')) return;
         e.preventDefault();
-        if (s.phase === 'card' && !s.flipped) session.flip();
+        if (s.phase === 'card' && !s.flipped) session.flip('key');
       } else if ((e.key === '1' || e.key === '2') && s.phase === 'card' && s.flipped) {
         e.preventDefault();
-        session.answer(e.key === '1' ? 'unknown' : 'known');
+        session.answer(e.key === '1' ? 'unknown' : 'known', 'key');
       }
     };
     window.addEventListener('keydown', onKey);
@@ -128,6 +129,7 @@ export function PracticeScreen() {
       <StudyFrame top={top()}>
         <h1 className="sr-only">{t('practice.title')}</h1>
         <EmptyState
+          pageTitle
           title={t('practice.empty')}
           action={
             <Link to="/study/more" className={buttonClasses({ size: 'lg' })}>
@@ -159,8 +161,7 @@ export function PracticeScreen() {
     speakText: speech.speak,
   };
   const choose = (result: PracticeResult, keyboard: boolean) => {
-    if (keyboard) focusAfter.current = 'show';
-    session.answer(result);
+    if (session.answer(result) && keyboard) focusAfter.current = 'show';
   };
 
   const progress = (
@@ -179,8 +180,7 @@ export function PracticeScreen() {
     </>
   );
   const flip = (keyboard: boolean) => {
-    if (keyboard) focusAfter.current = 'answers';
-    session.flip();
+    if (session.flip() && keyboard) focusAfter.current = 'answers';
   };
 
   return (
@@ -194,16 +194,18 @@ export function PracticeScreen() {
             tabIndex={-1}
             role="group"
             aria-label={t('practice.group')}
-            className="flex gap-2.5 outline-none"
+            className="@container flex gap-2.5 outline-none"
           >
             <Button
               variant="tonal"
-              className={ANSWER}
+              className={answerClass}
               onClick={(e) => choose('unknown', e.detail === 0)}
             >
+              <Icon name="x" size={21} strokeWidth={2} className={answerIconClass} />
               {t('practice.dontKnow')}
             </Button>
-            <Button className={ANSWER} onClick={(e) => choose('known', e.detail === 0)}>
+            <Button className={answerClass} onClick={(e) => choose('known', e.detail === 0)}>
+              <Icon name="check" size={21} strokeWidth={2} className={answerIconClass} />
               {t('practice.know')}
             </Button>
           </div>
@@ -237,8 +239,6 @@ export function PracticeScreen() {
     </StudyFrame>
   );
 }
-
-const ANSWER = 'min-h-16 min-w-0 flex-1 px-2 text-lead';
 
 /** The question side: the same faces as the study session; nothing is typed in practice. */
 function PracticeFront({ view, speech, onFlip }: StudyCardProps & { onFlip: () => void }) {

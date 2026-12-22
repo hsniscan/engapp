@@ -78,7 +78,7 @@ describe('Bugün', () => {
     await answerCard({ card_id: first!.card_id, rating: 4, duration_ms: 5000 });
     expect(await screen.findByRole('progressbar', { name: 'Bugünün kelime çalışması' })).toHaveAttribute(
       'aria-valuetext',
-      'Bugün 1 / 2 kart',
+      'Bugün 1 / 2 kelime',
     );
     await waitFor(() => expect(screen.getByTestId('start-study')).toHaveTextContent('Devam et'));
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Bugün 1 kelime');
@@ -86,7 +86,7 @@ describe('Bugün', () => {
     await answerCard({ card_id: second!.card_id, rating: 4, duration_ms: 5000 });
     const done = await screen.findByTestId('today-hero-done');
     expect(within(done).getByRole('heading', { name: 'Bugünlük tamam' })).toBeInTheDocument();
-    expect(within(done).getByText('2 yeni kart')).toBeInTheDocument();
+    expect(within(done).getByText('2 yeni kelime')).toBeInTheDocument();
     expect(within(done).getByRole('status')).toHaveTextContent(/Sıradaki çalışma|Yarın/);
     expect(screen.queryByRole('link', { name: /Devam et|başla/ })).toBeNull();
     expect(await db.daily_activity.count()).toBe(1);
@@ -137,7 +137,7 @@ describe('Bugün', () => {
     renderRoute(<HomeScreen />);
     fireEvent.click(await screen.findByTestId('today-streak'));
     const sheet = await screen.findByTestId('streak-sheet');
-    expect(sheet).toHaveTextContent('en az bir kart');
+    expect(sheet).toHaveTextContent('en az bir kelime');
     expect(await within(sheet).findByTestId('streak-protection')).toHaveTextContent(
       'Bu ay 2 / 2 koruma kaldı.',
     );
@@ -168,8 +168,8 @@ describe('Bugün', () => {
     await setMeta(STAGE_RULE_NOTE_KEY, false);
     renderRoute(<HomeScreen />);
     const note = await screen.findByTestId('stage-rule-note');
-    expect(note).toHaveTextContent('Öğrenilmiş sayma kuralı değişti');
-    expect(note).toHaveTextContent('üç ayrı günde doğru bilinince öğrenildi sayılıyor');
+    expect(note).toHaveTextContent('“Öğrenildi” kuralı değişti');
+    expect(note).toHaveTextContent('üç ayrı günde doğru bilinince “Öğrenildi” sayılıyor');
     fireEvent.click(within(note).getByRole('button', { name: 'Kapat' }));
     await notesSettled();
     expect(screen.queryByTestId('stage-rule-note')).toBeNull();

@@ -51,11 +51,6 @@ export function isLearnedStage(stage: WordStage): boolean {
   return stage === 'learned' || stage === 'mastered';
 }
 
-/** Filled segments of the 4-part stage bar: new 0, learning 1, consolidating 2, learned 3, mastered 4. */
-export function stageLevel(stage: WordStage): number {
-  return WORD_STAGES.indexOf(stage);
-}
-
 /**
  * Progress towards Öğrenildi in counted reviews, for the chip ("Pekişiyor · 2/3").
  * consolidating: min(ramp_step, 2) of 3; new/learning: 0 of 3; learned/mastered: 3 of 3.

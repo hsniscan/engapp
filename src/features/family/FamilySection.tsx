@@ -90,7 +90,7 @@ function WordFamily({
       {(headingId) => (
         <>
           <div className="flex flex-col gap-1.5">
-            <h3 id={headingId} className="font-serif text-word font-normal text-ink">
+            <h3 id={headingId} className="text-body font-semibold text-fg">
               {t('family.title')}
             </h3>
             {family && <p className="text-ui text-fg-muted">{t('family.hint')}</p>}
@@ -125,7 +125,7 @@ function MorphemeWords({ index, note, words }: { index: MorphologyIndex; note: N
       {(headingId) => (
         <>
           <div className="flex flex-col gap-1.5">
-            <h3 id={headingId} className="font-serif text-word font-normal text-ink">
+            <h3 id={headingId} className="text-body font-semibold text-fg">
               {t('family.yourWords')}
             </h3>
             {explanation && <p className="text-ui text-fg-muted">{explanation}</p>}

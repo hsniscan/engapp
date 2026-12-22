@@ -273,7 +273,7 @@ test('a guest can pick words; making the text asks for sign-in', async ({ page }
 
 test('CSV / word list: a typed list becomes the user’s own cards, no account', async ({ page }) => {
   await page.goto('/import/csv');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('CSV ya da kelime listesi');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Kelime listesi');
   await page
     .getByLabel('Ya da listeyi buraya yapıştır')
     .fill('give up - vazgeçmek\nbank;kıyı;We sat on the bank of the river.\nrecipe, tarif');

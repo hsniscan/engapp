@@ -144,7 +144,8 @@ export function DeckCatalog({
 
       <section aria-labelledby="dc-level">
         <SectionHeader id="dc-level" title={t('deckHub.discover.byLevel')} className={HEAD} />
-        <ul className="grid grid-cols-2 gap-3 min-[350px]:grid-cols-3">
+        {/* Three in a row; two when large text needs the room. */}
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(6rem,(100%-1.5rem)/3),1fr))] gap-3">
           {view.levels.map((d) => {
             const lv = (d.spec as { level: CefrLevel }).level;
             const mine = lv === data.level;
@@ -251,7 +252,7 @@ function Featured({ deck, idx }: { deck: DeckCard; idx: OwnedIndex }) {
       className="flex flex-col rounded-sheet bg-accent-soft px-6 py-7 sm:px-8"
     >
       <p className="text-ui text-fg-muted">{t('deckHub.discover.featured')}</p>
-      <h2 id="dc-featured" className="mt-1 font-serif text-sheet text-ink">
+      <h2 id="dc-featured" className="mt-1 text-body font-semibold text-fg">
         {specTitle(t, deck.spec)}
       </h2>
       {sample.length > 0 && (

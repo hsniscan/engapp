@@ -10,7 +10,7 @@ export type ButtonVariant = 'primary' | 'secondary' | 'tonal' | 'ghost' | 'dange
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 const base =
-  'relative inline-flex select-none items-center justify-center gap-2 rounded-full font-semibold ' +
+  'relative inline-flex select-none items-center justify-center gap-2 rounded-full text-center font-semibold ' +
   'transition-[background-color,border-color,color,transform] duration-(--duration-micro) ease-standard ' +
   'motion-safe:active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 aria-busy:cursor-progress';
 

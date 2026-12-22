@@ -403,7 +403,7 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
           return (
             <section key={s} aria-labelledby={headingId} className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2">
-                <h2 id={headingId} className="m-0 font-serif text-word font-normal text-ink">
+                <h2 id={headingId} className="m-0 text-body font-semibold text-fg">
                   {s === 'for_you' ? (
                     <span className="inline-flex items-baseline gap-2">
                       {t(`importer.preview.sections.${s}`)}{' '}

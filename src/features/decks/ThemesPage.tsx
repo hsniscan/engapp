@@ -141,7 +141,7 @@ function StartView() {
         description={t('themes.signIn')}
         action={
           auth.status === 'guest' ? (
-            <Link to="/auth" className={buttonClasses({ variant: 'primary' })}>
+            <Link to="/auth" className={buttonClasses({ variant: 'secondary' })}>
               {t('themes.signInAction')}
             </Link>
           ) : undefined
@@ -154,7 +154,7 @@ function StartView() {
     return (
       <div className="flex flex-col items-start gap-4 px-2 py-6" aria-live="polite">
         <Spinner size={24} />
-        <p className="font-serif text-heading text-ink">{t('themes.running')}</p>
+        <p className="text-body font-semibold text-fg">{t('themes.running')}</p>
         {progress.total > 1 && (
           <p className="tabular text-meta text-fg-muted">
             {t('themes.runningStep', { done: progress.done + 1, total: progress.total })}
@@ -252,40 +252,68 @@ function PreviewView({ preview }: { preview: ThemePreview }) {
 
   const visible = preview.groups.filter((g) => g.note_ids.some((id) => live.has(id)));
 
+  // Nothing to look over: say so and go back. The empty answer is dropped on the way, so the next
+  // visit starts afresh.
+  if (visible.length === 0)
+    return (
+      <EmptyState
+        title={t('themes.noGroups')}
+        description={t('themes.noGroupsBody')}
+        action={
+          <Button
+            variant="secondary"
+            onClick={async () => {
+              await navigate('/decks');
+              await discardThemePreview().catch((e: unknown) => logError(e, 'themes.discard'));
+            }}
+          >
+            {t('common.back')}
+          </Button>
+        }
+      />
+    );
+
   return (
     <div className="flex flex-col gap-4">
-      {visible.length === 0 ? (
-        <EmptyState title={t('themes.noGroups')} />
-      ) : (
-        <>
-          <p className="px-2 text-ui text-fg-muted">
-            {t('themes.summary', { count: visible.length })}
-          </p>
-          <ul aria-label={t('themes.groupsLabel')} className="flex flex-col gap-3">
-            {visible.map((g) => (
-              <GroupCard
-                key={g.key}
-                group={g}
-                terms={notes}
-                existing={
-                  !!tags &&
-                  hasTag(
-                    tags.map((x) => x.tag),
-                    g.name,
-                  )
-                }
-                onEdit={(fn) => edit(g.key, fn)}
-              />
-            ))}
-          </ul>
-        </>
-      )}
+      <p className="px-2 text-ui text-fg-muted">
+        {t('themes.summary', { count: visible.length })}
+      </p>
+      <ul aria-label={t('themes.groupsLabel')} className="flex flex-col gap-3">
+        {visible.map((g) => (
+          <GroupCard
+            key={g.key}
+            group={g}
+            terms={notes}
+            existing={
+              !!tags &&
+              hasTag(
+                tags.map((x) => x.tag),
+                g.name,
+              )
+            }
+            onEdit={(fn) => edit(g.key, fn)}
+          />
+        ))}
+      </ul>
 
-      <div className="sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 mt-2 grid grid-cols-2 gap-2 rounded-full bg-surface-raised p-1.5 shadow-overlay sm:flex sm:items-center sm:justify-end md:bottom-4">
-        <Button variant="ghost" onClick={() => setDiscard(true)} disabled={busy}>
+      <div className="sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 mt-2 flex flex-wrap items-stretch gap-2 rounded-4xl bg-surface-raised p-1.5 shadow-overlay sm:justify-end md:bottom-4">
+        {/* Side by side; at large text sizes one under the other. */}
+        <Button
+          variant="ghost"
+          wrap
+          onClick={() => setDiscard(true)}
+          disabled={busy}
+          className="min-w-[8.5rem] flex-1 sm:flex-none"
+        >
           {t('themes.discard')}
         </Button>
-        <Button onClick={() => void save()} loading={busy} disabled={busy || accepted.length === 0}>
+        <Button
+          wrap
+          onClick={() => void save()}
+          loading={busy}
+          disabled={busy || accepted.length === 0}
+          className="min-w-[8.5rem] flex-1 sm:flex-none"
+        >
           {accepted.length ? t('themes.save', { count: accepted.length }) : t('themes.saveNone')}
         </Button>
       </div>
@@ -337,7 +365,7 @@ function GroupCard({
         <div className="flex items-start justify-between gap-3">
           <h2
             id={headingId}
-            className="min-w-0 pt-0.5 font-serif text-word text-ink"
+            className="min-w-0 pt-0.5 text-body font-semibold text-fg"
           >
             <span className={cn(group.rejected && 'text-fg-muted line-through decoration-1')}>
               {clean || group.suggested}
@@ -375,7 +403,7 @@ function GroupCard({
                   key={id}
                   className="inline-flex h-10 items-center gap-0.5 rounded-full bg-field pr-1 pl-4"
                 >
-                  <span lang="en" className="font-serif text-ui text-fg">
+                  <span lang="en" className="font-serif text-ui text-ink">
                     {terms.get(id)}
                   </span>
                   <button

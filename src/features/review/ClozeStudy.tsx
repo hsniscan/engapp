@@ -156,7 +156,7 @@ export function ClozeStudy(kp: KindProps) {
               type="button"
               data-testid="cloze-choice"
               onClick={() => choose(i)}
-              className="min-h-15 min-w-0 rounded-[1.875rem] bg-field px-1.5 py-1.5 font-serif text-lead wrap-break-word text-fg transition-[background-color,transform] duration-(--duration-micro) ease-standard hover:bg-field-hover motion-safe:active:scale-[0.98]"
+              className="min-h-15 min-w-0 rounded-[1.875rem] bg-field px-1.5 py-1.5 font-serif text-lead wrap-break-word text-ink transition-[background-color,transform] duration-(--duration-micro) ease-standard hover:bg-field-hover motion-safe:active:scale-[0.98]"
             >
               <span lang="en">{c.term}</span>
             </button>
@@ -185,7 +185,7 @@ export function ClozeStudy(kp: KindProps) {
               pickedWrong && (
                 <p className="text-ui text-fg-muted">
                   {t('study.cloze.pickedWord')}{' '}
-                  <span lang="en" data-choice="picked" className="font-serif text-title text-fg">
+                  <span lang="en" data-choice="picked" className="font-serif text-title text-ink">
                     {pickedWrong.term}
                   </span>
                   {pickedWrong.meaning && <span className="text-fg"> = {pickedWrong.meaning}</span>}

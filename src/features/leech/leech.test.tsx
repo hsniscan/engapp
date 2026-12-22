@@ -150,7 +150,7 @@ describe('leech in the review session', () => {
     expect(await screen.findByTestId('leech-sheet')).toBeInTheDocument();
   });
 
-  it('from 3 lapses the card is "Zorlanıyor" and its back recommends one path (v0.5.3 B5)', async () => {
+  it('from 3 lapses the card is "Zorlanıyorsun" and its back recommends one path (v0.5.3 B5)', async () => {
     await forget(bankRecognition, 3);
     const sense = (await db.senses.toArray()).find((s) => s.meaning_tr === 'banka')!;
     await saveOwnMnemonic(sense.id, 'Banka, bank: para koyduğun bank.');
@@ -165,7 +165,7 @@ describe('leech in the review session', () => {
     await user.click(screen.getByRole('button', { name: 'Kart seçenekleri' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Kelime bilgisi' }));
     const info = await screen.findByTestId('card-info');
-    expect(within(info).getByTestId('struggling-marker')).toHaveTextContent('Zorlanıyor');
+    expect(within(info).getByTestId('struggling-marker')).toHaveTextContent('Zorlanıyorsun');
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByTestId('card-info')).not.toBeInTheDocument());
     await press(' ');

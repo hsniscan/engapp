@@ -335,6 +335,27 @@ export async function getStudyQueues(
 }
 
 /**
+ * Every mode's queue as it is, and as it would be with `step` more new cards, from one read
+ * ("Biraz daha çalış", getMoreStudyOverview).
+ */
+export async function getStudyQueuesWithStep(
+  step: number,
+  now: Millis = Date.now(),
+): Promise<{ queues: Record<StudyMode, StudyQueue>; stepped: Record<StudyMode, StudyQueue> }> {
+  // As in getStudyQueue (inline on purpose).
+  const hidden = new Set<Id>(await db.cards.where('card_type').equals('image').primaryKeys());
+  for (const id of await hiddenDictationCards()) hidden.add(id);
+  return db.transaction('r', queueTables(), async () => {
+    const base = await readQueueBase({}, null, hidden, now);
+    const all = (moreNew: number) =>
+      Object.fromEntries(
+        STUDY_MODES.map((studyMode) => [studyMode, queueFromBase(base, { learnAheadMs: 0, moreNew, studyMode })]),
+      ) as Record<StudyMode, StudyQueue>;
+    return { queues: all(0), stepped: all(step) };
+  });
+}
+
+/**
  * "Karışık çalış" (ADR 0055): the four study modes' own queues in one session, so the mixed
  * session holds exactly the cards the modes show (their shares of the new-card budget, the
  * shared catch-up budget, Dikte when this device can read its sentences). Due learning steps

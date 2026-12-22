@@ -90,7 +90,7 @@ test.describe('PWA', () => {
       // A new version: the registration gets a new worker script that installs and waits
       // (registerType prompt). Registered here as another URL, so the preview server can serve it.
       await page.evaluate(() => navigator.serviceWorker.register('/sw.js?next-deploy', { scope: '/' }));
-      const toastText = page.getByText('Yeni sürüm hazır — yenile', { exact: true });
+      const toastText = page.getByText('Yeni sürüm hazır', { exact: true });
       await expect(toastText).toBeVisible();
       // A controlled page keeps the new worker waiting; with no client the browser activates it
       // at once, and "Yenile" must still bring the page onto it (it used to do nothing).

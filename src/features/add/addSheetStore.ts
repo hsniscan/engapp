@@ -69,6 +69,8 @@ export function useAddSheetOpen(): boolean {
 
 /** Where the sheet sends a pasted text: "Metin ekle", with the text already in its box. */
 export const PASTE_HREF = '/add?tab=paste';
+/** Where a pasted list of words with meanings goes on. */
+export const LIST_HREF = '/import/csv';
 
 /** The router state that carries it (a text can be far too long for an address). */
 export const pastedTextState = (text: string) => ({ pastedText: text });

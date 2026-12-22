@@ -256,7 +256,7 @@ function WordList({
   const full = picks.length >= MAX_PICKS;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3" data-testid={testId}>
-      <h2 id={id} className="px-2 font-serif text-word font-normal text-ink">
+      <h2 id={id} className="px-2 text-body font-semibold text-fg">
         {title}
       </h2>
       <ul className="flex flex-wrap gap-2">
@@ -482,7 +482,7 @@ function OptionsStep({
         data-testid="compose-loading"
       >
         <Spinner size={24} />
-        <p className="font-serif text-sheet font-normal text-ink">{t('compose.writing')}</p>
+        <p className="text-body font-semibold text-fg">{t('compose.writing')}</p>
         <p className="text-body text-fg-muted">{t('compose.writingHint')}</p>
       </div>
     );

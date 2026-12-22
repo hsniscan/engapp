@@ -57,7 +57,8 @@ export function routeShared(input: SharedInput): ShareRoute {
   const words = countWords(body);
   if (words === 0) return { kind: 'empty' };
   if (words <= MAX_TERM_WORDS) {
-    const term = cleanTerm(body);
+    // From the text as it came: `rest` has lost the hyphen of "-ness".
+    const term = cleanTerm(rest ? text : body);
     return term ? { kind: 'term', term } : { kind: 'empty' };
   }
   return { kind: 'text', text: body, title: rest ? title : null };

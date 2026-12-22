@@ -89,7 +89,7 @@ describe('learning steps later today', () => {
     await waitFor(() => expect(screen.getByText('Salı, 16 Haziran')).toBeInTheDocument());
     await waitFor(() =>
       expect(within(screen.getByTestId('today-hero-done')).getByRole('heading')).toHaveTextContent(
-        'Bugün kart yok',
+        'Bugün kelime yok',
       ),
     );
     expect(await screen.findByTestId('extra-study')).toHaveAttribute('href', '/study');

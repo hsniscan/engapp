@@ -4,7 +4,7 @@
 // on this device. No account, no AI.
 import { useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { logError } from '@/data';
 import { importWordList, type WordListResult } from '@/data/wordList';
 import { decodeTextBytes } from '@/domain/textEncoding';
@@ -15,6 +15,7 @@ import {
   swapListColumns,
 } from '@/domain/wordList';
 import { locateTerm } from '@/features/cards/locateTerm';
+import { readPastedText } from '@/features/add/addSheetStore';
 import { AddFlowPage, StickyBar } from '@/features/add/ui';
 import { Button, Card, ProgressBar, Term, TextArea, buttonClasses, toast } from '@/ui';
 
@@ -25,7 +26,9 @@ const SHOWN = 8;
 export function CsvImportPage() {
   const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState('');
+  // A list pasted into the Ekle sheet arrives here with the navigation.
+  const location = useLocation();
+  const [text, setText] = useState(() => readPastedText(location.state));
   const [fileName, setFileName] = useState<string | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
   const [busy, setBusy] = useState<number | null>(null);
@@ -84,7 +87,7 @@ export function CsvImportPage() {
     return (
       <AddFlowPage title={t('wordList.title')}>
         <div className="flex flex-col gap-3 px-2" role="status" data-testid="word-list-done">
-          <p className="font-serif text-sheet font-normal text-ink">
+          <p className="text-body font-semibold text-fg">
             {t('wordList.done', { count: result.created })}
           </p>
           <ul className="flex flex-col gap-1 text-body text-fg-muted">
@@ -174,7 +177,7 @@ export function CsvImportPage() {
 
         {rows.length > 0 && (
           <section aria-labelledby="word-list-preview" className="flex flex-col gap-2 px-2">
-            <h2 id="word-list-preview" className="font-serif text-word font-normal text-ink">
+            <h2 id="word-list-preview" className="text-body font-semibold text-fg">
               {t('wordList.preview', { count: rows.length })}
             </h2>
             <ul className="flex flex-col divide-y divide-border">

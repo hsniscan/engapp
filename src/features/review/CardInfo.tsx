@@ -1,6 +1,7 @@
 // "Kelime bilgisi" in the card's menu (ADR 0092): what used to stand above the word as pills. The
 // stage and what the stages mean, how often the card was forgotten, and the word's level.
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import type { CardView } from '@/data';
 import { isStruggling } from '@/domain/leech';
 import { LeechBadge } from '@/features/leech';
@@ -44,6 +45,13 @@ export function CardInfoDialog({ view, revealed, open, onOpenChange }: CardInfoP
             </p>
             <LevelExplanation level={level} />
             <p className="text-ui text-fg-muted">{t('wordLevel.changeHint')}</p>
+            {/* The level lists ask for credit (CC BY-SA): one tap from every level shown. */}
+            <Link
+              to="/settings/kaynaklar"
+              className="flex min-h-11 items-center rounded-full text-ui text-accent-text underline underline-offset-4"
+            >
+              {t('sources.title')}
+            </Link>
           </div>
         )}
       </div>

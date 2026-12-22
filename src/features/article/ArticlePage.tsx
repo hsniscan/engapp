@@ -41,7 +41,7 @@ export function ArticlePage() {
           body={t('article.guestBody')}
           testId="article-signin"
         >
-          <Link to="/add?tab=paste" className={buttonClasses({ variant: 'ghost' })}>
+          <Link to="/add?tab=paste" className={buttonClasses({ variant: 'ghost', wrap: true })}>
             {t('article.pasteCta')}
           </Link>
         </SignInNeeded>

@@ -67,6 +67,7 @@ export function SuggestedDeckPage() {
     return (
       <PageFrame back={back} title={t('deckHub.suggested.notFound')} hideTitle>
         <EmptyState
+          pageTitle
           title={t('deckHub.suggested.notFound')}
           description={t('deckHub.suggested.notFoundBody')}
           action={
@@ -347,6 +348,7 @@ function SuggestedBody({
           {visibleAll.length > shown && (
             <Button
               variant="ghost"
+              wrap
               className="self-center"
               onClick={() => setShown((n) => n + PAGE * 4)}
             >

@@ -271,7 +271,7 @@ function Paths({
 
   return (
     <>
-      <ul className="-mx-2 divide-y divide-border" aria-label={t('leech.sheetTitle')}>
+      <ul className="-mx-1 divide-y divide-border" aria-label={t('leech.sheetTitle')}>
         {paths.map((p) => (
           <Path key={p.id} {...p} />
         ))}

@@ -180,7 +180,7 @@ test('signed in: levels stored with the lexicon by ai-extract; an AI guess has a
   await page.goto('/add?tab=paste');
   await expect(page.getByRole('status', { name: 'Eşitleme durumu: Eşitlendi' })).toBeVisible();
   await page.getByLabel('İngilizce metin').fill(specs.map((s) => s.sentence).join(' '));
-  await page.getByRole('button', { name: 'Kelimeleri çıkar' }).click();
+  await page.getByRole('button', { name: 'Metindeki yeni kelimeleri bul' }).click();
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   expect(backend.model.calls).toBe(1);
   await page.getByRole('checkbox', { name: 'cut corners seç' }).click();

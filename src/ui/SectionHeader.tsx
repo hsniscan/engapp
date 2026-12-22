@@ -1,6 +1,9 @@
 import type { ElementType, ReactNode } from 'react';
 import { cn } from './cn';
 
+/** The look of a section title, for a heading that cannot use SectionHeader itself. */
+export const sectionTitleClass = 'text-body font-semibold text-fg';
+
 export interface EyebrowProps {
   children: ReactNode;
   className?: string;
@@ -33,7 +36,10 @@ export interface SectionHeaderProps {
   className?: string;
 }
 
-/** Title of a section inside a page: 23 px serif, optional eyebrow/description/action. */
+/**
+ * Title of a section inside a page or a sheet: 16 px semibold sans, as in the "Oku" sample. The
+ * serif is for page, sheet and dialog titles only (ADR 0092).
+ */
 export function SectionHeader({
   title,
   as: H = 'h2',
@@ -44,10 +50,11 @@ export function SectionHeader({
   className,
 }: SectionHeaderProps) {
   return (
-    <div className={cn('mb-3 flex items-center justify-between gap-3 px-2', className)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <div className={cn('mb-3 flex flex-wrap items-center justify-between gap-x-3 px-2', className)}>
+      {/* With large text the action goes under the title instead of squeezing it. */}
+      <div className="flex min-w-0 flex-[1_1_7rem] flex-col gap-1">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <H id={id} className="font-serif text-word font-normal text-ink">
+        <H id={id} className={sectionTitleClass}>
           {title}
         </H>
         {description && <p className="text-meta text-fg-muted">{description}</p>}

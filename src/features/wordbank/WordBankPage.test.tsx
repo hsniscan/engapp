@@ -200,7 +200,7 @@ describe('word bank (Kelimeler › Banka)', () => {
   it('explains an empty bank in plain words when there is no server to download it from', async () => {
     renderBank();
     expect(
-      await screen.findByText('Kelime Bankası şu an yüklenemiyor. İnternet gelince yüklenecek.'),
+      await screen.findByText('Banka şu an yüklenemiyor. İnternet gelince yüklenecek.'),
     ).toBeInTheDocument();
   });
 

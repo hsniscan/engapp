@@ -177,7 +177,11 @@ test('Keşfet’s content now: texts in Oku, ready decks and words in Kelimeler,
   const library = page.getByRole('list', { name: 'Metinler', exact: true });
   await expect(library.getByRole('listitem')).toHaveCount(3);
   // A text opens in the reader, without the tab bar.
-  await library.getByRole('listitem').filter({ hasText: 'The Late Train' }).getByRole('button').click();
+  await library
+    .getByRole('listitem')
+    .filter({ hasText: 'The Late Train' })
+    .getByRole('button')
+    .click();
   await expect(page).toHaveURL(/\/oku\//);
   await expect(tabBar(page)).toBeHidden();
   await page.goto('/oku?kitaplik=1');
@@ -219,8 +223,8 @@ test('offline, nothing downloaded: a friendly note and a retry, never developer 
   await page.route(`${SUPABASE_URL}/rest/v1/word_bank**`, (r) => r.abort('internetdisconnected'));
   for (const [path, title, retry] of [
     ['/oku', 'Kitaplık henüz boş', 'Yeniden dene'],
-    ['/decks?tab=ready', 'Kelime Bankası henüz indirilmedi', 'Tekrar dene'],
-    ['/decks?tab=bank', 'Kelime Bankası henüz indirilmedi', 'Tekrar dene'],
+    ['/decks?tab=ready', 'Banka henüz indirilmedi', 'Tekrar dene'],
+    ['/decks?tab=bank', 'Banka henüz indirilmedi', 'Tekrar dene'],
   ] as const) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: title }), path).toBeVisible();
@@ -253,21 +257,39 @@ test('Kelimeler: three views, each on one line', async ({ page }) => {
 });
 
 for (const scheme of ['light', 'dark'] as const) {
-  test(`axe: Oku, Kelimeler (every view) and Profil at 390px, ${scheme}`, async ({ page, backend }) => {
+  test(`axe: Oku, Kelimeler (every view) and Profil at 390px, ${scheme}`, async ({
+    page,
+    backend,
+  }) => {
     test.setTimeout(150_000);
     await page.setViewportSize(PHONE);
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
     await serveBank(page);
-    backend.graded.push(graded(1, 'A2', 'travel', 'The Late Train'), graded(2, 'B1', 'science', 'Why the Sky Is Blue'));
+    backend.graded.push(
+      graded(1, 'A2', 'travel', 'The Late Train'),
+      graded(2, 'B1', 'science', 'Why the Sky Is Blue'),
+    );
     for (const w of WORDS) await addWord(page, w);
-    for (const path of ['/oku', '/oku?kitaplik=1', '/decks', '/decks?tab=ready', '/decks?tab=bank', '/profile']) {
+    for (const path of [
+      '/oku',
+      '/oku?kitaplik=1',
+      '/decks',
+      '/decks?tab=ready',
+      '/decks?tab=bank',
+      '/profile',
+    ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
-      if (path === '/oku') await expect(page.getByRole('list', { name: 'Seviyene uygun metinler' })).toBeVisible();
-      if (path === '/oku?kitaplik=1') await expect(page.getByRole('list', { name: 'Metinler', exact: true })).toBeVisible();
-      if (path === '/decks') await expect(page.getByRole('list', { name: 'Kelimeler' })).toBeVisible();
-      if (path === '/decks?tab=ready') await expect(page.getByRole('link', { name: /^B1 kelimeleri/ })).toBeVisible();
-      if (path === '/decks?tab=bank') await expect(page.getByTestId('word-bank-row').first()).toBeVisible();
+      if (path === '/oku')
+        await expect(page.getByRole('list', { name: 'Seviyene uygun metinler' })).toBeVisible();
+      if (path === '/oku?kitaplik=1')
+        await expect(page.getByRole('list', { name: 'Metinler', exact: true })).toBeVisible();
+      if (path === '/decks')
+        await expect(page.getByRole('list', { name: 'Kelimeler' })).toBeVisible();
+      if (path === '/decks?tab=ready')
+        await expect(page.getByRole('link', { name: /^B1 kelimeleri/ })).toBeVisible();
+      if (path === '/decks?tab=bank')
+        await expect(page.getByTestId('word-bank-row').first()).toBeVisible();
       await axe(page, `${path} ${scheme}`);
       if (scheme === 'dark' && path === '/oku') await shot(page, 'oku-dark');
     }

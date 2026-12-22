@@ -51,10 +51,11 @@ export function SignInNeeded({
       {body && <p className="text-ui text-fg-muted">{body}</p>}
       <div className={plain ? 'flex flex-col gap-2' : 'flex flex-col gap-2 pt-1 sm:flex-row'}>
         <Button
-          variant={plain ? 'primary' : 'tonal'}
-          size={plain ? 'lg' : 'md'}
+          variant="secondary"
           leadingIcon="google"
+          wrap
           loading={busy}
+          className="self-start"
           onClick={() => void signIn()}
         >
           {t('capture.signInCta')}

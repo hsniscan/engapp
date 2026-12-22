@@ -128,6 +128,44 @@ describe('Kelimeler › Benim', () => {
     await waitFor(async () => expect(await db.cards.filter((c) => c.suspended).count()).toBe(6));
   });
 
+  it('"Geri al" of a bulk suspend wakes only the words it suspended', async () => {
+    const user = userEvent.setup();
+    const bank = (await db.notes.where('term_norm').equals('bank').first())!;
+    await db.cards.where('note_id').equals(bank.id).modify({ suspended: true });
+    renderRoute(<DecksPage />, { path: '/decks' });
+    await screen.findByRole('list', { name: 'Kelimeler' });
+    await startSelecting(user);
+    await user.click(screen.getByRole('checkbox', { name: '“tide” kelimesini seç' }));
+    await user.click(screen.getByRole('checkbox', { name: '“bank” kelimesini seç' }));
+    await user.click(screen.getByRole('button', { name: 'Askıya al' }));
+    await waitFor(async () => expect(await db.cards.filter((c) => c.suspended).count()).toBe(6));
+    await waitFor(() => expect(getToasts().at(-1)?.title).toMatch(/2 kelime/));
+    getToasts().at(-1)!.action!.onClick();
+    await waitFor(async () => {
+      const asleep = await db.cards.filter((c) => c.suspended).toArray();
+      expect(asleep).toHaveLength(4);
+      expect(asleep.every((c) => c.note_id === bank.id)).toBe(true);
+    });
+  });
+
+  it('"Geri al" in the word sheet leaves a card that was already suspended asleep', async () => {
+    const user = userEvent.setup();
+    const bank = (await db.notes.where('term_norm').equals('bank').first())!;
+    const first = (await db.cards.where('note_id').equals(bank.id).first())!;
+    await db.cards.update(first.id, { suspended: true });
+    renderRoute(<DecksPage />, { path: '/decks' });
+    await screen.findByRole('list', { name: 'Kelimeler' });
+    await user.click(screen.getByRole('button', { name: /^bank/ }));
+    const toasts = getToasts().length;
+    await sheetMenu(user, await screen.findByRole('dialog', { name: 'bank' }), 'Askıya al');
+    await waitFor(async () => expect(await db.cards.filter((c) => c.suspended).count()).toBe(4));
+    await waitFor(() => expect(getToasts().length).toBeGreaterThan(toasts));
+    getToasts().at(-1)!.action!.onClick();
+    await waitFor(async () =>
+      expect((await db.cards.filter((c) => c.suspended).toArray()).map((c) => c.id)).toEqual([first.id]),
+    );
+  });
+
   it('opens the word in a read view, edits a meaning, and deletes with Geri al', async () => {
     const user = userEvent.setup();
     renderRoute(<DecksPage />, { path: '/decks' });

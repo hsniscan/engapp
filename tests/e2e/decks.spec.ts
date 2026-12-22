@@ -95,7 +95,7 @@ test('phone: bulk tag two words, make a deck of them, filter Cards and practise 
   await page.getByRole('button', { name: 'Bu desteyi çalış' }).click();
   await expect(page).toHaveURL(/\/study\?mode=word&deck=[^&]+$/);
   await expect(
-    page.getByRole('heading', { name: '“İş kelimeleri” destesinde bugünlük kart kalmadı' }),
+    page.getByRole('heading', { name: '“İş kelimeleri” destesinde bugünlük kelime kalmadı' }),
   ).toBeVisible();
   await page.goto('/study?mode=word');
   await expect(page.getByRole('button', { name: 'Cevabı göster', disabled: false })).toBeVisible();

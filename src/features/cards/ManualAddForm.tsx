@@ -329,7 +329,7 @@ export function ManualAddForm() {
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 flex w-full items-baseline justify-between">
-          <span className="px-2 font-serif text-word text-ink">
+          <span className="px-2 text-body font-semibold text-fg">
             {existingNote ? t('cards.add.newSenses') : t('cards.add.senses')}
           </span>
         </legend>

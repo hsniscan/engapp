@@ -36,7 +36,7 @@ export function InterestsBody() {
 function SectionHead({ id, title, body }: { id: string; title: string; body?: string }) {
   return (
     <div className="mb-4 flex flex-col gap-1">
-      <h2 id={id} className="font-serif text-heading text-ink">
+      <h2 id={id} className="text-body font-semibold text-fg">
         {title}
       </h2>
       {body && <p className="text-ui text-fg-muted">{body}</p>}

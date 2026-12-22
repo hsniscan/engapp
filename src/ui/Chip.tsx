@@ -43,7 +43,7 @@ export function Chip({
       {icon && <Icon name={icon} size={16} />}
       {children}
       {count != null && (
-        <span className={cn(selected ? 'opacity-75' : 'text-fg-muted')}>
+        <span className={cn(selected ? 'font-normal' : 'text-fg-muted')}>
           {count.toLocaleString('tr-TR')}
         </span>
       )}

@@ -18,6 +18,7 @@ import {
   getNoteDetail,
   getSenseExamples,
   listTags,
+  bulkSetSuspended,
   bulkSoftDeleteNotes,
   logError,
   markNotesKnown,
@@ -44,7 +45,6 @@ import {
   Icon,
   IconButton,
   SegmentedControl,
-  Term,
   TextArea,
   TextField,
   toast,
@@ -287,15 +287,15 @@ function ReadView({
   };
 
   const suspend = (on: boolean) =>
-    setSuspended({ note_id: note.id }, on).then(
-      () =>
+    bulkSetSuspended([note.id], on).then(
+      (changed) =>
         toast.undo({
           title: on
             ? t('library.row.suspended', { term: note.term })
             : t('library.row.unsuspended', { term: note.term }),
           undoLabel: t('ui.undo'),
           onUndo: () =>
-            void setSuspended({ note_id: note.id }, !on).catch((e: unknown) =>
+            void setSuspended({ card_ids: changed }, !on).catch((e: unknown) =>
               logError(e, 'NoteDetail.suspendUndo'),
             ),
         }),
@@ -454,9 +454,11 @@ function ReadView({
                   <span className="tabular pt-0.5 text-ui text-fg-muted">{senseNo(s)}.</span>
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <Term className="text-fg">{s.source_sentence}</Term>
+                  <Sentence sentence={s.source_sentence!} span={s.span} term={note.term} />
                   {s.source_sentence_tr && (
-                    <span className="text-ui text-fg-muted">{s.source_sentence_tr}</span>
+                    <span lang="tr" className="text-ui text-fg-muted">
+                      {s.source_sentence_tr}
+                    </span>
                   )}
                 </span>
                 {speech.available && (
@@ -525,14 +527,14 @@ function ReadView({
         <CardList cards={cards} senses={senses} />
       </details>
 
-      <div className="flex items-center gap-2.5">
-        <Button variant="secondary" size="lg" className="min-w-0 flex-1" onClick={onEdit}>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Button variant="secondary" size="lg" className="flex-[1_1_7rem]" onClick={onEdit}>
           {t('common.edit')}
         </Button>
         <Button
           variant="tonal"
           size="lg"
-          className="min-w-0 flex-1"
+          className="flex-[1_1_7rem]"
           onClick={() => void markKnown()}
         >
           {t('library.detail.markKnown')}
@@ -885,7 +887,7 @@ function EditBody({
       />
 
       <section aria-labelledby={`${id}-senses`} className="flex flex-col gap-3">
-        <h3 id={`${id}-senses`} className="px-2 font-serif text-word text-ink">
+        <h3 id={`${id}-senses`} className="px-2 text-body font-semibold text-fg">
           {t('cards.add.senses')}
         </h3>
         <ol className="flex flex-col gap-3">

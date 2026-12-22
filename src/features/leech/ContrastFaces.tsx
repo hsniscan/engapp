@@ -42,7 +42,7 @@ export function ContrastFront({ view }: { view: CardView }) {
   const sides = sidesOf(view);
   return (
     <div className="flex w-full max-w-md flex-col gap-4" data-testid="contrast-front">
-      <p lang="en" className="font-serif text-display leading-tight font-semibold text-balance break-words text-fg">
+      <p lang="en" className="font-serif text-display leading-tight font-normal text-balance break-words text-ink">
         {sides.map((s) => s.term).join(' ↔ ') || view.note.term}
       </p>
       {sides.some((s) => s.sense.source_sentence) && (

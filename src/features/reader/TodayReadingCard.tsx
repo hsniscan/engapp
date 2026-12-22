@@ -5,12 +5,12 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { lastUnfinishedText, logError, readingDifficultyOf } from '@/data';
+import { db, lastUnfinishedText, logError, readingDifficultyOf } from '@/data';
 import type { GradedSummary } from '@/data/library';
 import { readerPath } from '@/domain/texts';
 import { gradedReaderPath } from '@/features/library/openReading';
 import { useAppSettings } from '@/features/settings/useAppSettings';
-import { PlaceRow } from '@/features/home/PlaceRow';
+import { PlaceRow, PlaceRowSkeleton } from '@/features/home/PlaceRow';
 
 const SUGGEST_DELAY_MS = 1500;
 
@@ -43,7 +43,9 @@ function useSuggestion(enabled: boolean): GradedSummary | null | undefined {
 export function TodayReading() {
   const { t } = useTranslation();
   const last = useLiveQuery(() => lastUnfinishedText(), []);
-  const suggestion = useSuggestion(last === null);
+  // Without the library on this device there is nothing to wait for.
+  const hasLibrary = useLiveQuery(async () => (await db.graded_catalog.count()) > 0, []);
+  const suggestion = useSuggestion(last === null && hasLibrary === true);
   if (last) {
     const pct = last.body.length ? Math.round((last.progress_offset / last.body.length) * 100) : 0;
     return (
@@ -56,6 +58,8 @@ export function TodayReading() {
       />
     );
   }
+  // The place of the row is kept while the library is scored, so nothing under it moves.
+  if (suggestion === undefined) return <PlaceRowSkeleton />;
   if (!suggestion) return null;
   return (
     <PlaceRow

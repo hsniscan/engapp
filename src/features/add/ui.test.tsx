@@ -21,7 +21,7 @@ function renderAt(entries: string[]) {
       {
         path: '/makale',
         element: (
-          <AddFlowPage title="Bağlantıdan makale">
+          <AddFlowPage title="Bağlantıdan metin">
             <SheetFlag />
           </AddFlowPage>
         ),
@@ -38,7 +38,7 @@ describe('AddFlowPage (v0.5.2, ADR 0068)', () => {
     const router = renderAt(['/decks']);
     await act(() => router.navigate('/makale'));
     expect(await screen.findByRole('heading', { level: 1 })).toHaveTextContent(
-      'Bağlantıdan makale',
+      'Bağlantıdan metin',
     );
     fireEvent.click(screen.getByRole('button', { name: 'Ekle' }));
     await waitFor(() => expect(router.state.location.pathname).toBe('/decks'));

@@ -17,7 +17,8 @@ approved the flow below ("tamam tasarımı yenileyebilirsin"). Samples: the owne
    one accent (night blue, `#1b2547`). No green anywhere, also not for success (blue). Buttons are
    pills; cards 28 px, sheets 36 px. Headlines and English words in Newsreader (OFL, replaces
    Literata), everything else in Instrument Sans. Labels in sentence case, no tracked capitals.
-   No pictures and no decoration. Tokens: `src/ui/tokens/tokens.css`, `src/index.css`.
+   Headlines means the title of a page, sheet or dialog; the title of a section inside one is 16 px
+   semibold sans. No pictures and no decoration. Tokens: `src/ui/tokens/tokens.css`, `src/index.css`.
 2. **Three places** and the (+): Bugün `/` · Kelimeler `/decks` (views Benim, Hazır desteler,
    Banka) · Oku `/oku`. Profil is the round button at the top of these three (side rail on wide
    screens). Keşfet is gone: ready decks moved to Kelimeler, texts to Oku. Left out on purpose:
@@ -29,7 +30,8 @@ approved the flow below ("tamam tasarımı yenileyebilirsin"). Samples: the owne
    sentence with a blank) keeps its place when the answer shows; the answer comes under it in one
    pale field, the same in all four modes, with one round speaker. Stage, level and the
    "zorlanıyor" marker are in the card menu, "Kelime bilgisi". On a small screen or at large text
-   sizes the card scrolls just far enough to show the meaning.
+   sizes the card scrolls just far enough to show the meaning. While only learning steps wait,
+   Çalış and the session say when they come ("9 kelime 10 dk sonra") and never "bitti".
 5. **Two answers.** The learner says "Bilemedim" or "Bildim"; no intervals, no colours to weigh.
    Bilemedim = Tekrar. Bildim becomes Zor, İyi or Kolay from the answer's own pace, on the device,
    without AI (`domain/pace.ts` `knewItRating`), measured against the user's median for that card

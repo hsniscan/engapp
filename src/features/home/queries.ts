@@ -15,6 +15,7 @@ import {
 import { availableAt } from '@/domain/leech';
 import { isStudiable } from '@/domain/queue';
 import type { StreakSummary } from '@/domain/streak';
+import { STUDY_MODE_CARD_TYPES } from '@/domain/studyMode';
 import { type Card, CardState, type CardType, type Millis, type Settings } from '@/domain/types';
 
 const STUDIED_STATES = [CardState.Learning, CardState.Review, CardState.Relearning] as const;
@@ -123,7 +124,8 @@ export async function getHomeCore(now: Millis = Date.now()): Promise<HomeCore> {
   const [streak, anyNote, next] = await Promise.all([
     getStreakSummary(now),
     db.notes.filter((n) => n.deleted_at === null).first(),
-    getNextDue(now),
+    // The day is the word study (ADR 0079), so its next cards are words: "Yarın 12 kelime".
+    getNextDue(now, STUDY_MODE_CARD_TYPES.word),
   ]);
   return {
     streak,

@@ -1,24 +1,29 @@
 // "Oku" (ADR 0092; was Keşfet → Okuma): the text left unfinished as the one large card, today's
 // story, then the texts for the user's level, Metinlerim and the graded library (ReadingTab).
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { lastUnfinishedText } from '@/data';
 import { readerPath, readingProgress, type ReaderText } from '@/domain/texts';
 import { TodayStoryRow } from '@/features/story/TodayStoryRow';
-import { buttonClasses, Card, PageFrame, ProfileButton } from '@/ui';
+import { buttonClasses, Card, cn, PageFrame, ProfileButton } from '@/ui';
 import { progressLabel } from './progressLabel';
 import { ReadingTab } from './ReadingTab';
 
 export function ReadPage() {
   const { t } = useTranslation();
   const last = useLiveQuery(() => lastUnfinishedText(), []);
+  const [storyKnown, setStoryKnown] = useState(false);
   return (
-    <PageFrame title={t('read.title')} actions={<ProfileButton />}>
-      <div className="flex max-w-(--page-reading) flex-col gap-9">
+    <PageFrame width="reading" title={t('read.title')} actions={<ProfileButton />}>
+      {/* The lists come in one go, once everything that stands above another is known. */}
+      <div className={cn('flex flex-col gap-9', last === undefined && 'invisible')}>
         {last && <ContinueCard text={last} />}
-        <ReadingTab>
-          {last !== undefined && <TodayStoryRow hideTextId={last?.id ?? null} />}
+        <ReadingTab hold={!storyKnown}>
+          {last !== undefined && (
+            <TodayStoryRow hideTextId={last?.id ?? null} onKnown={() => setStoryKnown(true)} />
+          )}
         </ReadingTab>
       </div>
     </PageFrame>
@@ -28,7 +33,10 @@ export function ReadPage() {
 /** The first words of the text after its title, as a taste of it. */
 function opening(text: ReaderText): string {
   const body = text.body.trim();
-  return (body.startsWith(text.title) ? body.slice(text.title.length) : body).trim();
+  // A title taken from the first sentence leaves its full stop behind.
+  return body.startsWith(text.title)
+    ? body.slice(text.title.length).replace(/^[\s.,;:!?…]+/, '')
+    : body;
 }
 
 function ContinueCard({ text }: { text: ReaderText }) {
@@ -62,7 +70,7 @@ function ContinueCard({ text }: { text: ReaderText }) {
       </p>
       <Link
         to={readerPath(text.id)}
-        className={buttonClasses({ fullWidth: true, wrap: true, size: 'lg', className: 'mt-3 text-center' })}
+        className={buttonClasses({ fullWidth: true, wrap: true, size: 'lg', className: 'mt-3' })}
       >
         {t(p.state === 'unread' ? 'read.begin' : 'read.continue')}
       </Link>

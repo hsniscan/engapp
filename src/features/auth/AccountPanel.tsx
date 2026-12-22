@@ -151,7 +151,7 @@ export function AccountPanel() {
           </p>
       </div>
       {auth.available && (
-        <Link to="/auth" className={buttonClasses({ className: 'shrink-0 max-sm:self-start' })}>
+        <Link to="/auth" className={buttonClasses({ variant: 'secondary', className: 'shrink-0 max-sm:self-start' })}>
           {t('auth.signIn')}
         </Link>
       )}

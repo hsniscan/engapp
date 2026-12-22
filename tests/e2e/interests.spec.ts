@@ -70,7 +70,7 @@ test('interests: pick on the home screen, see why in the profile, turn a topic o
   const weights = page.getByRole('region', { name: 'Profilin' });
   await expect(weights.getByRole('progressbar')).toHaveCount(2);
   await expect(weights.getByRole('progressbar').first()).toHaveAccessibleName('Teknoloji');
-  await expect(weights.getByText('Sen seçtin · 3 metin yükledin')).toBeVisible();
+  await expect(weights.getByText('Sen seçtin · 3 metin ekledin')).toBeVisible();
 
   await weights.getByRole('button', { name: 'Seyahat konusunu kapat' }).click();
   const muted = page.getByRole('region', { name: 'Kapalı konular' });

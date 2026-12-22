@@ -158,18 +158,24 @@ async function brokenWords(locator: ReturnType<Page['locator']>): Promise<string
   });
 }
 
-const LONG = ['internationalisation', 'uncharacteristically', 'misunderstanding'];
+// Unlike meanings: the interference guard holds look-alike new words back a day.
+const LONG = [
+  ['internationalisation', 'uluslararasılaştırma'],
+  ['uncharacteristically', 'beklenmedik biçimde'],
+  ['misunderstanding', 'yanlış anlama'],
+] as const;
 
 for (const width of [360, 390]) {
   test(`study: long words are not broken at ${width}px, front and back`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width, height: 780 });
-    for (const term of LONG) await addWord(page, { term, meaning: 'uzun' });
+    for (const [term, meaning] of LONG) await addWord(page, { term, meaning });
+    const terms: string[] = LONG.map(([term]) => term);
     await page.goto('/study?mode=word');
     const seen: string[] = [];
     for (let i = 0; i < LONG.length; i++) {
       const front = page.getByTestId('study-front').locator('p[lang="en"]').first();
-      await expect(front).toHaveText(new RegExp(`^(${LONG.filter((w) => !seen.includes(w)).join('|')})$`));
+      await expect(front).toHaveText(new RegExp(`^(${terms.filter((w) => !seen.includes(w)).join('|')})$`));
       const term = (await front.textContent())!;
       seen.push(term);
       await page.evaluate(() => document.fonts.ready);
@@ -181,7 +187,7 @@ for (const width of [360, 390]) {
       // "Kolay": the word does not come back in this session.
       await page.locator('body').press('4');
     }
-    expect([...seen].sort()).toEqual([...LONG].sort());
+    expect([...seen].sort()).toEqual(terms.sort());
   });
 }
 
@@ -296,3 +302,42 @@ test('nav: every place, the (+) Add sheet and the old addresses', async ({ page 
     await expect(page.getByRole('heading', { name: 'Bir şeyler ters gitti' })).toHaveCount(0);
   }
 });
+
+for (const [label, width, height, scale] of [
+  ['phone', 390, 844, 1],
+  ['phone, large text', 360, 740, 1.6],
+  ['desktop', 1280, 800, 1],
+] as const) {
+  test(`the suspend toast never lies on the answer buttons (${label})`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    if (scale !== 1)
+      await page.addInitScript((s) => {
+        document.addEventListener('DOMContentLoaded', () => {
+          document.documentElement.style.fontSize = `${s * 100}%`;
+        });
+      }, scale);
+    for (const term of ['brave', 'curb', 'scarce']) await addWord(page, { term, meaning: `anlam ${term}` });
+    await page.goto('/study?mode=word');
+    const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
+    await expect(show).toBeVisible();
+    await page.getByRole('button', { name: 'Kart seçenekleri' }).click();
+    await page.getByRole('menuitem', { name: 'Kartı askıya al' }).click();
+    const toast = page.getByRole('listitem').filter({ hasText: 'Kart askıya alındı' });
+    await expect(toast).toContainText("Kelimeler'den yeniden açabilirsin.");
+    const clear = async (button: ReturnType<Page['getByRole']>) => {
+      await expect
+        .poll(async () => {
+          const t = (await toast.boundingBox())!;
+          const b = (await button.boundingBox())!;
+          return t.y + t.height <= b.y;
+        })
+        .toBe(true);
+    };
+    await expect(show).toBeVisible();
+    await clear(show);
+    await page.locator('body').press('Space');
+    const knew = page.getByRole('button', { name: 'Bildim', exact: true });
+    await expect(knew).toBeVisible();
+    await clear(knew);
+  });
+}

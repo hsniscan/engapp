@@ -53,7 +53,7 @@ export function SyncStatus({ state, pendingCount = 0, className }: SyncStatusPro
         tabIndex={0}
         aria-label={`${t('sync.label')}: ${full}`}
         className={cn(
-          'inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-sm',
+          'inline-flex h-9 items-center gap-1.5 rounded-full px-2.5 text-meta',
           state === 'error' ? 'text-danger-text' : quiet ? 'text-fg-subtle' : 'text-fg-muted',
           !quiet && 'bg-hover',
           className,

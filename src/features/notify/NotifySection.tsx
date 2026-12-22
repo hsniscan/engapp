@@ -198,6 +198,7 @@ function WebNotifySection({ env: envProp }: { env?: PushEnv } = {}) {
             <SettingsRow stack>
               <SegmentedControl<NotifyMode>
                 legend={t('settings.notify.when')}
+                rowLabel
                 options={[
                   { value: 'auto', label: t('settings.notify.auto') },
                   { value: 'fixed', label: t('settings.notify.fixed') },

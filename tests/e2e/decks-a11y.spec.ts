@@ -91,7 +91,7 @@ for (const width of [360, 1280]) {
       await editor.getByRole('textbox', { name: 'Adı' }).fill('İş · zorlandıklarım');
       await editor.getByRole('button', { name: /#iş/ }).click();
       await editor.getByRole('button', { name: 'Zorlandıklarım' }).click();
-      await editor.getByRole('button', { name: 'Öğreniyor' }).click();
+      await editor.getByRole('button', { name: 'Öğreniyorsun' }).click();
       await expect(editor.getByText(/Şu an \d+ kelime bu desteye giriyor\./)).toBeVisible();
       await check(page, 'editor', tag);
       await editor.getByRole('button', { name: 'Oluştur' }).click();

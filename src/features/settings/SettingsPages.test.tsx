@@ -65,7 +65,7 @@ describe('settings', () => {
     });
     expect(screen.getByText('Çoğu kişi için iyi bir denge.')).toBeInTheDocument();
 
-    const limit = screen.getByRole('slider', { name: 'Günlük yeni kart' });
+    const limit = screen.getByRole('slider', { name: 'Günlük yeni kelime' });
     limit.focus();
     await user.keyboard('{ArrowLeft}');
     await waitFor(async () => expect((await getSettings()).daily_new_limit).toBe(9), {
@@ -85,7 +85,7 @@ describe('settings', () => {
     expect(within(group).getByRole('radio', { name: 'Akıllı (önerilen)' })).toBeChecked();
     await user.click(within(group).getByRole('radio', { name: 'Eklenme sırası' }));
     await waitFor(async () => expect((await getSettings()).new_card_order).toBe('added'));
-    expect(await screen.findByText('Yeni kartlar eklediğin sırayla gelir.')).toBeInTheDocument();
+    expect(await screen.findByText('Yeni kelimeler eklediğin sırayla gelir.')).toBeInTheDocument();
     await user.click(within(group).getByRole('radio', { name: 'Akıllı (önerilen)' }));
     await waitFor(async () => expect((await getSettings()).new_card_order).toBe('smart'));
   });

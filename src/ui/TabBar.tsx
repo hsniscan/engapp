@@ -55,6 +55,7 @@ export function TabBar({ isActive, onAdd, addOpen, addSection }: TabBarProps) {
           aria-expanded={addOpen ?? false}
           aria-current={addSection ? 'page' : undefined}
           data-testid="nav-add"
+          data-add-opener
           className="flex aspect-square h-full shrink-0 items-center justify-center rounded-full bg-accent text-accent-fg transition-[background-color,transform] duration-(--duration-micro) hover:bg-accent-hover motion-safe:active:scale-95"
         >
           <Icon name="plus" size={26} strokeWidth={1.8} />
@@ -113,6 +114,7 @@ export function SideRail({ isActive, onAdd, addOpen, addSection, syncSlot }: Sid
                 aria-haspopup="dialog"
                 aria-expanded={addOpen ?? false}
                 aria-current={addSection ? 'page' : undefined}
+                data-add-opener
                 className={cn(
                   'flex min-h-14 w-full flex-col items-center justify-center gap-1 rounded-card bg-accent px-2 text-caption font-semibold text-accent-fg',
                   'lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-ui',

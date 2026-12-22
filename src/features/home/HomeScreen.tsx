@@ -23,15 +23,7 @@ import { formatNumber } from '@/features/stats/format';
 import { READY_DECKS_HREF } from '@/features/decks/deckUi';
 import { useTodayStudy } from '@/features/review/studyModes';
 import { useStudyTick } from '@/features/review/studyClock';
-import {
-  Button,
-  buttonClasses,
-  Card,
-  ListGroup,
-  ListRow,
-  ProfileButton,
-  SectionHeader,
-} from '@/ui';
+import { buttonClasses, cn, ListGroup, ListRow, ProfileButton, SectionHeader } from '@/ui';
 import { GoalPrompt } from './GoalPrompt';
 import { WhileWaiting } from './WhileWaiting';
 import { ReminderOffer } from '@/features/notify/ReminderOffer';
@@ -43,6 +35,8 @@ import { MoreStudy } from './MoreStudy';
 import { getHomeCore, type HomeCore } from './queries';
 import { PlaceRow } from './PlaceRow';
 import { type HeroData, StreakLine, TodayHero } from './TodayHero';
+import { heroButton } from './heroButton';
+import { TodayFrame } from './TodayFrame';
 import {
   getHomeDecks,
   getHomeGoals,
@@ -82,26 +76,23 @@ export function HomeScreen() {
 function HomeFrame({
   timezone,
   dayStartHour,
-  title,
   children,
 }: {
   timezone: string | undefined;
   dayStartHour?: number;
-  /** A visible page title (the welcome screen); Bugün's own h1 is in the Today block. */
-  title?: string;
   children: React.ReactNode;
 }) {
   const at = useNow();
   return (
-    <div className="mx-auto w-full max-w-(--page-reading) px-4 pt-6 pb-10 sm:px-6 md:pt-10">
-      <header className="mb-4 flex min-h-11 items-center justify-between gap-3 pl-2">
-        <p className="text-body text-fg-muted">{homeDate(at, timezone, dayStartHour)}</p>
-        <ProfileButton />
-      </header>
-      {title && (
-        <h1 className="mb-6 px-2 font-serif text-page text-ink">{title}</h1>
-      )}
-      {children}
+    // The left edge and the width of every other page (ui/PageFrame).
+    <div className="mx-auto w-full max-w-(--page-wide) px-4 pt-6 pb-10 sm:px-6 md:pt-10 lg:px-10">
+      <div className="max-w-(--page-reading)">
+        <header className="mb-4 flex min-h-11 items-center justify-between gap-3 pl-2">
+          <p className="text-body text-fg-muted">{homeDate(at, timezone, dayStartHour)}</p>
+          <ProfileButton />
+        </header>
+        {children}
+      </div>
     </div>
   );
 }
@@ -116,9 +107,16 @@ function Dashboard({ core }: { core: HomeCore }) {
   // moment (decisions 0053, 0059), so a tap on "Çalışmaya başla" right away opens the session.
   const heroReady = useSettled(study !== undefined && activity !== undefined);
   const goals = useLiveQuery(() => (heroReady ? getHomeGoals() : undefined), [heroReady]);
+  // "Biraz daha çalış" once the daily word study is done, the learning steps that come back
+  // later today included (v0.5.2, review B1; ADR 0079: the other modes are extra practice).
+  const allDone = study?.left === 0;
+  // v0.5.3 A6: only learning steps wait (nothing ready now, some later today).
+  const waiting = !!study && study.ready === 0 && study.later > 0;
+  // Several queues at once: read only where the page shows them.
+  const wantsMore = heroReady && (allDone || waiting);
   const moreResult = useLiveQuery(
-    () => (heroReady ? getMoreOverview() : undefined),
-    [heroReady, tick],
+    () => (wantsMore ? getMoreOverview() : undefined),
+    [wantsMore, tick],
   );
   const more = moreResult?.ok ? moreResult.more : null;
   const moreError = moreResult && !moreResult.ok ? moreResult.error : null;
@@ -128,11 +126,9 @@ function Dashboard({ core }: { core: HomeCore }) {
   const report = useLiveQuery(() => (heroReady ? getReportShortcut() : undefined), [heroReady]);
 
   if (!study || !activity) return <TodaySkeleton />;
-  // "Biraz daha çalış" once the daily word study is done, the learning steps that come back
-  // later today included (v0.5.2, review B1; ADR 0079: the other modes are extra practice).
-  const allDone = study.left === 0;
-  // v0.5.3 A6: only learning steps wait (nothing ready now, some later today).
-  const waiting = study.ready === 0 && study.later > 0;
+  // Everything under the block comes in one go, once the reads that decide it are back: a note or
+  // the report that arrived by itself pushed the rows and the streak down.
+  const belowReady = heroReady && goals !== undefined && report !== undefined;
   const moreBelow = allDone && !!more && hasMoreStudy(more);
   const data: HeroData = {
     study,
@@ -146,45 +142,47 @@ function Dashboard({ core }: { core: HomeCore }) {
   return (
     <div className="flex flex-col gap-3">
       <TodayHero moreBelow={moreBelow} data={data} />
-      {heroReady && (
-        <>
-          <Notes sessionOver={study.ready === 0} goalPrompt={goals?.dayTarget === null} />
-          <TodayReading />
-          {report && (
-            <PlaceRow
-              to={`/progress?tab=${REPORT_TAB_PARAM}`}
-              title={t('today.reportTitle')}
-              body={
-                report.activeDays > 0
-                  ? t('today.reportBody', { count: report.activeDays, fresh: report.newCards })
-                  : t('today.reportBodyEmpty')
-              }
-              testId="home-report"
-            />
-          )}
-          {study.extraModes.length > 0 && (
-            <PlaceRow
-              to="/study"
-              title={t('today.otherStudy')}
-              body={t('today.otherStudyBody')}
-              testId="extra-study"
-            />
-          )}
-        </>
-      )}
-      <div className="pt-3">
-        <StreakLine data={data} />
-        {goals && goals.dayTarget !== null && (
-          <Link
-            to={GOALS_EDIT_HREF}
-            data-testid="goal-day"
-            className="flex min-h-11 w-fit items-center rounded-full px-2 text-ui text-fg-muted hover:text-fg"
-          >
-            {activity.minutes >= goals.dayTarget
-              ? t('today.goalTodayDone')
-              : t('today.goalLine', { value: activity.minutes, target: goals.dayTarget })}
-          </Link>
+      <div className={cn('flex flex-col gap-3', !belowReady && 'invisible')}>
+        {heroReady && (
+          <>
+            <Notes sessionOver={study.ready === 0} goalPrompt={goals?.dayTarget === null} />
+            <TodayReading />
+            {report && (
+              <PlaceRow
+                to={`/progress?tab=${REPORT_TAB_PARAM}`}
+                title={t('today.reportTitle')}
+                body={
+                  report.activeDays > 0
+                    ? t('today.reportBody', { count: report.activeDays, fresh: report.newCards })
+                    : t('today.reportBodyEmpty')
+                }
+                testId="home-report"
+              />
+            )}
+            {study.extraModes.length > 0 && (
+              <PlaceRow
+                to="/study"
+                title={t('today.otherStudy')}
+                body={t('today.otherStudyBody')}
+                testId="extra-study"
+              />
+            )}
+          </>
         )}
+        <div className="pt-3">
+          <StreakLine data={data} />
+          {goals && goals.dayTarget !== null && (
+            <Link
+              to={GOALS_EDIT_HREF}
+              data-testid="goal-day"
+              className="flex min-h-11 w-fit items-center rounded-full px-2 text-ui text-fg-muted hover:text-fg"
+            >
+              {activity.minutes >= goals.dayTarget
+                ? t('today.goalTodayDone')
+                : t('today.goalLine', { value: activity.minutes, target: goals.dayTarget })}
+            </Link>
+          )}
+        </div>
       </div>
       {allDone && more && (
         <div className="pt-4">
@@ -296,10 +294,11 @@ function DecksForYou({ decks }: { decks: HomeDeck[] }) {
           </Link>
         }
       />
-      <ListGroup>
+      <ListGroup plain>
         {decks.map((d) => (
           <ListRow
             key={d.key}
+            gutter="page"
             to={`/decks/suggested/${d.key}`}
             title={
               d.kind === 'freq'
@@ -318,7 +317,7 @@ function DecksForYou({ decks }: { decks: HomeDeck[] }) {
   );
 }
 
-/** No words yet: three steps, the Add sheet, the level test and decks to start from. */
+/** No words yet: the one block with the one button, then plain rows (the level test, ready decks). */
 function HomeWelcome() {
   const { t } = useTranslation();
   const decks = useHomeDecks(true);
@@ -328,39 +327,27 @@ function HomeWelcome() {
       (e: unknown) => void logError(e, 'home.ruleNote'),
     );
   }, []);
-  const steps = [t('home.emptyStep1'), t('home.emptyStep2'), t('home.emptyStep3')];
   return (
-    <HomeFrame timezone={undefined} title={t('home.emptyTitle')}>
+    <HomeFrame timezone={undefined}>
       <div className="flex flex-col gap-8">
-        <div className="flex min-w-0 flex-col gap-4">
-          <Card padding="lg" className="flex flex-col gap-6">
-            <p className="text-lead text-fg-muted">{t('home.emptyBody')}</p>
-            <ol className="flex flex-col gap-4">
-              {steps.map((s, i) => (
-                <li key={s} className="flex items-start gap-4">
-                  <span
-                    aria-hidden="true"
-                    className="tabular flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-ui font-semibold text-accent-text"
-                  >
-                    {i + 1}
-                  </span>
-                  <p className="pt-1 text-ui text-fg">{s}</p>
-                </li>
-              ))}
-            </ol>
-            <Button
-              size="lg"
-              fullWidth
-              leadingIcon="plus"
-              onClick={openAddSheet}
-              aria-haspopup="dialog"
-            >
-              {t('home.emptyAction')}
-            </Button>
-          </Card>
+        <TodayFrame
+          testId="home-welcome"
+          title={t('home.emptyTitle')}
+          meta={<p>{t('home.emptyBody')}</p>}
+        >
+          <button
+            type="button"
+            onClick={() => openAddSheet()}
+            aria-haspopup="dialog"
+            className={heroButton}
+          >
+            {t('home.emptyAction')}
+          </button>
+        </TodayFrame>
+        <div className="flex flex-col gap-6">
           <LevelTestOffer />
+          {decks && <DecksForYou decks={decks} />}
         </div>
-        <div className="flex min-w-0 flex-col gap-8">{decks && <DecksForYou decks={decks} />}</div>
       </div>
     </HomeFrame>
   );

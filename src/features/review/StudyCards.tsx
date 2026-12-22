@@ -48,7 +48,7 @@ export function AnswerField({ children, label }: { children: ReactNode; label?: 
   const { t } = useTranslation();
   const ref = useRevealInView();
   return (
-    <div ref={ref} data-testid="answer-field" className="flex flex-col items-start gap-3 rounded-3xl bg-surface px-6 pt-6 pb-7">
+    <div ref={ref} data-testid="answer-field" className="-mx-2 flex flex-col items-start gap-3 rounded-3xl bg-surface px-6 pt-6 pb-7">
       <h2 className="sr-only">{label ?? t('study.meaning')}</h2>
       {children}
     </div>
@@ -134,7 +134,7 @@ export function ExamplesCard({ view, speech }: StudyCardProps) {
   if (!view.senses.some((s) => s.lexicon_sense_id)) return null;
   return (
     // empty:hidden: CardExamples renders nothing when no sense has a sentence (2026-11-26 #9).
-    <Card padding="sm" className="px-4 empty:hidden">
+    <Card padding="none" className="px-5 py-3 empty:hidden">
       <CardExamples
         term={view.note.term}
         senses={view.senses}

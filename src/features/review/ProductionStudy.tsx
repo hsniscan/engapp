@@ -229,7 +229,7 @@ export function ResultField({
         </FitTerm>
         <div className="flex flex-wrap items-baseline gap-x-2.5 empty:hidden">
           {otherForm && (
-            <span lang="en" className="font-serif text-lead text-fg">
+            <span lang="en" className="font-serif text-lead text-ink">
               {note.term}
             </span>
           )}
@@ -241,7 +241,7 @@ export function ResultField({
       {showTyped && (
         <p className="flex flex-wrap items-baseline gap-x-2.5 text-ui text-fg-muted">
           {t('study.result.yours')}
-          <span lang="en" className="min-w-0 font-serif text-title wrap-break-word text-fg">
+          <span lang="en" className="min-w-0 font-serif text-title wrap-break-word text-ink">
             <span className="sr-only">{check.typed}</span>
             <span aria-hidden="true">
               {marked

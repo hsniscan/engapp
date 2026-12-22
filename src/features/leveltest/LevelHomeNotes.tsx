@@ -2,11 +2,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
 import { db, dismissLevelChange, logError, setMeta, undoLevelChange } from '@/data';
 import type { LevelChangeNote } from '@/domain/types';
-import { HomeNote } from '@/features/home/HomeNote';
-import { Button, buttonClasses, cn, Dialog, IconButton, toast } from '@/ui';
+import { Button, cn, Dialog, IconButton, ListRow, toast } from '@/ui';
 import { OFFER_DISMISSED_KEY, pct, useOfferVisible } from './levelText';
 
 /**
@@ -23,24 +21,18 @@ export function LevelTestOffer({ className }: { className?: string }) {
       .catch((e: unknown) => void logError(e, 'level.offer'));
   };
   return (
-    <HomeNote
-      titleId="level-offer-title"
-      title={t('level.offerTitle')}
-      className={className}
-      data-testid="level-offer"
-      actions={
-        <>
-          <Button variant="ghost" onClick={dismiss}>
-            {t('level.offerDismiss')}
-          </Button>
-          <Link to="/level-test" className={buttonClasses({ variant: 'tonal' })}>
-            {t('level.offerStart')}
-          </Link>
-        </>
-      }
-    >
-      <p>{t('level.offerBody')}</p>
-    </HomeNote>
+    <div className={cn('flex items-center', className)} data-testid="level-offer">
+      <div className="min-w-0 flex-1">
+        <ListRow
+          to="/level-test"
+          gutter="page"
+          title={t('level.offerTitle')}
+          description={t('level.offerBody')}
+          trailing={<></>}
+        />
+      </div>
+      <IconButton icon="x" label={t('level.offerDismiss')} tooltip={false} onClick={dismiss} />
+    </div>
   );
 }
 

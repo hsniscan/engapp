@@ -2,7 +2,7 @@ import { useContext, useId, type ReactNode } from 'react';
 import { cn } from '@/ui';
 import { SoloSectionContext } from './soloSection';
 
-/** A titled group of rows: a serif title and one pale field, without lines (ADR 0092). */
+/** A titled group of rows: a title and one pale field, without lines (ADR 0092). */
 export function SettingsSection({
   id,
   title,
@@ -22,7 +22,7 @@ export function SettingsSection({
       <div className={cn('flex flex-col gap-1 px-2', !(solo && !description) && 'mb-3')}>
         <h2
           id={headingId}
-          className={solo ? 'sr-only' : 'font-serif text-word font-normal text-ink'}
+          className={solo ? 'sr-only' : 'text-body font-semibold text-fg'}
         >
           {title}
         </h2>

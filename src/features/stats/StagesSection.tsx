@@ -4,6 +4,7 @@
 // never adds to the count.
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
+import { cameFrom } from '@/features/settings/cameFrom';
 import { cn, Icon, Skeleton, StageBar, stageBg } from '@/ui';
 import { formatNumber, formatPercent } from './format';
 import { KeySection } from './KeySection';
@@ -69,6 +70,7 @@ export function StagesSection() {
 
       <Link
         to="/settings/bilinen-kelimeler"
+        state={cameFrom('progress')}
         className="-mx-2 flex min-h-14 items-center gap-3 rounded-control px-2 py-2 hover:bg-hover"
         data-testid="already-known"
       >

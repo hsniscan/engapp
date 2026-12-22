@@ -184,7 +184,7 @@ function FirstStepsCard({ unlocks }: { unlocks: UnlockInfo[] }) {
       data-testid="progress-first-steps"
     >
       <div className="flex flex-col items-start gap-2 px-2">
-        <h2 id="first-steps-title" className="font-serif text-sheet text-ink">
+        <h2 id="first-steps-title" className="text-body font-semibold text-fg">
           {t('stats.unlock.title')}
         </h2>
         <p className="text-body text-fg-muted">{t('stats.unlock.body')}</p>

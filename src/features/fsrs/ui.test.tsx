@@ -177,7 +177,7 @@ describe('home offer', { timeout: 30_000 }, () => {
     await seed(900);
     renderRoute(<FsrsOptOffer />);
     expect(
-      await screen.findByRole('region', { name: 'Algoritmayı hafızana göre ayarlayalım mı?' }),
+      await screen.findByRole('region', { name: 'Kart zamanlamasını hafızana göre ayarlayalım mı?' }),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ayarla' })).toHaveAttribute(
       'href',

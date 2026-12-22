@@ -126,7 +126,7 @@ test('a long selection: "Okuyucuda aç" saves it as a reading text', async ({ pa
   expect(texts).toEqual([expect.objectContaining({ kind: 'paste', body: text })]);
 });
 
-test('a long selection, guest: "Kelimeleri çıkar" shows the two choices with the text', async ({
+test('a long selection, guest: "Metindeki yeni kelimeleri bul" shows the two choices with the text', async ({
   page,
 }) => {
   const text = 'The committee reluctantly postponed the decision until the spring.';

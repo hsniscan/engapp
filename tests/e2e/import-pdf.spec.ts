@@ -26,7 +26,7 @@ test('text PDF (3 pages) → read with pdf.js → candidates → preview', async
   ]);
   await pick(page, 'haber.pdf', textPdf(pages));
   await expect(page.getByText(/^3 sayfa · [\d.]+ karakter · 1 parça$/)).toBeVisible();
-  await page.getByRole('button', { name: 'Kelimeleri çıkar' }).click();
+  await page.getByRole('button', { name: 'Metindeki yeni kelimeleri bul' }).click();
   // v0.5.1: the PDF's text is saved first and the extraction opens its preview.
   await expect(page).toHaveURL(/\/import\//);
   await expect(page.getByTestId('smart-summary')).toBeVisible();
@@ -35,7 +35,7 @@ test('text PDF (3 pages) → read with pdf.js → candidates → preview', async
   const sent = (backend.calls.find((c) => c.name === 'ai-extract')!.body as { text: string }).text;
   expect(sent).not.toContain('Weekly Review');
   expect(sent).not.toMatch(/Page \d/);
-  await expect(page.getByTestId('smart-summary')).toContainText(`bu metinde ${ascii.length} aday`);
+  await expect(page.getByTestId('smart-summary')).toContainText(`bu metinde ${ascii.length} kelime`);
 });
 
 test('scanned PDF (no text layer) → friendly message, nothing is sent', async ({
@@ -44,8 +44,8 @@ test('scanned PDF (no text layer) → friendly message, nothing is sent', async 
 }) => {
   await pick(page, 'taranmis.pdf', imageOnlyPdf(2));
   await expect(page.getByText("Bu PDF'te okunabilir metin yok")).toBeVisible();
-  await expect(page.getByText(/Taranmış \(görüntü\) PDF'ler henüz desteklenmiyor/)).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Kelimeleri çıkar' })).toHaveCount(0);
+  await expect(page.getByText(/Taranmış sayfalar PDF'ten okunamıyor\. .*“Metin yapıştır” sekmesine/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Metindeki yeni kelimeleri bul' })).toHaveCount(0);
   expect(backend.count('ai-extract')).toBe(0);
 });
 

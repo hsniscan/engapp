@@ -2,6 +2,7 @@
 //
 //   a word or phrase   its card preview appears under the field (WordCard.tsx)
 //   a text             "Metni aç" → Metin ekle, with the text already in the box
+//   words + meanings   "Listeyi aç" → Kelime listesi, with the lines already in the box
 //   a link             "Bağlantıyı aç" → the article page, which starts at once
 //
 // domain/addInput.ts decides which. Below: the other sources of a text as pale pills, and the
@@ -27,6 +28,7 @@ import { READY_DECKS_HREF } from '@/features/decks/deckUi';
 import { useOnline } from '@/lib/online';
 import { Button, cn, Icon, IconButton } from '@/ui';
 import {
+  LIST_HREF,
   PASTE_HREF,
   pastedTextState,
   setAddSheetOpen,
@@ -57,6 +59,11 @@ export function AddSheetView({
   const contentRef = useKeyboardInset();
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
+  // The sheet opens from a store, not from a Radix trigger, so it remembers what had the focus
+  // and gives it back when it is closed (Esc, ×, a tap outside). A way out to another page keeps
+  // the focus out of it.
+  const opener = useRef<Element | null>(null);
+  const left = useRef(false);
   return (
     <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
       <RadixDialog.Portal>
@@ -66,6 +73,8 @@ export function AddSheetView({
           aria-describedby={undefined}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
+            opener.current = document.activeElement;
+            left.current = false;
             // The keyboard comes up by itself only when the sheet was opened to type into it, or
             // where there is a real one; else a phone would show the field and nothing else.
             const typing =
@@ -73,6 +82,10 @@ export function AddSheetView({
               section === 'text' ||
               (section === null && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
             (typing ? inputRef : titleRef).current?.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(e) => {
+            e.preventDefault();
+            if (!left.current) focusOpener(opener.current);
           }}
           className={cn(
             'fixed z-50 flex flex-col overflow-y-auto overscroll-contain bg-surface-raised px-5 text-fg focus-visible:outline-none',
@@ -94,11 +107,22 @@ export function AddSheetView({
               <IconButton icon="x" label={t('common.close')} variant="secondary" tooltip={false} />
             </RadixDialog.Close>
           </div>
-          <SheetBody section={section} inputRef={inputRef} onNavigate={() => onOpenChange(false)} />
+          <SheetBody section={section} inputRef={inputRef} onNavigate={() => {
+              left.current = true;
+              onOpenChange(false);
+            }}
+          />
         </RadixDialog.Content>
       </RadixDialog.Portal>
     </RadixDialog.Root>
   );
+}
+
+/** Back to what opened the sheet; if that is gone (a menu item, another page), to the (+). */
+function focusOpener(el: Element | null) {
+  if (el instanceof HTMLElement && el !== document.body && el.isConnected) return el.focus();
+  for (const plus of document.querySelectorAll<HTMLElement>('[data-add-opener]'))
+    if (plus.offsetParent !== null || plus.getClientRects().length > 0) return plus.focus();
 }
 
 function SheetBody({
@@ -128,9 +152,9 @@ function SheetBody({
     setAsked(typed);
   };
 
-  const openText = (text: string) => {
+  const openText = (text: string, href = PASTE_HREF) => {
     onNavigate();
-    void navigate(PASTE_HREF, { state: pastedTextState(text) });
+    void navigate(href, { state: pastedTextState(text) });
   };
   const openLink = (url: string) => {
     onNavigate();
@@ -141,9 +165,10 @@ function SheetBody({
     else if (input.kind === 'link') openLink(input.url);
     else if (input.kind === 'empty') inputRef.current?.focus();
   };
-  // Enter looks the word up (or opens the link); in a text it is a new line, as everywhere.
+  // Enter looks the word up (or opens the link); in a text or list it is a new line, as everywhere.
   const onKeyDown = (e: KeyboardEvent) => {
-    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || input.kind === 'text') return;
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
+    if (input.kind === 'text' || input.kind === 'list') return;
     e.preventDefault();
     go();
   };
@@ -176,6 +201,15 @@ function SheetBody({
               data-testid="add-text-open"
             >
               {t('addSheet.text.open')}
+            </Button>
+          </Panel>
+        ) : input.kind === 'list' ? (
+          <Panel testId="add-list-result">
+            <p role="status" className="text-lead text-fg">
+              {t('addSheet.text.list', { count: input.count })}
+            </p>
+            <Button size="lg" fullWidth onClick={() => openText(input.text, LIST_HREF)}>
+              {t('addSheet.text.openList')}
             </Button>
           </Panel>
         ) : input.kind === 'link' ? (

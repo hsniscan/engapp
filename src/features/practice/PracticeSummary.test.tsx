@@ -53,7 +53,7 @@ function show(cards: string[], missed: string[]) {
 it('the night end screen: headline with focus, the recall sentence, each hard word once', () => {
   show(['a', 'b', 'c'], ['b', 'c']);
   expect(screen.getByRole('heading', { level: 1, name: /^Pratik\s+bitti$/ })).toHaveFocus();
-  expect(screen.getByTestId('summary-words')).toHaveTextContent("3 kartın 1'ini ilk seferde bildin.");
+  expect(screen.getByTestId('summary-words')).toHaveTextContent("3 kelimenin 1'ini ilk seferde bildin.");
   expect(screen.getByTestId('summary-quiet')).toHaveTextContent('1 dk · Takvim ve seri değişmedi');
   expect(screen.getAllByRole('listitem').map((x) => x.textContent)).toEqual(['barelyzar zor']);
   expect(screen.getByRole('link', { name: 'Bitir' })).toHaveAttribute('href', '/');
@@ -69,7 +69,7 @@ it('everything known: no list of hard words', () => {
 
 it('nothing known at first: no "0 bildin"', () => {
   show(['a', 'b'], ['a', 'b']);
-  expect(screen.getByTestId('summary-words')).toHaveTextContent('2 kart çalıştın.');
+  expect(screen.getByTestId('summary-words')).toHaveTextContent('2 kelime çalıştın.');
 });
 
 it('the second tap of a double tap on the last answer presses no button', () => {

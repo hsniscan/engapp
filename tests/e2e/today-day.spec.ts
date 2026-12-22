@@ -75,8 +75,8 @@ test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalı
   // Üretim opens from its row under "Ekstra çalışma".
   await page.getByTestId('extra-study').click();
   await expect(page).toHaveURL(/\/study$/);
-  await expect(page.getByTestId('study-mode-production')).toContainText(/\d+\s*kart/);
-  await expect(page.getByTestId('study-mode-cloze')).toContainText(/\d+\s*kart/);
+  await expect(page.getByTestId('study-mode-production')).toContainText(/\d+\s*kelime/);
+  await expect(page.getByTestId('study-mode-cloze')).toContainText(/\d+\s*kelime/);
   await page.getByTestId('study-mode-production').click();
   await expect(page).toHaveURL(/\/study\?mode=production$/);
   const progress = page.getByTestId('study-progress');

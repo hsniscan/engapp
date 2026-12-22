@@ -57,7 +57,7 @@ export function LeechStatsSection() {
                 className="flex min-h-16 w-full flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-left hover:bg-hover"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span lang="en" className="truncate font-serif text-word text-ink">
+                  <span lang="en" className="wrap-break-word font-serif text-word text-ink">
                     {i.term}
                   </span>
                   <span className="truncate text-meta text-fg-muted">

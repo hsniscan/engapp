@@ -18,16 +18,9 @@ import {
 } from './fsrs';
 import { GRAD_CAP, RAMP_CAPS, RAMP_EPOCH } from './fsrsConfig';
 import { replayCard } from './recompute';
-import { becameLearned, cardStage, STAGE_LABEL_TR, stageLevel, stageProgress, type WordStage } from './stages';
+import { becameLearned, cardStage, STAGE_LABEL_TR, stageProgress, type WordStage } from './stages';
 import { makeLog } from '../test/factories';
 import { CardState, type CardStateValue, type FsrsFields, Rating, type RatingValue } from './types';
-
-/** The stage an answer moves the card to, as an arrow (test notation only; Öğreniyor has none). */
-function stageChangeLabel(from: WordStage, to: WordStage): string | null {
-  const [a, b] = [stageLevel(from), stageLevel(to)];
-  if (a === b || (b > a && to === 'learning')) return null;
-  return b > a ? `↑ ${STAGE_LABEL_TR[to]}` : '↓ yeniden öğren';
-}
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -141,30 +134,26 @@ describe('the simulation tables (spec 3.5, fuzz off)', () => {
 });
 
 describe('button previews (spec 5.1)', () => {
-  /** Labels and arrow lines of the four buttons after answering `ratings` on time. */
+  /** Interval label and next stage (IntervalPreview.stageAfter) of the four after `ratings` on time. */
   function buttons(ratings: RatingValue[]): string[] {
     const { card, at } = run(ratings);
     const p = previewIntervals(exact, { id: 'card-1', ...card }, at);
-    const now = cardStage(card);
-    return RATINGS.map((r) => {
-      const arrow = stageChangeLabel(now, p[r].stageAfter);
-      return arrow ? `${trInterval(p[r].label)} ${arrow}` : trInterval(p[r].label);
-    });
+    return RATINGS.map((r) => `${trInterval(p[r].label)} ${STAGE_LABEL_TR[p[r].stageAfter]}`);
   }
 
   it.each<[string, RatingValue[], string[]]>([
-    ['new word', [], ['1 dk', '6 dk', '10 dk', '3 gün']],
-    ['after the 1 m step', [G], ['1 dk', '6 dk', 'yarın', '3 gün']],
-    ['Öğreniyor (next-day test)', [G, G], ['10 dk', '2 gün ↑ Pekişiyor', '3 gün ↑ Pekişiyor', '1 hafta ↑ Pekişiyor']],
-    ['Pekişiyor 1/3', [G, G, G], ['10 dk ↓ yeniden öğren', '4 gün', '1 hafta', '2 hafta']],
-    ['Pekişiyor 2/3', [G, G, G, G], ['10 dk ↓ yeniden öğren', '1 hafta ↑ Öğrenildi', '2 hafta ↑ Öğrenildi', '1 ay ↑ Öğrenildi']],
-    ['Öğrenildi, last ramp step', [G, G, G, G, G], ['10 dk ↓ yeniden öğren', '15 gün', '1 ay', '2 ay']],
-    ['Öğrenildi, free', [G, G, G, G, G, G], ['10 dk ↓ yeniden öğren', '5 ay ↑ Kalıcı', '6 ay ↑ Kalıcı', '8 ay ↑ Kalıcı']],
+    ['new word', [], ['1 dk Öğreniyor', '6 dk Öğreniyor', '10 dk Öğreniyor', '3 gün Öğreniyor']],
+    ['after the 1 m step', [G], ['1 dk Öğreniyor', '6 dk Öğreniyor', 'yarın Öğreniyor', '3 gün Öğreniyor']],
+    ['Öğreniyor (next-day test)', [G, G], ['10 dk Öğreniyor', '2 gün Pekişiyor', '3 gün Pekişiyor', '1 hafta Pekişiyor']],
+    ['Pekişiyor 1/3', [G, G, G], ['10 dk Öğreniyor', '4 gün Pekişiyor', '1 hafta Pekişiyor', '2 hafta Pekişiyor']],
+    ['Pekişiyor 2/3', [G, G, G, G], ['10 dk Öğreniyor', '1 hafta Öğrenildi', '2 hafta Öğrenildi', '1 ay Öğrenildi']],
+    ['Öğrenildi, last ramp step', [G, G, G, G, G], ['10 dk Öğreniyor', '15 gün Öğrenildi', '1 ay Öğrenildi', '2 ay Öğrenildi']],
+    ['Öğrenildi, free', [G, G, G, G, G, G], ['10 dk Öğreniyor', '5 ay Kalıcı', '6 ay Kalıcı', '8 ay Kalıcı']],
   ])('%s', (_label, seq, expected) => {
     expect(buttons(seq)).toEqual(expected);
   });
 
-  it('the Hard arrow at Pekişiyor 2/3 comes from the computed stability (35 days here)', () => {
+  it('the Hard preview at Pekişiyor 2/3 comes from the computed stability (35 days here)', () => {
     const { card, at } = run([G, G, G, G]);
     const hard = applyRating(exact, { id: 'card-1', ...card }, H, at);
     expect(hard.stability).toBeGreaterThan(14);

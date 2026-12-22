@@ -57,7 +57,7 @@ describe('import panels', () => {
     expect(screen.getByTestId('open-in-reader')).toHaveTextContent('Okuyucuda aç');
     expect(screen.queryByTestId('capture-extract')).toBeNull();
     expect(screen.getByTestId('capture-extract-signin')).toHaveTextContent(
-      'Kelimeleri çıkarmayı yapay zekâ yapar; bunun için giriş yap.',
+      'Yeni kelimeleri yapay zekâ bulur; bunun için giriş yap.',
     );
     expect(screen.getByRole('button', { name: /Google ile giriş yap/ })).toBeInTheDocument();
   });
@@ -85,7 +85,7 @@ describe('import panels', () => {
   it('without a backend extraction says it is off; reading still works', () => {
     setAuthStateForTesting({ status: 'unavailable', user: null });
     renderAt('/', [{ path: '/', element: <TextImportPanel /> }]);
-    expect(screen.getByText(/Kelime çıkarma bu sürümde kapalı/)).toBeInTheDocument();
+    expect(screen.getByText(/Yeni kelimeleri bulma bu sürümde kapalı/)).toBeInTheDocument();
     expect(screen.getByTestId('open-in-reader')).toBeInTheDocument();
   });
 
@@ -98,7 +98,7 @@ describe('import panels', () => {
     // The privacy note sits next to the extraction choice.
     expect(
       screen.getByText(
-        'Gizli iş belgelerini gönderme; metin kelimeleri bulmak için sunucuya gider.',
+        'Gizli iş belgelerini gönderme: kelimeleri bulmak için metin sunucuya gider.',
       ),
     ).toBeInTheDocument();
     const area = screen.getByRole('textbox', { name: 'İngilizce metin' });
@@ -109,7 +109,7 @@ describe('import panels', () => {
         .join(' '),
     );
     expect(screen.getByText(/kelime ·/)).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }));
+    await user.click(screen.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }));
     expect(await screen.findByText('job page')).toBeInTheDocument();
     const job = (await db.import_jobs.toArray())[0] as ImportJobRecord;
     expect(job.title).toMatch(/^After years of trying/);
@@ -131,7 +131,7 @@ describe('import panels', () => {
       'Bugün sabah erkenden kalktım ve parka yürüyüşe gittim. Hava çok güzeldi, ama biraz ' +
         'soğuktu. Sonra bir kafede kahve içtim ve kitabımı okudum.',
     );
-    await user.click(screen.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }));
+    await user.click(screen.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }));
     expect(await screen.findByTestId('capture-not-english')).toHaveTextContent(
       'Bu metin Türkçe görünüyor.',
     );
@@ -190,7 +190,7 @@ describe('ImportPreviewPage', () => {
     const items = within(forYou).getAllByRole('listitem');
     expect(items).toHaveLength(26);
     expect(screen.getByTestId('smart-summary')).toHaveTextContent(
-      'B1 seviyene göre bu metinde 40 aday: senin için 26, kolay 9, zaten bildiğin 1. Seviyenin bir üstünü aşan 4 aday önerilmedi.',
+      'B1 seviyene göre bu metinde 40 kelime: senin için 26, kolay 9, zaten bildiğin 1. Seviyenin çok üstünde olan 4 kelime önerilmedi.',
     );
     expect(screen.getByText('16/36 seçili', { selector: 'span[aria-live]' })).toBeInTheDocument();
     // Never above B2: C1/C2 candidates are not listed at all.
@@ -227,7 +227,7 @@ describe('ImportPreviewPage', () => {
     expect(within(bank).getByRole('checkbox')).toHaveAttribute('aria-checked', 'false');
 
     // Type filter.
-    await user.click(screen.getByRole('button', { name: /^Yapı/, pressed: false }));
+    await user.click(screen.getByRole('button', { name: /^Kalıp/, pressed: false }));
     const patterns = new Set(FAKE_SPECS.filter((s) => s.type === 'pattern').map((s) => s.term));
     const shownPatterns = within(screen.getByRole('list', { name: 'Senin için' }))
       .getAllByRole('listitem')
@@ -258,7 +258,7 @@ describe('ImportPreviewPage', () => {
 
     // Select none in "Senin için", then two.
     await user.click(screen.getByRole('button', { name: 'Senin için: hiçbirini seçme' }));
-    expect(screen.getByRole('button', { name: 'Eklenecek aday seç' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Eklenecek kelime seç' })).toBeDisabled();
     await user.click(within(row(list(), 'reluctant')).getByRole('checkbox'));
     await user.click(within(row(list(), 'give up')).getByRole('checkbox'));
     await user.click(screen.getByRole('button', { name: '2 kelimeyi ekle' }));
@@ -316,6 +316,6 @@ describe('ImportPreviewPage', () => {
 
   it('shows a friendly page for an unknown job', async () => {
     renderAt('/import/nope', [{ path: '/import/:jobId', element: <ImportPreviewPage /> }]);
-    expect(await screen.findByText('Bu kelime çıkarma bulunamadı')).toBeInTheDocument();
+    expect(await screen.findByText('Bu liste bulunamadı')).toBeInTheDocument();
   });
 });

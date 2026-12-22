@@ -89,7 +89,7 @@ export function MoreStudy({ more }: { more: MoreStudyOverview }) {
           <ListRow
             to={AHEAD_HREF}
             title={t('today.moreAheadTitle')}
-            description={t('today.moreAheadBody', { count: more.aheadCount })}
+            description={t('today.moreAheadBody')}
           />
         )}
       </ListGroup>

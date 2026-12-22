@@ -158,7 +158,7 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
             fullWidth: true,
           })}
         >
-          {fromOnboarding ? t('levelTest.continue') : t('levelTest.home')}
+          {fromOnboarding ? t('levelTest.continue') : t('nav.backHome')}
         </Link>
         {(result.reliable || applied) && (
           <Button variant="ghost" fullWidth onClick={retake}>

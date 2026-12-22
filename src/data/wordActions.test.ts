@@ -60,10 +60,19 @@ describe('bulk word actions', () => {
 
   it('suspends and unsuspends many notes in one transaction', async () => {
     const ids = await Promise.all(['apple', 'bread'].map((t) => word(t)));
-    expect(await bulkSetSuspended(ids, true, { now: T })).toBeGreaterThan(0);
+    expect((await bulkSetSuspended(ids, true, { now: T })).length).toBeGreaterThan(0);
     expect((await db.cards.toArray()).every((c) => c.suspended)).toBe(true);
     await bulkSetSuspended(ids, false, { now: T + 1 });
     expect((await db.cards.toArray()).every((c) => !c.suspended)).toBe(true);
+  });
+
+  it('says which cards it changed: a card that was already suspended is not one of them', async () => {
+    const [apple, bread] = await Promise.all(['apple', 'bread'].map((t) => word(t)));
+    const before = await bulkSetSuspended([apple!], true, { now: T });
+    const changed = await bulkSetSuspended([apple!, bread!], true, { now: T + 1 });
+    const breadCards = (await db.cards.where('note_id').equals(bread!).toArray()).map((c) => c.id);
+    expect([...changed].sort()).toEqual(breadCards.sort());
+    expect(changed.some((id) => before.includes(id))).toBe(false);
   });
 
   it('"Biliyorum" moves words to the known words and undo puts them back', async () => {

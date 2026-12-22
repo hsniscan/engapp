@@ -465,7 +465,7 @@ export interface Settings extends SyncedRow {
 export interface StudyOptions {
   /**
    * Per-mode daily limit of first-time cards for Üretim, Boşluk doldurma and Dikte, inside
-   * the shared "Günlük yeni kart" budget. Absent/null = no own limit (the mode shares the budget).
+   * the shared "Günlük yeni kelime" budget. Absent/null = no own limit (the mode shares the budget).
    */
   mode_new_limits?: { production?: number | null; cloze?: number | null; dictation?: number | null } | null;
   /** Most cards in one study session ("Oturum uzunluğu"); absent/null = the whole mode. */

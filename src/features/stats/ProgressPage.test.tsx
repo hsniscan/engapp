@@ -66,7 +66,7 @@ describe('progress page', () => {
     const list = within(stages).getByRole('list', { name: 'Kelimelerin aşamalara göre dağılımı' });
     const items = within(list).getAllByRole('listitem');
     expect(items.map((li) => li.textContent?.split('(')[0]?.trim())).toEqual([
-      'Öğreniyor1',
+      'Öğreniyorsun1',
       'Pekişiyor1',
       'Öğrenildi1',
       'Kalıcı1',
@@ -87,7 +87,7 @@ describe('progress page', () => {
     expect(hard).toHaveTextContent('Zorlandıkların');
     // Nothing to practise: no link to an empty practice round.
     expect(hard.tagName).not.toBe('A');
-    expect(hard).toHaveTextContent('Şu an çalışılacak yok');
+    expect(hard).toHaveTextContent('Şu an çalışılacak kelime yok');
     expect(screen.getByText('Hatırlama')).toBeInTheDocument();
     expect(screen.getByText(/20 cevap daha verince/)).toBeInTheDocument();
     // No report yet: says when it comes instead of a link to an empty tab.

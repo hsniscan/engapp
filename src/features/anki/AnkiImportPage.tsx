@@ -167,7 +167,7 @@ function PickStep({
           dragging ? 'bg-accent-soft' : 'bg-surface',
         )}
       >
-        <p className="hidden font-serif text-word font-normal text-ink pointer-fine:block">
+        <p className="hidden text-body font-semibold text-fg pointer-fine:block">
           {t('anki.pick.drop')}
         </p>
         <input
@@ -257,13 +257,13 @@ function ReviewStep({
       </div>
 
       <div role="note" className="flex flex-col gap-1 px-2">
-        <p className="font-serif text-word font-normal text-ink">{t('anki.fsrs.title')}</p>
+        <p className="text-body font-semibold text-fg">{t('anki.fsrs.title')}</p>
         <p className="text-ui text-fg-muted">{t('anki.fsrs.body')}</p>
       </div>
 
       <section aria-labelledby="anki-mapping" className="flex flex-col gap-4">
         <div className="flex flex-col gap-1 px-2">
-          <h2 id="anki-mapping" className="font-serif text-word font-normal text-ink">
+          <h2 id="anki-mapping" className="text-body font-semibold text-fg">
             {t('anki.mapping.title')}
           </h2>
           <p className="text-ui text-fg-muted">{t('anki.mapping.intro')}</p>
@@ -442,7 +442,7 @@ function DoneStep({
   return (
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3 px-2" role="status">
-        <h2 className="font-serif text-sheet font-normal text-ink">{t('anki.done.title')}</h2>
+        <h2 className="text-body font-semibold text-fg">{t('anki.done.title')}</h2>
         <ul className="flex flex-col gap-1 text-body text-fg" data-testid="anki-result">
           {lines
             .filter(([key, v]) => v > 0 || key === 'created')
@@ -487,7 +487,7 @@ function EnrichCard({ id }: { id: string }) {
   };
   return (
     <Card className="flex flex-col gap-3" aria-labelledby="anki-enrich">
-      <h2 id="anki-enrich" className="font-serif text-word font-normal text-ink">
+      <h2 id="anki-enrich" className="text-body font-semibold text-fg">
         {t('anki.enrich.title')}
       </h2>
       <p className="text-ui text-fg-muted">{t('anki.enrich.body')}</p>
@@ -555,7 +555,7 @@ function PastImports({ hideId }: { hideId: string | null }) {
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby="anki-history" className="flex flex-col gap-3">
-      <h2 id="anki-history" className="px-2 font-serif text-word font-normal text-ink">
+      <h2 id="anki-history" className="px-2 text-body font-semibold text-fg">
         {t('anki.history.title')}
       </h2>
       <ul className="flex flex-col gap-3">

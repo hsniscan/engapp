@@ -18,6 +18,7 @@ import {
   logError,
   markNotesKnown,
   restoreNotes,
+  setSuspended,
   undoMarkNotesKnown,
 } from '@/data';
 import { scanCount, scanWhere } from '@/data/scan';
@@ -434,9 +435,7 @@ export function WordsPanel({ q, onClearSearch, onSearchBank }: WordsPanelProps) 
         </>
       )}
 
-      {selecting && selected.size > 0 && (
-        <BulkBar rows={filtered} selected={selected} onClear={stopSelecting} />
-      )}
+      {selecting && <BulkBar rows={filtered} selected={selected} onClear={stopSelecting} />}
       {sheets}
     </div>
   );
@@ -472,21 +471,16 @@ const NoteRow = memo(function NoteRow({
     // With very large text the stage takes its own line instead of squeezing the word.
     <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-0.5">
       <span className="flex min-w-[min(100%,7.5rem)] flex-1 flex-col gap-0.5">
-        <span lang="en" className="truncate font-serif text-word text-ink">
+        <span lang="en" className="wrap-break-word font-serif text-word text-ink">
           {note.term}
         </span>
-        <span className="truncate text-ui text-fg-muted">
+        <span className="line-clamp-2 text-ui text-fg-muted">
           {senses.length ? senses.map(senseText).join(', ') : t('library.noSenses')}
         </span>
-        {notes.length > 0 && (
-          <span className="text-meta text-fg-subtle">{notes.join(', ')}</span>
-        )}
+        {notes.length > 0 && <span className="text-meta text-fg-subtle">{notes.join(', ')}</span>}
       </span>
       <span className="shrink-0 text-right text-ui text-fg-muted">
-        {[
-          showLevel && row.level?.cefr,
-          stage && t(`library.stageWord.${stage}`),
-        ]
+        {[showLevel && row.level?.cefr, stage && t(`library.stageWord.${stage}`)]
           .filter(Boolean)
           .join(', ')}
       </span>
@@ -715,7 +709,11 @@ function FilterForm({
   );
 }
 
-/** Sticky action bar for the selected words. Sits above the phone tab bar. */
+/**
+ * Sticky action bar for the selected words. Sits above the phone tab bar. Before the first tick
+ * it is there but hidden, so its place under the last row is free from the start (whatever its
+ * height: with large text the actions take a second line).
+ */
 function BulkBar({
   rows,
   selected,
@@ -756,14 +754,18 @@ function BulkBar({
   const suspend = async (on: boolean) => {
     const ids = chosen.map((r) => r.note.id);
     const count = ids.length;
-    const ok = await run(() => bulkSetSuspended(ids, on, { onProgress }).then(() => true));
-    if (ok)
+    const changed = await run(() => bulkSetSuspended(ids, on, { onProgress }));
+    if (changed)
       toast.undo({
         title: on
           ? t('library.bulk.suspended', { count })
           : t('library.bulk.unsuspended', { count }),
         undoLabel: t('ui.undo'),
-        onUndo: () => void bulkSetSuspended(ids, !on).catch((e) => logError(e, 'Library.bulkUndo')),
+        // Only the cards this changed: a word that already slept stays asleep.
+        onUndo: () =>
+          void setSuspended({ card_ids: changed }, !on).catch((e) =>
+            logError(e, 'Library.bulkUndo'),
+          ),
       });
   };
 
@@ -779,44 +781,52 @@ function BulkBar({
   };
 
   // While the bar floats over the list, keyboard focus scrolls rows clear of it.
+  const shown = selected.size > 0;
+  const bar = useRef<HTMLDivElement>(null);
   useEffect(() => {
+    const el = bar.current;
+    if (!shown || !el) return;
     const root = document.documentElement;
-    root.style.setProperty('--floating-bar', '4.5rem');
+    const measure = () => root.style.setProperty('--floating-bar', `${el.offsetHeight + 16}px`);
+    measure();
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    ro?.observe(el);
     return () => {
+      ro?.disconnect();
       root.style.removeProperty('--floating-bar');
     };
-  }, []);
+  }, [shown]);
 
   return (
     <div className="pointer-events-none sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 mt-4 flex justify-center md:bottom-4">
       <div
+        ref={bar}
         role="region"
         aria-label={t('library.bulk.label')}
         aria-busy={busy}
-        className="pointer-events-auto flex w-full max-w-xl animate-pop-in items-center gap-1 rounded-full bg-surface-raised py-1.5 pr-2 pl-1.5 shadow-overlay"
+        aria-hidden={!shown || undefined}
+        className={cn(
+          'flex w-full max-w-xl flex-wrap items-center gap-1 rounded-4xl bg-surface-raised py-1.5 pr-2 pl-1.5 shadow-overlay',
+          shown ? 'pointer-events-auto animate-pop-in' : 'invisible',
+        )}
       >
-        <IconButton icon="x" label={t('library.bulk.clear')} onClick={onClear} disabled={busy} />
-        <p
-          className="tabular min-w-0 flex-1 truncate text-ui font-semibold text-fg"
-          aria-live="polite"
-        >
-          {progress ? (
-            t('library.bulk.progress', { done: progress.done, total: progress.total })
-          ) : (
-            <>
-              {/* Phones: "2 seçili" fits beside the actions; the full sentence is still read. */}
-              <span aria-hidden="true" className="sm:hidden">
-                {t('library.bulk.countShort', { count: n })}
-              </span>
-              <span className="max-sm:sr-only">{t('library.bulk.count', { count: n })}</span>
-            </>
-          )}
-          {!progress && selected.size > n && (
-            <span className="block text-caption font-normal text-fg-muted">
-              {t('library.bulk.hidden', { count: selected.size - n })}
-            </span>
-          )}
-        </p>
+        {/* One line at normal text size; larger text puts what does not fit on a second one. */}
+        <div className="flex flex-auto items-center">
+          <IconButton icon="x" label={t('library.bulk.clear')} onClick={onClear} disabled={busy} />
+          <p className="tabular text-ui font-semibold whitespace-nowrap text-fg" aria-live="polite">
+            {progress ? (
+              t('library.bulk.progress', { done: progress.done, total: progress.total })
+            ) : (
+              <>
+                {/* Phones: "2 seçili" fits beside the actions; the full sentence is still read. */}
+                <span aria-hidden="true" className="sm:hidden">
+                  {t('library.bulk.countShort', { count: n })}
+                </span>
+                <span className="max-sm:sr-only">{t('library.bulk.count', { count: n })}</span>
+              </>
+            )}
+          </p>
+        </div>
         <Button
           variant="secondary"
           size="sm"
@@ -825,28 +835,35 @@ function BulkBar({
         >
           {t('library.bulk.tag')}
         </Button>
-        <IconButton
-          icon="check"
-          label={t('library.bulk.markKnown')}
-          disabled={busy || n === 0}
-          onClick={() => void markKnown()}
-        />
-        <IconButton
-          icon={allSuspended ? 'refresh' : 'pause'}
-          label={allSuspended ? t('library.bulk.unsuspend') : t('common.suspend')}
-          disabled={busy || n === 0}
-          onClick={() => void suspend(!allSuspended)}
-        />
-        <IconButton
-          icon="trash"
-          label={t('library.bulk.delete', { count: n })}
-          onClick={() => {
-            setFrozenN(n);
-            setConfirm(true);
-          }}
-          disabled={busy || n === 0}
-          className="hover:text-danger-text"
-        />
+        <div className="ml-auto flex items-center">
+          <IconButton
+            icon="check"
+            label={t('library.bulk.markKnown')}
+            disabled={busy || n === 0}
+            onClick={() => void markKnown()}
+          />
+          <IconButton
+            icon={allSuspended ? 'refresh' : 'pause'}
+            label={allSuspended ? t('library.bulk.unsuspend') : t('common.suspend')}
+            disabled={busy || n === 0}
+            onClick={() => void suspend(!allSuspended)}
+          />
+          <IconButton
+            icon="trash"
+            label={t('library.bulk.delete', { count: n })}
+            onClick={() => {
+              setFrozenN(n);
+              setConfirm(true);
+            }}
+            disabled={busy || n === 0}
+            className="hover:text-danger-text"
+          />
+        </div>
+        {!progress && selected.size > n && (
+          <p className="basis-full px-4 pb-1 text-caption font-normal text-fg-muted">
+            {t('library.bulk.hidden', { count: selected.size - n })}
+          </p>
+        )}
       </div>
       <TagSheet open={tagging} onOpenChange={setTagging} notes={chosen.map((r) => r.note)} />
       <ConfirmDialog

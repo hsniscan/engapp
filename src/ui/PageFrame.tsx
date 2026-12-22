@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useTabTitle } from '@/lib/tabTitle';
 import { cn } from './cn';
 import { Icon } from './Icon';
 import { Eyebrow } from './SectionHeader';
@@ -17,6 +18,8 @@ export interface TabHeaderProps {
   hideTitle?: boolean;
   /** h1 on a page (default); h2 only for previews/galleries that already have an h1. */
   headingLevel?: 'h1' | 'h2';
+  /** The browser tab's title where it is not the heading (Profil, whose h1 is a name). */
+  tabTitle?: string;
   className?: string;
 }
 
@@ -32,10 +35,14 @@ export function TabHeader({
   back,
   hideTitle,
   headingLevel: H = 'h1',
+  tabTitle,
   className,
 }: TabHeaderProps) {
+  useTabTitle(tabTitle ?? (H === 'h1' && typeof title === 'string' ? title : null));
   return (
-    <header className={cn('mb-6 flex flex-col gap-2 px-2 md:mb-8', hideTitle && 'sr-only', className)}>
+    <header
+      className={cn('mb-6 flex flex-col gap-2 px-2 md:mb-8', hideTitle && 'sr-only', className)}
+    >
       {back && (
         <Link
           to={back.to}
@@ -48,7 +55,9 @@ export function TabHeader({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-[min(100%,7rem)] flex-1 flex-col gap-1">
           {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-          <H className="font-serif text-page font-normal text-ink wrap-break-word md:text-page-lg">{title}</H>
+          <H className="font-serif text-page font-normal text-ink wrap-break-word md:text-page-lg">
+            {title}
+          </H>
           {description && <p className="max-w-prose text-ui text-fg-muted">{description}</p>}
         </div>
         {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
@@ -59,8 +68,8 @@ export function TabHeader({
 
 export interface PageFrameProps extends TabHeaderProps {
   /**
-   * wide (64rem): every tab and list screen — one width and left edge for all tabs.
-   * reading (40rem): forms, settings sub-pages, the reader's chrome.
+   * Every page has the same left edge on a wide screen; only how far the content runs differs.
+   * wide: lists and grids fill the frame (64rem). reading (40rem): everything else.
    */
   width?: 'wide' | 'reading';
   children?: ReactNode;
@@ -79,13 +88,14 @@ export function PageFrame({
   return (
     <div
       className={cn(
-        'mx-auto w-full px-4 pt-8 pb-10 sm:px-6 md:pt-10 lg:px-10',
-        width === 'wide' ? 'max-w-(--page-wide)' : 'max-w-(--page-reading)',
+        'mx-auto w-full max-w-(--page-wide) px-4 pt-8 pb-10 sm:px-6 md:pt-10 lg:px-10',
         frameClassName,
       )}
     >
-      <TabHeader {...header} className={className} />
-      {children}
+      <div className={width === 'reading' ? 'max-w-(--page-reading)' : undefined}>
+        <TabHeader {...header} className={className} />
+        {children}
+      </div>
     </div>
   );
 }
