@@ -77,7 +77,7 @@ describe('DeleteDialog (account)', () => {
       /Çalışma geçmişin/,
       /Ayarların/,
       /Haftalık raporların/,
-      /Eski sürümlerden kalan görsel kayıtların/,
+      /Eski sürümlerde görsellere/,
       /Bildirim kayıtların/,
     ])
       expect(within(dialog).getByText(text)).toBeInTheDocument();

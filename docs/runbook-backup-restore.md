@@ -12,8 +12,9 @@ Never paste the database URL, the passphrase or keys into an issue, a chat or a 
 | weekly | the Sunday daily copy, again | last 8 | `backups/weekly/…` |
 | pre-migration | every deploy, right before `supabase db push` | last 10 | `backups/pre-migration/…` |
 
-No copy older than 56 days is kept (the privacy policy says so; `MAX_AGE_DAYS` in
-`scripts/db-backup.sh`). The bucket is `R2_BACKUP_BUCKET`, or the audio bucket when that secret
+No copy older than 56 days is kept (the privacy policy says so): every nightly run deletes copies
+of all three kinds older than 55 days (`MAX_AGE_DAYS` in `scripts/db-backup.sh`). When the nightly
+backup fails, nothing is deleted until it works again. The bucket is `R2_BACKUP_BUCKET`, or the audio bucket when that secret
 is missing. Every file is `tar.gz` encrypted with `gpg --symmetric --cipher-algo AES256` and the
 passphrase in the secret `BACKUP_PASSPHRASE`. Inside:
 
@@ -26,8 +27,15 @@ Cost: R2 is free up to 10 GB stored and 1 million writes a month. At most 32 cop
 refuses to upload past `R2_MAX_BYTES` (default 8 GB), so the owner never pays. A refused upload
 fails the run and GitHub e-mails the owner.
 
-Storage (`tts`, `images` buckets) is not in the dump: the audio and pictures are shared content
-that the jobs can produce again.
+Storage (the `tts` bucket) is not in the dump: the audio is shared content that the jobs can
+produce again.
+
+Pictures (decision 0093): copies made before the migration `20261222000100_drop_pictures.sql`
+still hold `lexicon_images` and the other picture tables until they expire (56 days at most).
+After restoring such a copy into a new project, delete them again:
+`psql --single-transaction -v ON_ERROR_STOP=1 -f supabase/migrations/20261222000100_drop_pictures.sql -d "$NEW_DB_URL"`
+(not needed when `supabase db push` already ran that migration there: it stops with "does not
+exist" and changes nothing).
 
 ## 2. Get and open a backup
 
@@ -114,6 +122,7 @@ R2" when the newest daily copy is older than 26 hours (the dead man's switch, de
 | `gh_dispatch` | GitHub refused the job-clock token (expired?) | make a new token and save it as `GH_DISPATCH_TOKEN`, then run **Supabase** (setup step 21) |
 | `client_errors_24h` / `fn_errors_24h` (warn) | many errors in the app / in edge functions | `select * from client_errors where fingerprint = '…' order by id desc;` |
 | `text_budget` 100 % / `text_budget_refusals` | the monthly Claude text budget is used up; AI falls back or refuses | raise `CLAUDE_TEXT_MONTHLY_USD` or wait for the month; look at `text_budget_user_caps` |
+| `image_budget` (info, warn at 100 %) | the monthly Claude budget the content jobs share is nearly used up (old name, decision 0093) | nothing for users; the word bank, example and library jobs wait for the next month, or raise `CLAUDE_MONTHLY_CREDIT_USD` |
 | `job_db-backup` | no good backup for 3 days | open the failed run; usually an expired key or a missing secret |
 | `pg_cron` | a scheduled database job failed | `select * from cron.job_run_details where status = 'failed' order by start_time desc limit 20;` |
 | `db_size` | above 350 MB (warning, e-mails too) or 450 MB (fail) of the Free plan's 500 MB | see "Database space" below |
@@ -125,7 +134,6 @@ R2" when the newest daily copy is older than 26 hours (the dead man's switch, de
 1. Look at `top_tables` in the run's table (or `select * from public.ops_storage_health();`):
    which tables are large.
 2. Free space that holds nothing a user needs:
-   `select public.purge_image_checks(7, 30);` (old picture diagnostics and rejected drawings),
    `select public.purge_tombstones(7);` (deleted rows older than 7 days; devices offline longer
    than that do a full resync, which is safe),
    `delete from cron.job_run_details where end_time < now() - interval '1 day';`.
@@ -134,11 +142,11 @@ R2" when the newest daily copy is older than 26 hours (the dead man's switch, de
    and lower its limits for everyone (§6) if needed.
 4. Postgres reuses freed space; the reported size goes down only after a `vacuum full` of the
    table, which locks it: run it at night on the large table only, e.g.
-   `vacuum full public.lexicon_images;`.
+   `vacuum full public.ai_chunk_cache;`.
 
 ## 6. Limits and quotas
 
-Per-user sync and picture quotas (no deploy needed):
+Per-user sync quotas (no deploy needed):
 
 ```sql
 select * from public.sync_limits;
@@ -147,7 +155,7 @@ update public.sync_limits set value = 4000 where name = 'texts_per_user';
 
 Names and Free-plan defaults (decision 0075): `push_calls_per_day` 5,000,
 `push_rows_per_day` 50,000, `push_bytes_per_day` 20 MB, `texts_per_user` 300 (library texts
-do not count), `text_bytes_per_user` 5 MB, `image_requests_per_day`, and `db_guard_bytes`
+do not count), `text_bytes_per_user` 5 MB, and `db_guard_bytes`
 420 MB (above it new texts and Anki imports wait). A refused push answers SQLSTATE `53400`;
 the row stays in the device's outbox, the app says in plain words that it waits, and it goes out
 when the limit allows.
@@ -176,6 +184,6 @@ where t.needs_review order by t.created_at desc limit 100;
 
 - A real word: `update public.lexicon_terms set needs_review = false where id = '…';`
 - A name, a private word or garbage: `delete from public.lexicon_terms where id = '…';`. The
-  term's senses, examples and pictures go with it (foreign keys `on delete cascade`). Users'
+  term's senses and examples go with it (foreign keys `on delete cascade`). Users'
   cards keep their own meaning text; their `lexicon_sense_id` then points at nothing, so the
   shared dictionary data simply no longer shows on those cards.

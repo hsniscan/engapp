@@ -1,9 +1,9 @@
 -- İP10 maintenance (decision 0037). Job health (20261026001000_job_health.sql): heartbeats are
 -- server-only; a good run moves last_ok_at, a failed one keeps it. Usage purge
--- (20261026001020_usage_purge.sql): read-aloud and picture counters go after 90 days.
+-- (20261026001020_usage_purge.sql): read-aloud counters go after 90 days.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(12);
 
 set local role service_role;
 select lives_ok($$ select public.job_heartbeat('levels', 'ok', '{"senses": 3}'::jsonb) $$, 'service role writes a heartbeat');
@@ -23,12 +23,9 @@ insert into auth.users (id, email, aud, role) values
   ('33333333-3333-4333-8333-333333333331', 'purge@test.local', 'authenticated', 'authenticated');
 insert into public.tts_usage (user_id, day) values
   ('33333333-3333-4333-8333-333333333331', current_date - 91), ('33333333-3333-4333-8333-333333333331', current_date);
-insert into public.image_usage (user_id, day) values
-  ('33333333-3333-4333-8333-333333333331', current_date - 120), ('33333333-3333-4333-8333-333333333331', current_date - 5);
 set local role service_role;
-select is(public.purge_usage_counters(90), '{"tts_usage": 1, "image_usage": 1}'::jsonb, 'old counters are purged');
+select is(public.purge_usage_counters(90), '{"tts_usage": 1}'::jsonb, 'old counters are purged');
 select is((select count(*)::int from public.tts_usage where user_id = '33333333-3333-4333-8333-333333333331'), 1, 'today''s read-aloud counter stays');
-select is((select count(*)::int from public.image_usage where user_id = '33333333-3333-4333-8333-333333333331'), 1, 'a recent picture counter stays');
 
 reset role;
 set local request.jwt.claims to '{"sub":"33333333-3333-4333-8333-333333333331","role":"authenticated"}';

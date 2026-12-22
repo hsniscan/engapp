@@ -282,7 +282,8 @@ the normal deploy (step 5). It needs no secret beyond the service role key every
 
 ## 12. Shared Claude budget (was: Pictures)
 
-Pictures were removed (decision 0091); there is no picture workflow any more. What this step set
+Pictures were removed (decisions 0091 and 0093); there is no picture workflow and no picture on the
+server any more. What this step set
 up for them is still used by the other content jobs: the `ANTHROPIC_API_KEY` secret (step 4) and
 the monthly credit `CLAUDE_MONTHLY_CREDIT_USD` (default 100, of which the jobs may use 80 %).
 
@@ -304,7 +305,7 @@ When a job is late: **Actions → the workflow** — is it disabled (GitHub disa
 a repository without activity for 60 days: **Enable workflow**), did the last run fail (open
 its log), is a secret missing? A run started by hand writes the heartbeat too.
 
-Also nightly, by pg_cron: `engapp-purge-usage` (03:27 UTC) deletes read-aloud and picture
+Also nightly, by pg_cron: `engapp-purge-usage` (03:27 UTC) deletes read-aloud
 usage counters older than 90 days, as the privacy policy says. **Integrations → Cron** lists
 it next to `engapp-purge-tombstones`; without pg_cron run
 `select public.purge_usage_counters(90);` now and then.

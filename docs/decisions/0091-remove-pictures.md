@@ -31,7 +31,7 @@ shared monthly Claude budget (its own ceiling was 50 USD).
    report as late for ever. The deploy no longer fills `app_admins`; `APP_ADMIN_USER_ID` stays for
    the owner's share of the text budget (decision 0077). The helpers other jobs share moved to `claude-models.ts`,
    `claude-client.ts`, `claude-message.ts` and `scripts/lib/batch-api.ts`, `claude-env.ts`.
-6. **Server data is kept for now.** `lexicon_images`, `image_requests`, the review functions and
+6. **Server data is kept for now** (the owner gave that yes afterwards: ADR 0093 deletes it)**.** `lexicon_images`, `image_requests`, the review functions and
    the settings columns are not dropped: deleting the pictures cannot be undone, so it needs the
    owner's separate yes. `image_budget_*` stays for good; it is the shared Claude budget.
 

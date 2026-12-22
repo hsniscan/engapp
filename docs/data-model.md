@@ -341,7 +341,7 @@ Copying cards to another account does not copy them (decision 0009).
   live note gains only the senses it lacks. The rows are ordinary user notes from then on.
 - "Known" and "carded" (`getOwnedTerms`): live `known_terms` and live notes, by `term_norm`.
 
-## Pictures (removed, decision 0091)
+## Pictures (removed, decisions 0091 and 0093)
 
 - Dexie v46 drops the `images` cache. Picture cards (`card_type 'image'`) are tombstoned by
   `data/pictureCards.ts`: a guest's at start-up and after a restore, a linked device's after its
@@ -349,9 +349,12 @@ Copying cards to another account does not copy them (decision 0009).
   stay. `settings.show_image_front`,
   `settings.image_cards`, `user_content` kinds `image_choice` / `image_feedback` and
   `content_feedback` with target `image` are legacy: still read and synced, never used.
-- Server, kept until the owner decides to delete the pictures: `lexicon_images`,
-  `image_requests`, `image_request_users`, `image_usage`, `image_feedback`, `app_admins` and
-  the review functions. Nothing writes to them.
+- Server (migration `20261222000100_drop_pictures.sql`): `lexicon_images`, `image_requests`,
+  `image_request_users`, `image_usage`, `image_feedback`, their functions, the limit
+  `image_requests_per_day` and the columns `image_path`, `visualizability`, `visual_hint` and
+  `visual_scored_at` of `lexicon_senses` are dropped. `app_admins` and `is_app_admin()` stay
+  (no app feature uses them now; v0.5.3 still asks). The two settings columns and the card type
+  stay because older app versions sync them.
 - `image_budget` (month, `cap_usd`, `spent_usd`, `reserved_usd`) and `image_budget_holds` stay
   in use: the shared monthly Claude budget of the content jobs.
 

@@ -1,8 +1,8 @@
 // The monthly text-AI budget (decision 0047, migration 20261101000500_text_budget.sql): every
 // Claude call of a text job (the graded library now, the daily story later) reserves an upper
 // bound of its cost first, settles the real cost from `usage` after, and is refused when the
-// month's spent + reserved + bound would pass the cap. Same rule as the picture budget
-// (image_budget_*), with its own cap: CLAUDE_TEXT_MONTHLY_USD (default 30 USD since 2026-11-05 with Claude Sonnet first, owner's
+// month's spent + reserved + bound would pass the cap. Same rule as the content jobs'
+// budget (image_budget_*), with its own cap: CLAUDE_TEXT_MONTHLY_USD (default 30 USD since 2026-11-05 with Claude Sonnet first, owner's
 // decision 2026-10-25).
 //
 // Environment-neutral (Deno edge functions and the Node jobs). Prices and the bound come from

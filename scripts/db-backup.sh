@@ -15,7 +15,8 @@
 #                          set, R2_BUCKET / R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY (the audio
 #                          bucket) are used under backups/ - safe only because of the encryption.
 #   KEEP_DAILY (14), KEEP_WEEKLY (8), KEEP_PRE_MIGRATION (10): copies kept per kind; on top
-#   of that no copy older than MAX_AGE_DAYS (56) is kept (the privacy policy promises it).
+#   of that copies older than MAX_AGE_DAYS (55) are deleted. The daily run checks every kind, so
+#   with a day between runs no copy gets older than the 56 days the privacy policy promises.
 # Tools: supabase CLI (uses Docker), docker, gpg, aws CLI (preinstalled on GitHub runners).
 # Nothing secret is printed: the URL, keys and passphrase only travel in env and private files.
 set -euo pipefail
@@ -108,7 +109,7 @@ prune() { # prefix keep
   keys=$(s3 s3api list-objects-v2 --bucket "$bucket" --prefix "backups/$1/" --query 'Contents[].Key' --output text | tr '\t' '\n' | grep '\.tar\.gz\.gpg$' | sort || true)
   n=$(printf '%s\n' "$keys" | grep -c . || true)
   # Keys are backups/<kind>/<YYYY-MM-DDTHHMMSSZ>.tar.gz.gpg, so they sort by age.
-  oldest="backups/$1/$(date -u -d "-${MAX_AGE_DAYS:-56} days" +%Y-%m-%dT%H%M%SZ)"
+  oldest="backups/$1/$(date -u -d "-${MAX_AGE_DAYS:-55} days" +%Y-%m-%dT%H%M%SZ)"
   { if [ "$n" -gt "$2" ]; then printf '%s\n' "$keys" | head -n "$((n - $2))"; fi
     printf '%s\n' "$keys" | awk -v o="$oldest" 'NF && $0 < o'
   } | sort -u | while read -r k; do
@@ -121,11 +122,14 @@ prune() { # prefix keep
 if [ "$kind" = daily ]; then
   put daily
   prune daily "${KEEP_DAILY:-14}"
-  if [ "$(date -u +%u)" = 7 ]; then put weekly; prune weekly "${KEEP_WEEKLY:-8}"; fi
+  if [ "$(date -u +%u)" = 7 ]; then put weekly; fi
 else
   put pre-migration
-  prune pre-migration "${KEEP_PRE_MIGRATION:-10}"
 fi
+# Every run, not only the one that adds a copy of that kind: weeks can pass between migrations.
+# After the upload, so there is always a fresh copy before an old one goes.
+prune weekly "${KEEP_WEEKLY:-8}"
+prune pre-migration "${KEEP_PRE_MIGRATION:-10}"
 # Heartbeat (job_runs): ops_health() fails when the nightly backup stops running.
 if [ "$kind" = daily ]; then
   PGCONNECT_TIMEOUT=15 psql "$url" -v ON_ERROR_STOP=1 -qAt \

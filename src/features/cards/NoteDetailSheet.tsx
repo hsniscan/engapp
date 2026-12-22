@@ -3,7 +3,7 @@
 // "Hafıza". Two actions (Düzenle, Biliyorum), the rest behind ⋯; "Düzenle" switches the same
 // sheet to the edit form. Reversible actions (suspend, Biliyorum, reset,
 // delete) happen at once and offer "Geri al" (ADR 0063); deleting a meaning still asks.
-// On-demand AI pictures and sentences are gone (ADR 0061); what is cached is still shown.
+// On-demand AI sentences are gone (ADR 0061); what is cached is still shown.
 import { LIMITS } from '@/domain/limits';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNow } from '@/features/settings/useNow';

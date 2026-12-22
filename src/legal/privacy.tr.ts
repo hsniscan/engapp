@@ -77,7 +77,7 @@ export const privacyTr: LegalDocument = {
           p: '**Kullanım sayaçları.** Günlük AI ve sesli okuma hakkını uygulamak için gün başına kaç çağrı yaptığın sayılır.',
         },
         {
-          p: '**Görseller.** Uygulama artık görsel göstermez ve görsel üretmez. Eski sürümlerde gizlediğin görseller, verdiğin evet/hayır cevapları ve seçtiğin görseller, varsa, hesabını silene kadar öğrenme verilerinle birlikte saklanır.',
+          p: '**Görseller.** Uygulama artık görsel göstermez ve görsel üretmez; eskiden üretilen görseller, görsel isteklerin ve görsel sayaçların sunucudan silindi. Eski sürümlerde gizlediğin görseller, verdiğin evet/hayır cevapları ve seçtiğin görseller, varsa, hesabını silene kadar öğrenme verilerinle birlikte saklanır.',
         },
         {
           p: '**Bildirimler.** Hatırlatma bildirimlerini açarsan: tarayıcının bildirim servisi adresi ve şifreleme anahtarları, cihaz ya da tarayıcı adı ve hangi gün hatırlatma gönderildiği.',
@@ -175,7 +175,7 @@ export const privacyTr: LegalDocument = {
           ],
         },
         {
-          p: 'Silinenler: kartların ve kelimelerin, okuma metinlerin ve karşılaşma sayıların, çalışma geçmişin ve istatistiklerin, ayarların, raporların, hata raporların, bildirim kayıtların, AI önbelleğin, AI ve eşitleme sayaçların, aylık AI harcama tutarın, görsel sayaçların, görsel isteklerin ve görsel cevapların (yöneticiysen yönetici kaydın ve görsel onay kararların da), ardından hesabının kendisi. Ortak sözlükteki görseller kalır. Silme geri alınamaz; istersen önce **Profil → Ayarlar → Yedek ve veri** bölümünden JSON yedeğini indir.',
+          p: 'Silinenler: kartların ve kelimelerin, okuma metinlerin ve karşılaşma sayıların, çalışma geçmişin ve istatistiklerin, ayarların, raporların, hata raporların, bildirim kayıtların, AI önbelleğin, AI ve eşitleme sayaçların, aylık AI harcama tutarın, eski sürümlerdeki görsel cevapların ve seçimlerin (yöneticiysen yönetici kaydın da), ardından hesabının kendisi. Silme geri alınamaz; istersen önce **Profil → Ayarlar → Yedek ve veri** bölümünden JSON yedeğini indir.',
         },
         {
           p: 'Misafir modundaki veriler yalnızca cihazındadır: **Profil → Ayarlar → Hesap ve eşitleme → Bu cihazdaki verileri sil** ile ya da uygulamayı kaldırarak silebilirsin.',

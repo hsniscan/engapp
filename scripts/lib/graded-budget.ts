@@ -1,7 +1,7 @@
 // What the graded library job may spend (v0.5.3, decision 0073).
 //
-// The library's batches are reserved on the monthly Claude budget the picture and word-bank
-// jobs share (image_budget_*, 80 % of CLAUDE_MONTHLY_CREDIT_USD) — the account-wide guard — and
+// The library's batches are reserved on the monthly Claude budget the content jobs
+// share (image_budget_*, 80 % of CLAUDE_MONTHLY_CREDIT_USD) — the account-wide guard — and
 // on a cap of the library's own for the month (GRADED_MONTHLY_USD, default 20 US$, a workflow
 // input), counted from graded_batches. Before v0.5.3 the library drew on the text budget
 // (CLAUDE_TEXT_MONTHLY_USD, 10 US$) that the stories and the in-app AI use; a 360-text run

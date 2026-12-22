@@ -19,6 +19,9 @@ Current version: **0.6.0** (`package.json`).
 | v0.5.3 | Öğren ve doldur | 2026-11-06 (#31) | Study ladder and rescue path, first run, library audio and levels, example sentences and phrases | 0071–0077 |
 | v0.6.0 | Gece | 2026-12-22 | Turkish-learner level corrections, daily study is word study only, deck session size, browser-review fixes; pictures removed; every screen in the "Gece" look, three places, two answers | 0078–0094 |
 
+After v0.6.0 (no version bump): the pictures and everything that made them deleted from the server
+(decision 0093).
+
 ## Open
 
 - v0.1 acceptance criterion 1 (14 consecutive days of real use) can only be confirmed by the

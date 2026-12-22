@@ -1,9 +1,9 @@
 -- Shared lexicon privacy and moderation (20261103000300_lexicon_privacy.sql, decision 0060):
--- no bulk reads for clients, lexicon_pull / lexicon_get still work, new terms outside the
--- reference lists are flagged, and picture requests are capped per user and day.
+-- no bulk reads for clients, lexicon_pull / lexicon_get still work, and new terms outside the
+-- reference lists are flagged.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(12);
+select plan(9);
 
 insert into auth.users (id, email, aud, role) values
   ('62626262-6262-4262-8262-626262626201', 'l1@test.local', 'authenticated', 'authenticated'),
@@ -52,21 +52,6 @@ select is((public.lexicon_pull(0, 500) -> 'rows' -> 0 ->> 'lemma'), 'Zorbleflux'
   'lexicon_pull still returns the senses of the user''s own cards');
 select is(jsonb_array_length(public.lexicon_get(array[(select house from ids), (select private_word from ids)])), 2,
   'lexicon_get still returns senses by id');
-
--- ---------------------------------------------------------------- picture requests per day
-reset role;
-update public.sync_limits set value = 1 where name = 'image_requests_per_day';
-insert into public.notes (id, user_id, term, term_norm, term_type, created_at, updated_at, hlc)
-  values ('0193a000-0000-7000-8000-000000006203', '62626262-6262-4262-8262-626262626201', 'house', 'house', 'word', 1, 1, '001761000000000:00000:d');
-insert into public.senses (id, user_id, note_id, sense_no, meaning_tr, lexicon_sense_id, created_at, updated_at, hlc)
-  select '0193a000-0000-7000-8000-000000006204', '62626262-6262-4262-8262-626262626201',
-         '0193a000-0000-7000-8000-000000006203', 1, 'ev', house, 1, 1, '001761000000000:00000:d' from ids;
-set local role authenticated;
-select lives_ok($$ select public.image_request((select house from ids)) $$, 'the first picture request of the day');
-select throws_ok($$ select public.image_request((select private_word from ids)) $$, '53400', null,
-  'a request over the daily cap is refused');
-select lives_ok($$ select public.image_request((select house from ids)) $$,
-  'asking again for an already requested picture is not refused');
 
 select * from finish();
 rollback;
