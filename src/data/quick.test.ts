@@ -148,20 +148,6 @@ describe('quickPreview: on the device first', () => {
     expect((await preview('serendipity')).mine).toEqual([]);
   });
 
-  it('shows a cached picture of the sense', async () => {
-    await db.word_bank.put(entryFromRow(bankRow()));
-    await db.images.put({
-      id: SID(31),
-      sense_id: SID(12),
-      variant: 0,
-      svg: '<svg xmlns="http://www.w3.org/2000/svg"/>',
-      alt_tr: 'Takvimde ileri alınan gün',
-      status: 'approved',
-      created_at: '2026-10-01T00:00:00Z',
-      fetched_at: T,
-    });
-    expect((await preview('postpone')).picture).toMatchObject({ id: SID(31), isNew: false });
-  });
 });
 
 describe('addQuickCard', () => {

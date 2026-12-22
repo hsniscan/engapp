@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { TOPIC_KEYS, type TopicKey } from '@/domain/topics';
-import { cn, Icon } from '@/ui';
+import { cn } from '@/ui';
 
 /** The topic list as toggle buttons. A turned-off topic is marked; picking it turns it on. */
 export function TopicChips({
@@ -30,20 +30,19 @@ export function TopicChips({
               aria-pressed={on}
               onClick={() => onToggle(topic, !on)}
               className={cn(
-                'relative inline-flex items-center gap-1.5 rounded-full border',
+                'relative inline-flex items-center gap-1.5 rounded-full font-semibold',
                 compact
-                  ? "min-h-9 px-3 text-meta after:absolute after:-inset-y-1 after:inset-x-0 after:content-['']"
-                  : 'min-h-11 px-4 text-ui',
-                'transition-[background-color,border-color,color] duration-(--duration-micro) ease-standard',
+                  ? "min-h-9 px-3 text-meta after:absolute after:-inset-1 after:content-['']"
+                  : 'min-h-11 min-w-11 px-4 text-ui',
+                'transition-colors duration-(--duration-micro) ease-standard',
                 on
-                  ? 'border-accent bg-accent-soft font-medium text-accent-text'
-                  : 'border-border bg-surface text-fg hover:border-border-strong hover:bg-surface-hover',
-                off && 'border-dashed text-fg-muted',
+                  ? 'bg-accent text-accent-fg'
+                  : 'bg-field hover:bg-field-hover',
+                !on && (off ? 'text-fg-muted' : 'text-fg'),
               )}
             >
-              {on && <Icon name="check" size={compact ? 14 : 16} strokeWidth={2} />}
               {t(`topics.${topic}`)}
-              {off && <span className="text-meta text-fg-subtle">· {t('profile.mutedShort')}</span>}
+              {off && <span className="text-meta font-normal">· {t('profile.mutedShort')}</span>}
             </button>
           </li>
         );

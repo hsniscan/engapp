@@ -1,4 +1,4 @@
-// v0.5.2 wave 2 (W4): screenshots of every Keşfet / reading screen at 390 px, light and dark,
+// v0.5.2 wave 2 (W4), updated for ADR 0092: screenshots of every Oku / reading screen at 390 px, light and dark,
 // with realistic seeded data (a signed-in learner with six review words, a graded library,
 // Kelime Bankası, a daily story written by the mocked ai-story). Runs only with
 // SHOTS_DIR=<dir>; it also checks there is no sideways scroll on each screen.
@@ -158,6 +158,12 @@ async function restoreFile(page: Page, file: unknown) {
   await expect(page.getByText('Geri yükleme tamamlandı', { exact: true })).toBeVisible({ timeout: 60_000 });
 }
 
+/** The reader's one "Diğer" menu (ADR 0092). */
+async function readerMenu(page: Page, item: string) {
+  await page.getByTestId('reader-more').click();
+  await page.getByRole('menuitem', { name: item }).click();
+}
+
 /** Light and dark of the current screen; full = the whole page. */
 async function shot(page: Page, name: string, full = false) {
   const overflow = await page.evaluate(() => {
@@ -178,7 +184,7 @@ async function shot(page: Page, name: string, full = false) {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
 }
 
-test('W4 screens: Keşfet, library, reader, word sheet, settings, end of text, Metinlerim, daily story', async ({
+test('W4 screens: Oku, library, reader, word sheet, settings, end of text, Metinlerim, daily story', async ({
   context,
   page,
   backend,
@@ -200,16 +206,16 @@ test('W4 screens: Keşfet, library, reader, word sheet, settings, end of text, M
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await restoreFile(page, await learnerBackup(Date.now()));
 
-  // Keşfet before anything was read: suggestions, the story invitation, words, decks.
-  await page.goto('/kesfet');
-  await expect(page.getByTestId('kesfet-word')).toBeVisible({ timeout: 20_000 });
+  // Oku before anything was read: suggestions, the story invitation, Metinlerim empty.
+  await page.goto('/oku');
+  await expect(page.getByTestId('library-all')).toBeVisible({ timeout: 20_000 });
   await expect(page.getByTestId('today-story')).toBeVisible();
-  await shot(page, '01-kesfet-hepsi', true);
+  await shot(page, '01-oku', true);
 
-  // Okuma: Metinlerim empty, the library with search.
-  await page.goto('/kesfet?f=okuma');
+  // The whole library, with search.
+  await page.getByTestId('library-all').click();
   await expect(page.getByTestId('library-search')).toBeVisible();
-  await shot(page, '02-kesfet-okuma-bos', true);
+  await shot(page, '02-oku-kitaplik', true);
   await page.getByTestId('library-search').fill('bread');
   await expect(page.getByRole('list', { name: 'Metinler', exact: true }).getByRole('listitem')).toHaveCount(1);
   await page.getByTestId('library-search').scrollIntoViewIfNeeded();
@@ -226,9 +232,10 @@ test('W4 screens: Keşfet, library, reader, word sheet, settings, end of text, M
   await expect(page.getByTestId('reader-legend')).toBeVisible();
   await shot(page, '05-okuyucu-ilk-acilis');
   await page.getByTestId('reader-legend').getByRole('button', { name: 'Renk açıklamasını kapat' }).click();
-  await page.getByTestId('reader-translate').click();
+  await readerMenu(page, 'Türkçesini göster');
+  await expect(page.getByTestId('reader-translation').first()).toBeVisible();
   await shot(page, '06-okuyucu-turkcesi');
-  await page.getByTestId('reader-translate').click();
+  await readerMenu(page, 'Türkçesini gizle');
 
   await page.getByTestId('reader-text').getByText('harbour', { exact: true }).first().click();
   const sheet = page.getByRole('dialog');
@@ -246,7 +253,7 @@ test('W4 screens: Keşfet, library, reader, word sheet, settings, end of text, M
   await page.keyboard.press('Escape');
 
   // Settings.
-  await page.getByRole('button', { name: 'Okuma ayarları' }).click();
+  await readerMenu(page, 'Okuma ayarları');
   await expect(page.getByRole('dialog', { name: 'Okuma ayarları' })).toBeVisible();
   await shot(page, '10-okuma-ayarlari');
   await page.keyboard.press('Escape');
@@ -262,18 +269,18 @@ test('W4 screens: Keşfet, library, reader, word sheet, settings, end of text, M
   await shot(page, '12-metin-bitti');
 
   // Another text read halfway, so Metinlerim and "Devam et" have something.
-  await page.goto('/kesfet?f=okuma');
+  await page.goto('/oku?kitaplik=1');
   await page.getByRole('button', { name: /A Night Train to Kars/ }).first().click();
   await expect(page.getByTestId('reader-coverage')).toBeVisible();
   await page.mouse.wheel(0, 300);
   await page.waitForTimeout(400);
   await page.getByRole('button', { name: 'Okuyucuyu kapat' }).click();
-  await page.goto('/kesfet?f=okuma');
+  await page.goto('/oku');
   await expect(page.getByTestId('my-texts')).toBeVisible();
   await shot(page, '13-metinlerim', true);
 
-  // The daily story: made from Keşfet, read with its glossary, questions and words.
-  await page.goto('/kesfet');
+  // The daily story: made from Oku, read with its glossary, questions and words.
+  await page.goto('/oku');
   await expect(page.getByTestId('today-story-make')).toBeVisible({ timeout: 20_000 });
   await page.getByTestId('today-story-make').click();
   await expect(page).toHaveURL(/\/oku\//, { timeout: 20_000 });
@@ -285,14 +292,14 @@ test('W4 screens: Keşfet, library, reader, word sheet, settings, end of text, M
   await page.getByTestId('story-end').scrollIntoViewIfNeeded();
   await shot(page, '15-hikaye-sorular');
 
-  // Keşfet again: Devam et + the story card, then the other filters.
-  await page.goto('/kesfet');
-  await expect(page.getByTestId('kesfet-continue')).toBeVisible({ timeout: 20_000 });
-  await shot(page, '16-kesfet-devam', true);
-  await page.goto('/kesfet?f=kelimeler');
-  await expect(page.getByTestId('kesfet-word')).toBeVisible();
-  await shot(page, '17-kesfet-kelimeler', true);
-  await page.goto('/kesfet?f=desteler');
+  // Oku again: the unfinished text as the large card, then the word bank and ready decks.
+  await page.goto('/oku');
+  await expect(page.getByTestId('read-continue')).toBeVisible({ timeout: 20_000 });
+  await shot(page, '16-oku-devam', true);
+  await page.goto('/decks?tab=bank');
+  await expect(page.getByTestId('word-bank-row').first()).toBeVisible();
+  await shot(page, '17-kelime-bankasi', true);
+  await page.goto('/decks?tab=ready');
   await expect(page.getByRole('link', { name: /En çok kullanılan 100 kelime/ })).toBeVisible();
-  await shot(page, '18-kesfet-desteler', true);
+  await shot(page, '18-hazir-desteler', true);
 });

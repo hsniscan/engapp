@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { NewCardOrder, Settings, ThemePref } from '@/domain/types';
+import { useLocation } from 'react-router';
+import type { NewCardOrder, Settings } from '@/domain/types';
 import { Button, SegmentedControl, Select, Skeleton, Slider, Switch } from '@/ui';
 import { FsrsOptimizerRow, RetentionHelper } from '@/features/fsrs/FsrsSettings';
-import { ImageSettingsRows } from '@/features/images/ImageSettings';
 import { SettingsRow, SettingsSection } from './SettingsLayout';
 import {
   leechAutoSuspend,
@@ -12,7 +12,7 @@ import {
   sessionCards,
   studyOptionsOf,
 } from '@/domain/studyOptions';
-import { setTheme } from './themeSync';
+import { ThemePicker } from './ThemePicker';
 import { getTextSize, setTextSize, TEXT_SIZES, type TextSize } from '@/ui/theme';
 import { useAppSettings } from './useAppSettings';
 import type { SettingsPatch } from '@/data';
@@ -60,7 +60,7 @@ export function StudySection() {
 
   if (!settings) {
     return (
-      <SettingsSection id="calisma" title={t('settings.study.groupNew')}>
+      <SettingsSection id="calisma" title={t('settings.study.groupDaily')}>
         <div className="p-5">
           <Skeleton lines={4} />
         </div>
@@ -68,10 +68,9 @@ export function StudySection() {
     );
   }
 
-  // Three groups, as on the "Çalışma" board: new cards, recall, the day and display.
   return (
     <>
-      <SettingsSection id="calisma" title={t('settings.study.groupNew')}>
+      <SettingsSection id="calisma" title={t('settings.study.groupDaily')}>
         <SettingsRow stack>
           <Slider
             label={t('settings.study.dailyNew')}
@@ -86,11 +85,6 @@ export function StudySection() {
           />
           <p className="-mt-1 text-meta text-fg-muted">{t('settings.study.dailyNewHint')}</p>
         </SettingsRow>
-        <ModeLimitRows settings={settings} update={update} />
-        <NewOrderRow
-          value={settings.new_card_order ?? 'smart'}
-          onChange={(v) => update({ new_card_order: v })}
-        />
         <SessionLengthRow settings={settings} update={update} />
       </SettingsSection>
       <SettingsSection id="hatirlama" title={t('settings.study.groupRecall')}>
@@ -106,51 +100,96 @@ export function StudySection() {
           />
           <div className="-mt-1 flex flex-col gap-1 text-meta text-fg-muted" aria-live="polite">
             <p>{t('settings.study.retentionExplain', { pct })}</p>
-            <p className="text-fg">{retentionNote}</p>
+            <p>{retentionNote}</p>
           </div>
-        </SettingsRow>
-        <RetentionHelper settings={settings} />
-        <FsrsOptimizerRow />
-        <SettingsRow className="py-2">
-          <Switch
-            className="w-full"
-            label={t('settings.study.leechSuspend')}
-            description={t('settings.study.leechSuspendHint')}
-            checked={leechAutoSuspend(settings)}
-            onCheckedChange={(v) =>
-              void update({ study_options: { ...studyOptionsOf(settings), leech_auto_suspend: v } })
-            }
-          />
-        </SettingsRow>
-      </SettingsSection>
-      <SettingsSection id="gun" title={t('settings.study.groupDay')}>
-        <SettingsRow
-          label={t('settings.study.dayStart')}
-          description={t('settings.study.dayStartHint')}
-        >
-          <Select
-            label={t('settings.study.dayStart')}
-            hideLabel
-            className="sm:w-36"
-            value={String(settings.day_start_hour)}
-            onValueChange={(v) => void update({ day_start_hour: Number(v) })}
-            options={Array.from({ length: 24 }, (_, h) => ({
-              value: String(h),
-              label: `${pad(h)}:00`,
-            }))}
-          />
-        </SettingsRow>
-        <SettingsRow className="py-2">
-          <Switch
-            className="w-full"
-            label={t('settings.study.showEasy')}
-            description={t('settings.study.showEasyHint')}
-            checked={settings.show_easy_candidates === true}
-            onCheckedChange={(v) => void update({ show_easy_candidates: v })}
-          />
         </SettingsRow>
       </SettingsSection>
     </>
+  );
+}
+
+/** Anchors inside "Ayrıntılı ayarlar": a link to one of them opens the block. */
+const ADVANCED_ANCHORS = ['ayrintili', 'hafiza', 'gun'];
+
+/**
+ * "Ayrıntılı ayarlar" of Çalışma, behind one step (ADR 0092): the order and the limits of new
+ * cards, fitting the schedule to the user's memory, hard cards, the start of the day.
+ */
+export function StudyAdvancedSection() {
+  const { t } = useTranslation();
+  const { settings, update } = useAppSettings();
+  const { hash } = useLocation();
+  const linked = ADVANCED_ANCHORS.includes(hash.slice(1));
+  const [toggled, setToggled] = useState<boolean | null>(null);
+  const open = toggled ?? linked;
+  if (!settings) return null;
+  return (
+    <div id="ayrintili" className="flex scroll-mt-20 flex-col gap-10">
+      <Button
+        variant="secondary"
+        trailingIcon={open ? 'chevron-up' : 'chevron-down'}
+        aria-expanded={open}
+        className="self-start"
+        onClick={() => setToggled(!open)}
+      >
+        {t('settings.study.advanced')}
+      </Button>
+      {open && (
+        <>
+          <SettingsSection id="yeni-kartlar" title={t('settings.study.groupNew')}>
+            <NewOrderRow
+              value={settings.new_card_order ?? 'smart'}
+              onChange={(v) => update({ new_card_order: v })}
+            />
+            <ModeLimitRows settings={settings} update={update} />
+            <SettingsRow>
+              <Switch
+                className="w-full"
+                label={t('settings.study.showEasy')}
+                description={t('settings.study.showEasyHint')}
+                checked={settings.show_easy_candidates === true}
+                onCheckedChange={(v) => void update({ show_easy_candidates: v })}
+              />
+            </SettingsRow>
+          </SettingsSection>
+          <SettingsSection id="hafiza" title={t('settings.study.groupMemory')}>
+            <FsrsOptimizerRow />
+            <RetentionHelper settings={settings} />
+            <SettingsRow>
+              <Switch
+                className="w-full"
+                label={t('settings.study.leechSuspend')}
+                description={t('settings.study.leechSuspendHint')}
+                checked={leechAutoSuspend(settings)}
+                onCheckedChange={(v) =>
+                  void update({
+                    study_options: { ...studyOptionsOf(settings), leech_auto_suspend: v },
+                  })
+                }
+              />
+            </SettingsRow>
+          </SettingsSection>
+          <SettingsSection id="gun" title={t('settings.study.groupDay')}>
+            <SettingsRow
+              label={t('settings.study.dayStart')}
+              description={t('settings.study.dayStartHint')}
+            >
+              <Select
+                label={t('settings.study.dayStart')}
+                hideLabel
+                className="sm:w-36"
+                value={String(settings.day_start_hour)}
+                onValueChange={(v) => void update({ day_start_hour: Number(v) })}
+                options={Array.from({ length: 24 }, (_, h) => ({
+                  value: String(h),
+                  label: `${pad(h)}:00`,
+                }))}
+              />
+            </SettingsRow>
+          </SettingsSection>
+        </>
+      )}
+    </div>
   );
 }
 
@@ -159,7 +198,7 @@ type LimitedMode = 'production' | 'cloze' | 'dictation';
 
 /**
  * v0.5.2 (ADR 0062): each of Üretim, Boşluk doldurma and Dikte may have its own daily limit of
- * first-time cards inside the shared "Günlük yeni kart" budget ("Ortak" = no own limit).
+ * first-time cards inside the shared "Günlük yeni kelime" budget ("Ortak" = no own limit).
  */
 function ModeLimitRows({
   settings,
@@ -267,6 +306,7 @@ function NewOrderRow({
     <SettingsRow stack>
       <SegmentedControl<NewCardOrder>
         legend={t('settings.study.newOrder')}
+        rowLabel
         value={shown}
         onValueChange={(v) => {
           setPending({ from: value, to: v });
@@ -288,29 +328,13 @@ function NewOrderRow({
 
 export function AppearanceSection() {
   const { t } = useTranslation();
-  const { settings } = useAppSettings();
-  const [pref, setPref] = useState<ThemePref | null>(null);
-  const value = pref ?? settings?.theme ?? 'system';
   return (
     <SettingsSection id="gorunum" title={t('settings.sections.gorunum')}>
       <SettingsRow stack>
-        <SegmentedControl<ThemePref>
-          legend={t('theme.label')}
-          value={value}
-          onValueChange={(v) => {
-            setPref(v);
-            void setTheme(v).then(() => setPref(null));
-          }}
-          options={[
-            { value: 'system', label: t('theme.system'), icon: 'monitor' },
-            { value: 'light', label: t('theme.light'), icon: 'sun' },
-            { value: 'dark', label: t('theme.dark'), icon: 'moon' },
-          ]}
-        />
+        <ThemePicker />
         <p className="-mt-1 text-meta text-fg-muted">{t('settings.appearance.hint')}</p>
       </SettingsRow>
       <TextSizeRow />
-      <ImageSettingsRows />
     </SettingsSection>
   );
 }
@@ -323,6 +347,7 @@ function TextSizeRow() {
     <SettingsRow stack>
       <SegmentedControl<TextSize>
         legend={t('settings.appearance.textSize')}
+        rowLabel
         value={size}
         onValueChange={(v) => {
           setSize(v);
@@ -386,6 +411,7 @@ export function VoiceSection() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <SegmentedControl<'en-US' | 'en-GB'>
             legend={t('settings.voice.accent')}
+            rowLabel
             className="flex-1"
             value={voice}
             onValueChange={(v) => void update({ voice: v })}

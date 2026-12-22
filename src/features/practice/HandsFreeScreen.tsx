@@ -13,7 +13,9 @@ import { getHandsFreeItems } from '@/data/handsFree';
 import { type HandsFreeItem, revealedAt } from '@/domain/handsFree';
 import { uuidv7 } from '@/domain/ids';
 import { parsePracticeParams } from '@/features/extra/links';
-import { Button, buttonClasses, Card, cn, EmptyState, Icon, ProgressBar, Skeleton } from '@/ui';
+import { CloseRow } from '@/features/review/CloseRow';
+import { EndScreen, endPrimaryButton, endTextButton } from '@/features/review/EndScreen';
+import { Button, buttonClasses, cn, EmptyState, Icon, ProgressBar, Skeleton } from '@/ui';
 import { handsFreeVoice, type HandsFreeVoice } from './handsFreeVoice';
 import { type HandsFreeTimers, useHandsFree } from './useHandsFree';
 
@@ -22,15 +24,18 @@ type Load = { phase: 'loading' } | { phase: 'ready'; items: HandsFreeItem[] };
 function Frame({ children, className }: { children: ReactNode; className?: string }) {
   const { t } = useTranslation();
   return (
-    <div
-      className={cn(
-        'mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-(--page-reading) flex-col gap-4 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5',
-        className,
-      )}
-    >
-      <h1 className="sr-only">{t('modes.handsFree.title')}</h1>
-      {children}
-    </div>
+    <>
+      <CloseRow />
+      <div
+        className={cn(
+          'mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-(--page-reading) flex-col gap-4 px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5',
+          className,
+        )}
+      >
+        <h1 className="sr-only">{t('modes.handsFree.title')}</h1>
+        {children}
+      </div>
+    </>
   );
 }
 
@@ -167,7 +172,7 @@ export function HandsFreeScreen({
           {t('common.loading')}
         </p>
         <Skeleton className="h-1 w-full" />
-        <div className="flex min-h-[min(52dvh,26rem)] flex-col items-center justify-center gap-4 rounded-card border border-border bg-surface-raised shadow-raised">
+        <div className="flex min-h-[min(52dvh,26rem)] flex-col justify-center gap-4 px-2">
           <Skeleton className="h-9 w-40" />
           <Skeleton className="w-56" />
         </div>
@@ -179,11 +184,9 @@ export function HandsFreeScreen({
     return (
       <Frame className="pt-6 md:pt-12">
         <EmptyState
-          tone="card"
-          icon="cards"
           title={t('modes.handsFree.empty')}
           action={
-            <Link to="/study/more" className={buttonClasses({ size: 'lg', className: 'min-w-60' })}>
+            <Link to="/study/more" className={buttonClasses({ size: 'lg' })}>
               {t('practice.backToMore')}
             </Link>
           }
@@ -194,25 +197,21 @@ export function HandsFreeScreen({
 
   if (state.status === 'ready') {
     return (
-      <Frame className="justify-center">
-        <Card padding="lg" className="flex flex-col gap-3">
-          <h2 className="text-page font-semibold text-fg">{t('modes.handsFree.title')}</h2>
+      <Frame>
+        <div className="flex flex-1 flex-col gap-3 px-2 pt-[clamp(0.5rem,20vh_-_4rem,6.5rem)] pb-6">
+          <h2 className="font-serif text-page text-ink">{t('modes.handsFree.title')}</h2>
           <p className="text-body text-fg">{t('modes.handsFree.intro', { count: items.length })}</p>
-          <p className="text-meta text-fg-muted">{t('modes.handsFree.practiceNote')}</p>
-        </Card>
+          <p className="text-ui text-fg-muted">{t('modes.handsFree.practiceNote')}</p>
+        </div>
         <Button
           size="lg"
-          fullWidth
-          leadingIcon="play-solid"
+          fullWidth wrap
           data-testid="hands-free-start"
           onClick={actions.start}
-          className="h-16 text-lead"
+          className="h-16"
         >
           {t('modes.handsFree.start')}
         </Button>
-        <Link to="/study/more" className={buttonClasses({ variant: 'ghost', fullWidth: true })}>
-          {t('common.cancel')}
-        </Link>
       </Frame>
     );
   }
@@ -220,35 +219,41 @@ export function HandsFreeScreen({
   if (state.status === 'done') {
     const heard = Math.min(items.length, state.index + 1);
     return (
-      <Frame className="justify-center">
-        <EmptyState
-          tone="card"
-          icon="check"
-          title={t('modes.handsFree.doneTitle')}
-          description={`${t('modes.handsFree.doneBody', { count: heard })} ${t('modes.handsFree.practiceNote')}`}
-          action={
-            <div className="flex w-full flex-col gap-2 sm:w-auto">
-              <Link
-                to={`/practice?${searchKey}`}
-                className={buttonClasses({ size: 'lg', fullWidth: true })}
-                data-testid="hands-free-again"
-              >
-                {t('modes.handsFree.again')}
-              </Link>
-              <Link to="/study/more" className={buttonClasses({ variant: 'secondary', fullWidth: true })}>
-                {t('practice.backToMore')}
-              </Link>
-            </div>
-          }
-        />
-      </Frame>
+      <EndScreen
+        testId="hands-free-done"
+        title={t('modes.handsFree.doneTitle')}
+        lines={<p>{t('modes.handsFree.doneBody', { count: heard })}</p>}
+        quiet={t('practice.summary.scheduleSame')}
+        hardTitle=""
+        hard={[]}
+      >
+        <Link to="/" className={endPrimaryButton}>
+          {t('review.summary.finish')}
+        </Link>
+        <div className="flex flex-wrap">
+          <div className="flex flex-auto">
+            <Link
+              to={`/practice?${searchKey}`}
+              className={endTextButton}
+              data-testid="hands-free-again"
+            >
+              {t('modes.handsFree.again')}
+            </Link>
+          </div>
+          <div className="flex flex-auto">
+            <Link to="/study/more" className={endTextButton}>
+              {t('practice.backToMore')}
+            </Link>
+          </div>
+        </div>
+      </EndScreen>
     );
   }
 
   const shown = revealedAt(steps, state.step);
   // Large controls (80 px) for walking or driving.
   const big =
-    'flex min-h-20 flex-1 flex-col items-center justify-center gap-1 rounded-card text-ui font-semibold transition-colors duration-(--duration-micro) motion-safe:active:scale-[0.98]';
+    'flex min-h-20 min-w-fit flex-1 flex-col items-center justify-center gap-1 rounded-card px-3 text-ui font-semibold transition-colors duration-(--duration-micro) motion-safe:active:scale-[0.98]';
   return (
     <Frame>
       <div className="flex items-center gap-3 pt-1">
@@ -267,9 +272,9 @@ export function HandsFreeScreen({
       <section
         aria-live="polite"
         data-testid="hands-free-card"
-        className="flex min-h-[min(46dvh,22rem)] flex-1 flex-col justify-center gap-4 rounded-card border border-border bg-surface-raised px-5 py-6 text-center shadow-raised"
+        className="flex min-h-[min(46dvh,22rem)] flex-1 flex-col gap-4 px-2 pt-[clamp(0.5rem,20vh_-_4rem,6.5rem)] pb-6"
       >
-        <p lang="en" className="font-serif text-display leading-tight font-semibold break-words text-fg">
+        <p lang="en" className="font-serif text-display break-words text-ink">
           {item?.term}
         </p>
         <p
@@ -296,7 +301,7 @@ export function HandsFreeScreen({
         </p>
       </section>
 
-      <div className="flex gap-2" role="group" aria-label={t('modes.handsFree.controls')}>
+      <div className="flex flex-wrap gap-2" role="group" aria-label={t('modes.handsFree.controls')}>
         <button
           type="button"
           data-testid="hands-free-toggle"
@@ -310,7 +315,7 @@ export function HandsFreeScreen({
           type="button"
           data-testid="hands-free-next"
           onClick={actions.next}
-          className={cn(big, 'border border-border bg-surface text-fg hover:bg-surface-hover')}
+          className={cn(big, 'bg-field text-fg hover:bg-field-hover')}
         >
           <Icon name="skip-next" size={26} />
           {t('modes.handsFree.next')}
@@ -319,7 +324,7 @@ export function HandsFreeScreen({
           type="button"
           data-testid="hands-free-stop"
           onClick={actions.stop}
-          className={cn(big, 'border border-border bg-surface text-fg hover:bg-surface-hover')}
+          className={cn(big, 'bg-field text-fg hover:bg-field-hover')}
         >
           <Icon name="stop" size={26} />
           {t('modes.handsFree.stop')}
@@ -328,7 +333,7 @@ export function HandsFreeScreen({
       <button
         type="button"
         onClick={() => setDimmed(true)}
-        className="min-h-11 self-center rounded-control px-3 text-meta font-semibold text-fg-muted hover:bg-hover hover:text-fg"
+        className="min-h-11 self-center rounded-full px-4 text-ui text-fg-muted hover:bg-hover hover:text-fg"
       >
         {t('modes.handsFree.dim')}
       </button>

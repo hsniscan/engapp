@@ -62,12 +62,17 @@ async function answerWhen(term: string, key: string) {
   for (let i = 0; i < 4; i++) {
     const shown = await screen.findByText(/^(bank|light)$/, { selector: 'p[lang="en"]' });
     await press(' ');
-    await screen.findByRole('group', { name: 'Ne kadar iyi hatırladın?' });
+    await screen.findByRole('group', { name: 'Hatırladın mı?' });
     if (shown.textContent === term) {
       await press(key);
       return;
     }
     await press('3');
+    // The answered card stays on screen until its log is stored: on a busy machine the next round
+    // read it again and gave its answer to the other word.
+    await waitFor(() =>
+      expect(screen.queryByText(shown.textContent!, { selector: 'p[lang="en"]' })).not.toBeInTheDocument(),
+    );
   }
   throw new Error(`${term} never showed`);
 }
@@ -91,7 +96,7 @@ describe('leech in the review session', () => {
     // that swap.
     await waitFor(() =>
       expect(
-        document.querySelector('[data-card-type]') ?? screen.queryByRole('heading', { name: 'Oturum tamamlandı' }),
+        document.querySelector('[data-card-type]') ?? document.querySelector('#summary-title'),
       ).not.toBeNull(),
     );
     const flag = await screen.findByTestId('leech-flag');
@@ -127,7 +132,7 @@ describe('leech in the review session', () => {
     expect(await db.review_logs.count()).toBe(logsBefore);
   });
 
-  it('a 6-lapse card shows the marker on its front; the menu opens the sheet', async () => {
+  it('a 6-lapse card shows the marker in "Kelime bilgisi"; the menu opens the sheet', async () => {
     await forget(bankRecognition, LEECH_LAPSES);
     const user = userEvent.setup();
     renderRoute(<ReviewScreen />, { path: '/review' });
@@ -137,16 +142,24 @@ describe('leech in the review session', () => {
       await press(' ');
       await press('3');
     }
-    expect(await screen.findByTestId('leech-marker')).toHaveTextContent('Zorlandığın kart');
+    // ADR 0092: nothing stands above the word; the marker is one step away, in the card's menu.
+    expect(screen.queryByTestId('leech-marker')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Kart seçenekleri' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Kelime bilgisi' }));
+    const info = await screen.findByTestId('card-info');
+    expect(within(info).getByTestId('leech-marker')).toHaveTextContent('Zorlandığın kart');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('card-info')).not.toBeInTheDocument());
     await user.click(screen.getByRole('button', { name: 'Kart seçenekleri' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Başka yoldan bak' }));
     expect(await screen.findByTestId('leech-sheet')).toBeInTheDocument();
   });
 
-  it('from 3 lapses the card is "Zorlanıyor" and its back recommends one path (v0.5.3 B5)', async () => {
+  it('from 3 lapses the card is "Zorlanıyorsun" and its back recommends one path (v0.5.3 B5)', async () => {
     await forget(bankRecognition, 3);
     const sense = (await db.senses.toArray()).find((s) => s.meaning_tr === 'banka')!;
     await saveOwnMnemonic(sense.id, 'Banka, bank: para koyduğun bank.');
+    const user = userEvent.setup();
     renderRoute(<ReviewScreen studyMode="word" />, { path: '/review' });
     for (let i = 0; i < 3; i++) {
       const shown = await screen.findByText(/^(bank|light)$/, { selector: 'p[lang="en"]' });
@@ -154,7 +167,12 @@ describe('leech in the review session', () => {
       await press(' ');
       await press('3');
     }
-    expect(await screen.findByTestId('struggling-marker')).toHaveTextContent('Zorlanıyor');
+    await user.click(screen.getByRole('button', { name: 'Kart seçenekleri' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Kelime bilgisi' }));
+    const info = await screen.findByTestId('card-info');
+    expect(within(info).getByTestId('struggling-marker')).toHaveTextContent('Zorlanıyorsun');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByTestId('card-info')).not.toBeInTheDocument());
     await press(' ');
     const rescue = await screen.findByTestId('rescue-path');
     expect(rescue).toHaveTextContent('Bu kelimeyi 3 kez unuttun');

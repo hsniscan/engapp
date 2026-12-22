@@ -13,7 +13,7 @@ import { verifyBackup, type BackupError, type BackupSummary } from '@/domain/bac
 import { ConfirmDialog } from '@/features/cards/ConfirmDialog';
 import { Link } from 'react-router';
 import { isNativeApp } from '@/native/platform';
-import { Badge, Button, buttonClasses, Dialog, DialogClose, Icon, toast } from '@/ui';
+import { Badge, Button, buttonClasses, Dialog, DialogClose, toast } from '@/ui';
 import { downloadBackup, noteRestoredBackup, saveFileWithToast } from './backupActions';
 import { csvFileName, formatBytes, relativeDays } from './download';
 import { refreshStorageInfo, requestPersistence, useStorageInfo } from './platform';
@@ -214,7 +214,7 @@ export function DataSection() {
         label={t('backup.title')}
         description={
           <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-            <span className={stale && guest ? 'text-warn-text' : undefined}>
+            <span className={stale && guest ? 'text-fg' : undefined}>
               {last ? t('backup.last', { when: relativeDays(last, now) }) : t('backup.never')}
             </span>
           </span>
@@ -223,7 +223,6 @@ export function DataSection() {
         <div className="flex flex-wrap gap-2">
           <Button
             variant="secondary"
-            leadingIcon="file"
             loading={busy === 'backup'}
             onClick={() => void backup()}
           >
@@ -231,7 +230,6 @@ export function DataSection() {
           </Button>
           <Button
             variant="secondary"
-            leadingIcon="upload"
             loading={busy === 'read'}
             onClick={() => fileRef.current?.click()}
           >
@@ -252,7 +250,6 @@ export function DataSection() {
       <SettingsRow label={t('csv.title')} description={t('csv.hint')}>
         <Button
           variant="secondary"
-          leadingIcon="file"
           loading={busy === 'csv'}
           onClick={() => void csv()}
         >
@@ -271,9 +268,9 @@ export function DataSection() {
           label={
             <span className="flex flex-wrap items-center gap-2">
               {t('storage.persistTitle')}
-              {storage.persisted === true && <Badge tone="success">{t('storage.on')}</Badge>}
+              {storage.persisted === true && <Badge>{t('storage.on')}</Badge>}
               {storage.persisted === false && (
-                <Badge tone={guest ? 'warn' : 'neutral'}>{t('storage.off')}</Badge>
+                <Badge>{t('storage.off')}</Badge>
               )}
             </span>
           }
@@ -391,7 +388,7 @@ export function DataSection() {
         {pending && (
           <div className="flex flex-col gap-4">
             <p
-              className="rounded-control bg-surface-sunken px-4 py-3 text-lead text-fg"
+              className="text-body font-medium text-fg"
               data-testid="restore-summary"
             >
               {t('restore.summary', {
@@ -402,21 +399,20 @@ export function DataSection() {
             </p>
             {pending.foreign && (
               <p
-                className="rounded-control border border-border px-4 py-3 text-meta text-fg"
+                className="text-ui text-fg"
                 data-testid="restore-foreign"
               >
                 {t('restore.foreign')}
               </p>
             )}
-            <div className="flex flex-col gap-2 rounded-control border border-border px-4 py-3 text-meta sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3 rounded-control bg-surface px-5 py-4 text-ui sm:flex-row sm:items-center sm:justify-between">
               <p className="text-fg-muted">{t('restore.backupFirstHint')}</p>
               {backedUp ? (
-                <Badge tone="success">{t('restore.backedUp')}</Badge>
+                <Badge>{t('restore.backedUp')}</Badge>
               ) : (
                 <Button
                   size="sm"
                   variant="secondary"
-                  leadingIcon="file"
                   className="shrink-0 self-start"
                   loading={busy === 'backup'}
                   disabled={busy !== null && busy !== 'backup'}
@@ -432,20 +428,14 @@ export function DataSection() {
               )}
             </div>
             {!pending.foreign && (
-              <dl className="flex flex-col gap-3 text-meta">
-                <div className="flex gap-3">
-                  <Icon name="check" size={18} className="mt-0.5 shrink-0 text-success-text" />
-                  <div>
-                    <dt className="font-medium text-fg">{t('restore.merge')}</dt>
-                    <dd className="text-fg-muted">{t('restore.mergeHint')}</dd>
-                  </div>
+              <dl className="flex flex-col gap-3 text-ui">
+                <div>
+                  <dt className="font-medium text-fg">{t('restore.merge')}</dt>
+                  <dd className="text-fg-muted">{t('restore.mergeHint')}</dd>
                 </div>
-                <div className="flex gap-3">
-                  <Icon name="alert" size={18} className="mt-0.5 shrink-0 text-danger-text" />
-                  <div>
-                    <dt className="font-medium text-fg">{t('restore.overwrite')}</dt>
-                    <dd className="text-fg-muted">{t('restore.overwriteHint')}</dd>
-                  </div>
+                <div>
+                  <dt className="font-medium text-fg">{t('restore.overwrite')}</dt>
+                  <dd className="text-fg-muted">{t('restore.overwriteHint')}</dd>
                 </div>
               </dl>
             )}
@@ -464,10 +454,9 @@ export function ImportSection() {
       <SettingsRow label={t('anki.title')} description={t('anki.description')}>
         <Link
           to="/import/anki"
-          className={buttonClasses({ variant: 'secondary', className: 'shrink-0' })}
+          className={buttonClasses({ variant: 'secondary', wrap: true })}
         >
           {t('anki.entry.link')}
-          <Icon name="chevron-right" size={18} />
         </Link>
       </SettingsRow>
     </SettingsSection>

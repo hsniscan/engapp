@@ -1,9 +1,10 @@
 // The study session's frame (v0.5.2 "Çam", ADR 0066): a top row, the card content that scrolls on its own,
-// and a bar fixed to the bottom (show answer / typed answer / the four rating buttons). The
+// and a bar fixed to the bottom (show answer / typed answer / "Bilemedim", "Bildim"). The
 // frame follows the visual viewport, so on a phone the typed-answer field and its button stay
 // right above the on-screen keyboard.
 import { type ReactNode, type RefObject, useLayoutEffect, useRef, useState } from 'react';
 import { cn } from '@/ui';
+import { useToastsAbove } from './useToastsAbove';
 
 /**
  * Height of the frame: from where it starts on the page (under the app header) to the bottom of
@@ -53,7 +54,9 @@ export interface StudyFrameProps {
 
 export function StudyFrame({ top, children, footer, scrollLabel }: StudyFrameProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
   const height = useViewportHeight(ref);
+  useToastsAbove(bar, height);
   return (
     <>
       <div
@@ -64,7 +67,9 @@ export function StudyFrame({ top, children, footer, scrollLabel }: StudyFramePro
       >
         <div className="mx-auto w-full max-w-(--page-reading) shrink-0 px-4 sm:px-6">{top}</div>
         <div
-          className="min-h-0 flex-1 overflow-y-auto overscroll-contain"
+          data-study-scroll
+          // relative: hidden (sr-only) texts stay inside it and do not make the page longer.
+          className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain"
           // A scrollable region must be reachable by keyboard (axe: scrollable-region-focusable).
           tabIndex={scrollLabel ? 0 : undefined}
           role={scrollLabel ? 'region' : undefined}
@@ -75,7 +80,7 @@ export function StudyFrame({ top, children, footer, scrollLabel }: StudyFramePro
           </div>
         </div>
         {footer && (
-          <div className="shrink-0 bg-canvas">
+          <div ref={bar} className="shrink-0 bg-canvas">
             <div
               className={cn(
                 'mx-auto w-full max-w-(--page-reading) px-4 pt-1 sm:px-6',

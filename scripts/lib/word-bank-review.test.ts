@@ -6,7 +6,7 @@ import type Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 import { isSameMeaningTr } from '../../supabase/functions/_shared/text.ts';
 import type { WordBankSense } from '../../supabase/functions/_shared/wordbank-contract.ts';
-import type { BatchApi, BatchResult } from './image-jobs.ts';
+import type { BatchApi, BatchResult } from './batch-api.ts';
 import type { LexiconItem } from './word-bank-jobs.ts';
 import {
   buildReviewRequest,

@@ -6,7 +6,7 @@ import { db, getCurrentUserId } from '@/data';
 import { syncNow } from '@/sync';
 import { useSyncStatus } from '@/sync/status';
 import { reloadTo, wipeThisDevice } from '@/features/account/deletion';
-import { Button, Checkbox, Dialog, DialogClose, Icon, Skeleton, buttonClasses, toast } from '@/ui';
+import { Button, Checkbox, Dialog, DialogClose, Skeleton, buttonClasses, toast } from '@/ui';
 import { Avatar } from './Avatar';
 import { useAuth } from './session';
 import { formatSince } from './time';
@@ -31,7 +31,7 @@ export function AccountPanel() {
 
   if (auth.status === 'loading') {
     return (
-      <div className="flex items-center gap-3 p-4 sm:p-5" aria-busy="true">
+      <div className="flex items-center gap-3 px-5 py-4" aria-busy="true">
         <Skeleton className="size-11 rounded-full" />
         <Skeleton lines={2} className="flex-1" />
       </div>
@@ -72,7 +72,7 @@ export function AccountPanel() {
       }
     };
     return (
-      <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+      <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 items-center gap-3">
           <Avatar src={u.avatarUrl} name={name} />
           <div className="flex min-w-0 flex-col">
@@ -80,13 +80,10 @@ export function AccountPanel() {
             {u.email && u.email !== name && (
               <p className="truncate text-meta text-fg-muted">{u.email}</p>
             )}
-            <p className="mt-0.5 flex items-center gap-1.5 text-meta text-fg-muted">
-              <Icon name={sync.state === 'error' ? 'sync-error' : 'sync-synced'} size={16} />
-              <span className="tabular">
-                {sync.lastSyncAt
-                  ? t('auth.lastSync', { when: formatSince(sync.lastSyncAt) })
-                  : t('auth.lastSyncNever')}
-              </span>
+            <p className="tabular mt-0.5 text-meta text-fg-muted">
+              {sync.lastSyncAt
+                ? t('auth.lastSync', { when: formatSince(sync.lastSyncAt) })
+                : t('auth.lastSyncNever')}
             </p>
           </div>
         </div>
@@ -97,7 +94,7 @@ export function AccountPanel() {
             if (!o) setUnsynced(null);
           }}
           trigger={
-            <Button variant="secondary" leadingIcon="log-out" className="shrink-0">
+            <Button variant="secondary" className="shrink-0 max-sm:self-start">
               {t('auth.signOut')}
             </Button>
           }
@@ -140,12 +137,8 @@ export function AccountPanel() {
   // Guest (or signed out with data still linked to an account).
   const signedOut = auth.available && !!linkedUserId;
   return (
-    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
-      <div className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-fg-muted">
-          <Icon name="user" size={22} />
-        </span>
-        <div className="flex min-w-0 flex-col">
+    <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center">
+      <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="font-medium text-fg">
             {signedOut ? t('auth.signedOutLocal') : t('auth.guestTitle')}
           </p>
@@ -156,10 +149,9 @@ export function AccountPanel() {
                 ? t('auth.signedOutLocalHint')
                 : t('auth.guestHint')}
           </p>
-        </div>
       </div>
       {auth.available && (
-        <Link to="/auth" className={buttonClasses({ variant: 'secondary', className: 'shrink-0' })}>
+        <Link to="/auth" className={buttonClasses({ variant: 'secondary', className: 'shrink-0 max-sm:self-start' })}>
           {t('auth.signIn')}
         </Link>
       )}

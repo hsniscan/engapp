@@ -44,6 +44,12 @@ async function axe(page: Page, name: string) {
   }
 }
 
+/** Reading settings sit in the reader's one "Diğer" menu (ADR 0092). */
+async function openReadingSettings(page: Page) {
+  await page.getByTestId('reader-more').click();
+  await page.getByRole('menuitem', { name: 'Okuma ayarları' }).click();
+}
+
 async function serveBank(page: Page) {
   await page.route(`${SUPABASE_URL}/rest/v1/word_bank**`, async (route: Route) => {
     const req = route.request();
@@ -121,11 +127,11 @@ for (const scheme of ['light', 'dark'] as const) {
     await expect(page.getByRole('dialog').getByText('mutlu tesadüf')).toBeVisible();
     await axe(page, `word sheet ${scheme}`);
     await page.keyboard.press('Escape');
-    await page.getByRole('button', { name: 'Okuma ayarları' }).click();
+    await openReadingSettings(page);
     await expect(page.getByRole('dialog', { name: 'Okuma ayarları' })).toBeVisible();
     await axe(page, `reader options ${scheme}`);
     await page.keyboard.press('Escape');
-    await page.goto('/kesfet?f=okuma');
+    await page.goto('/oku');
     await expect(page.getByTestId('my-texts')).toBeVisible();
     await axe(page, `okuma tab ${scheme}`);
   });

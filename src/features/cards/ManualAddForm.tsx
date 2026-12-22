@@ -8,7 +8,6 @@ import { addNoteWithSenses, ActionError, findNoteByTerm, logError, db } from '@/
 import { normalizeTerm } from '@/domain/normalize';
 import type { TermType } from '@/domain/types';
 import {
-  Badge,
   Button,
   Checkbox,
   Icon,
@@ -285,18 +284,17 @@ export function ManualAddForm() {
         />
 
         {existingNote && (
-          <Card tone="sunken" inset padding="sm" className="flex gap-3 px-4" role="status">
-            <Icon name="info" size={20} className="mt-0.5 shrink-0 text-accent-text" />
-            <div className="flex min-w-0 flex-1 flex-col gap-1">
+          <Card padding="none" className="px-5 py-4" role="status">
+            <div className="flex min-w-0 flex-col gap-1">
               <p className="text-ui font-medium text-fg">{t('cards.add.exists')}</p>
               <p className="text-meta text-fg-muted">
                 {t('cards.add.existsHas', { count: existingMeanings?.length ?? 0 })}{' '}
                 <span className="text-fg">
-                  {existingMeanings?.map((m, i) => `${i + 1}. ${m}`).join(' · ')}
+                  {existingMeanings?.map((m, i) => `${i + 1}. ${m}`).join(', ')}
                 </span>
               </p>
               <Link
-                to={`/library?note=${existingNote.note.id}`}
+                to={`/decks?note=${existingNote.note.id}`}
                 className="mt-1 inline-flex min-h-11 items-center gap-1 self-start text-meta font-semibold text-accent-text underline-offset-4 hover:underline"
               >
                 {t('cards.add.openInLibrary')}
@@ -331,11 +329,11 @@ export function ManualAddForm() {
 
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-3 flex w-full items-baseline justify-between">
-          <span className="text-title font-semibold text-fg">
+          <span className="px-2 text-body font-semibold text-fg">
             {existingNote ? t('cards.add.newSenses') : t('cards.add.senses')}
           </span>
         </legend>
-        <ol className="flex flex-col gap-3">
+        <ol className="flex flex-col gap-8">
           {senses.map((s, i) => (
             <SenseEditor
               key={s.key}
@@ -360,8 +358,7 @@ export function ManualAddForm() {
           ))}
         </ol>
         <Button
-          variant="ghost"
-          leadingIcon="plus"
+          variant="secondary"
           className="self-start"
           onClick={() => {
             const d = blankSense();
@@ -398,13 +395,12 @@ export function ManualAddForm() {
         />
       </div>
 
-      <div className="flex flex-col gap-3 border-t border-border pt-5 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-meta text-fg-muted">{t('cards.add.cardsHint')}</p>
+      <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="px-2 text-meta text-fg-muted">{t('cards.add.cardsHint')}</p>
         <Button
           type="submit"
           size="lg"
           loading={saving}
-          leadingIcon="check"
           className="sm:min-w-48"
         >
           {existingNote ? t('cards.add.submitSense') : t('cards.add.submit')}
@@ -460,12 +456,17 @@ function SenseEditor({
   const detailsId = `${idBase}-details`;
   return (
     <li>
-      <Card className="flex flex-col gap-4">
-        <div className="-mt-1 flex items-center justify-between gap-2">
-          <h3 className="flex items-center gap-2 text-meta font-medium text-fg-muted">
-            <span className="tabular text-ui font-semibold text-fg">{index + 1}.</span>
-            {t('cards.add.senseN')}
-            {draft.lexicon_sense_id && <Badge tone="accent">{t('cards.add.fromLexicon')}</Badge>}
+      <div className="flex flex-col gap-4">
+        <div
+          className={cn(
+            'flex items-center justify-between gap-2 px-2',
+            // One meaning needs no number.
+            !canRemove && index === 0 && !draft.lexicon_sense_id && 'sr-only',
+          )}
+        >
+          <h3 className="tabular text-ui text-fg-muted">
+            {index + 1}. {t('cards.add.senseN')}
+            {draft.lexicon_sense_id && `, ${t('cards.add.fromLexicon')}`}
           </h3>
           {canRemove && (
             <IconButton
@@ -525,7 +526,7 @@ function SenseEditor({
             aria-expanded={draft.showDetails}
             aria-controls={detailsId}
             onClick={() => onChange({ showDetails: !draft.showDetails })}
-            className="-ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-control px-1 text-meta font-semibold text-fg-muted hover:text-fg"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-control px-2 text-meta font-semibold text-fg-muted hover:text-fg"
           >
             <Icon
               name="chevron-down"
@@ -538,7 +539,7 @@ function SenseEditor({
             {t('cards.add.moreDetails')}
             {!draft.showDetails && (draft.gloss || draft.pos) && (
               <span className="font-normal text-fg-subtle">
-                · {[draft.pos && posLabel(t, draft.pos), draft.gloss].filter(Boolean).join(', ')}
+                {[draft.pos && posLabel(t, draft.pos), draft.gloss].filter(Boolean).join(', ')}
               </span>
             )}
           </button>
@@ -566,7 +567,7 @@ function SenseEditor({
             </div>
           )}
         </div>
-      </Card>
+      </div>
     </li>
   );
 }
@@ -591,12 +592,12 @@ function LexiconBlock({
         checked={picked.has(s.lexicon_sense_id)}
         onCheckedChange={(v) => onToggle(s, v === true)}
         label={s.meaning_tr}
-        description={[s.pos && posLabel(t, s.pos), s.gloss_en].filter(Boolean).join(' · ')}
+        description={[s.pos && posLabel(t, s.pos), s.gloss_en].filter(Boolean).join(', ')}
       />
     </li>
   );
   return (
-    <Card padding="sm" className="flex flex-col gap-2 px-4">
+    <Card padding="none" className="flex flex-col gap-2 py-3 pr-3 pl-5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-meta text-fg-muted">{t('cards.ai.hint')}</p>
         <Button
@@ -633,7 +634,6 @@ function LexiconBlock({
           onClick={lookup.searchMore}
           className={buttonClasses({ variant: 'ghost', size: 'sm', className: 'self-start' })}
         >
-          <Icon name="search" size={16} />
           {t('cards.ai.searchMore')}
         </button>
       )}

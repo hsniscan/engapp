@@ -27,6 +27,7 @@ export type PracticeCard = Pick<
   Card,
   | 'id'
   | 'note_id'
+  | 'card_type'
   | 'state'
   | 'suspended'
   | 'deleted_at'
@@ -63,10 +64,18 @@ export interface PracticeFilter {
   noteIds?: ReadonlySet<Id> | null;
 }
 
-/** Studied (has at least one answer), live, unsuspended and unlocked. */
+/**
+ * Studied (has at least one answer), live, unsuspended and unlocked. Never an old picture card
+ * (decision 0091): one may be here until it is removed, and it has no question any more.
+ */
 export function isPracticable(c: PracticeCard): boolean {
   return (
-    c.deleted_at === null && !c.suspended && c.unlocked && c.state !== CardState.New && c.reps > 0
+    c.card_type !== 'image' &&
+    c.deleted_at === null &&
+    !c.suspended &&
+    c.unlocked &&
+    c.state !== CardState.New &&
+    c.reps > 0
   );
 }
 

@@ -19,7 +19,7 @@
 import { AiError } from './ai-provider.ts';
 import { ApiError } from './errors.ts';
 import { cleanExampleText, locateExampleTerm, wordCount } from './sentences.ts';
-import { reserveUsd, tokenBound } from './image-models.ts';
+import { reserveUsd, tokenBound } from './claude-models.ts';
 import {
   DEFAULT_PICKED_DAILY_LIMIT,
   DEFAULT_STORY_DAILY_LIMIT,

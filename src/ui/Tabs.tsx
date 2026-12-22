@@ -22,12 +22,12 @@ export interface TabsProps {
 }
 
 /**
- * Underlined tabs for SECTIONS of one page (İlerleme: Genel / Kelimeler / Takvim). Tabs
- * stretch to equal widths on narrow screens. Views of a list → SegmentedControl; filters → Chip.
+ * Pills for SECTIONS of one page (İlerleme: Genel / Kelimeler / Takvim); the row wraps on narrow
+ * screens. One choice in a form → SegmentedControl; filters → Chip.
  */
 export function Tabs({ items, value, defaultValue, onValueChange, label, className }: TabsProps) {
   // Radix focuses the trigger from its mousedown handler, and Chromium treats that scripted
-  // focus as :focus-visible, so a tapped tab showed the focus box over its underline. A tap
+  // focus as :focus-visible, so a tapped tab showed a focus ring around the pill. A tap
   // hides the ring until a key is pressed or focus leaves the tab list; keyboard focus shows it.
   const [pointer, setPointer] = useState(false);
   return (
@@ -39,7 +39,7 @@ export function Tabs({ items, value, defaultValue, onValueChange, label, classNa
     >
       <RadixTabs.List
         aria-label={label}
-        className="group/tabs flex border-b border-border"
+        className="group/tabs flex flex-wrap gap-2"
         data-pointer={pointer || undefined}
         onPointerDown={() => setPointer(true)}
         onKeyDown={() => setPointer(false)}
@@ -53,10 +53,10 @@ export function Tabs({ items, value, defaultValue, onValueChange, label, classNa
             value={item.value}
             disabled={item.disabled}
             className={cn(
-              'relative -mb-px flex min-h-11 flex-auto items-center justify-center gap-2 px-3 py-1 text-center text-ui leading-tight font-semibold text-fg-muted sm:flex-none',
-              'transition-colors duration-(--duration-micro) hover:text-fg disabled:opacity-45',
-              'border-b-2 border-transparent data-[state=active]:border-accent data-[state=active]:text-fg',
-              'focus-visible:outline-offset-[-2px] group-data-pointer/tabs:focus-visible:outline-none',
+              'flex min-h-11 items-center justify-center gap-2 rounded-full px-5 py-1 text-center text-ui leading-tight font-semibold',
+              'transition-colors duration-(--duration-micro) disabled:opacity-45',
+              'bg-field text-fg hover:bg-field-hover data-[state=active]:bg-accent data-[state=active]:text-accent-fg',
+              'group-data-pointer/tabs:focus-visible:outline-none',
             )}
           >
             {item.icon && <Icon name={item.icon} size={18} />}

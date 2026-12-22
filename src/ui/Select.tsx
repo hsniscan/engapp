@@ -49,7 +49,7 @@ export function Select({
             aria-invalid={invalid || undefined}
             className={cn(
               controlClasses,
-              'flex h-11 items-center justify-between gap-2 px-3 text-left data-[placeholder]:text-fg-subtle',
+              'flex h-12 items-center justify-between gap-2 px-4.5 text-left data-[placeholder]:text-fg-subtle',
             )}
           >
             <RadixSelect.Value placeholder={placeholder} />
@@ -61,17 +61,17 @@ export function Select({
             <RadixSelect.Content
               position="popper"
               sideOffset={6}
-              className="z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-card border border-border bg-surface-raised shadow-overlay data-[state=open]:animate-pop-in"
+              className="z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-card bg-surface-raised shadow-overlay data-[state=open]:animate-pop-in"
             >
-              <RadixSelect.Viewport className="p-1">
+              <RadixSelect.Viewport className="p-2">
                 {options.map((opt) => (
                   <RadixSelect.Item
                     key={opt.value}
                     value={opt.value}
                     disabled={opt.disabled}
-                    className="relative flex min-h-11 cursor-pointer items-center rounded-sm py-2 pr-3 pl-9 text-ui text-fg outline-none select-none data-[disabled]:opacity-45 data-[highlighted]:bg-hover data-[state=checked]:font-medium"
+                    className="relative flex min-h-11 cursor-pointer items-center rounded-control py-2 pr-4 pl-10 text-ui text-fg outline-none select-none data-[disabled]:opacity-45 data-[highlighted]:bg-hover data-[state=checked]:font-medium"
                   >
-                    <RadixSelect.ItemIndicator className="absolute left-2.5 text-accent-text">
+                    <RadixSelect.ItemIndicator className="absolute left-3 text-accent-text">
                       <Icon name="check" size={18} />
                     </RadixSelect.ItemIndicator>
                     <RadixSelect.ItemText>{opt.label}</RadixSelect.ItemText>

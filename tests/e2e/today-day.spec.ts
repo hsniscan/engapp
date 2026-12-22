@@ -1,7 +1,7 @@
-// v0.5.1 Bugün shows the whole day (docs/decisions/0055-today-whole-day.md): the hero counts
-// every mode and leads to the next one, a wrong typed answer needs a confirm before Zor / İyi /
-// Kolay, the session counts cards (+n tekrar) and the summary names words, and a new user's
-// Çalış page offers first steps.
+// v0.5.1 Bugün shows the whole day (docs/decisions/0055-today-whole-day.md, 0092): the block
+// counts the day's word study, the other modes are one line below it, a wrong typed answer goes
+// on as Tekrar unless the learner says "Aslında bildim", the session counts cards (+n tekrar)
+// and the summary names words, and a new user's Çalış page offers first steps.
 import type { Page } from '@playwright/test';
 import { addWord, dumpTables, expect, test, WORDS } from './support/app.ts';
 import { restoreSeed } from './support/restore.ts';
@@ -49,7 +49,7 @@ async function wordDoneOthersWaiting(page: Page) {
   });
 }
 
-test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalışma; a wrong typed answer needs a confirm', async ({
+test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalışma; a wrong typed answer can be corrected', async ({
   page,
 }) => {
   test.setTimeout(240_000);
@@ -59,13 +59,10 @@ test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalı
 
   await page.goto('/');
   // ADR 0079: the daily study is Kelime çalışma alone, so the day is done; Üretim and Boşluk
-  // are optional extra practice under the card.
+  // are optional extra practice, one line under the block ("Başka türlü çalış").
   await expect(page.getByTestId('today-hero-done')).toBeVisible();
   await expect(page.getByTestId('today-hero')).toHaveCount(0);
-  const extra = page.getByTestId('extra-study');
-  await expect(extra).toBeVisible();
-  await expect(page.getByTestId('extra-study-production')).toContainText(/\d+ kart/);
-  await expect(page.getByTestId('extra-study-cloze')).toContainText(/\d+ kart/);
+  await expect(page.getByTestId('extra-study')).toBeVisible();
   await shot(page, 'bugun-hero');
   if (SHOTS) {
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -73,10 +70,14 @@ test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalı
     await page.emulateMedia({ colorScheme: 'light' });
   }
 
-  // Üretim: a wrong typed answer. Tekrar is suggested; İyi needs a second tap.
+  // Üretim: a wrong typed answer goes on as Tekrar; "Aslında bildim" says otherwise (ADR 0092).
   const t0 = await page.evaluate(() => Date.now());
   // Üretim opens from its row under "Ekstra çalışma".
-  await page.getByTestId('extra-study-production').click();
+  await page.getByTestId('extra-study').click();
+  await expect(page).toHaveURL(/\/study$/);
+  await expect(page.getByTestId('study-mode-production')).toContainText(/\d+\s*kelime/);
+  await expect(page.getByTestId('study-mode-cloze')).toContainText(/\d+\s*kelime/);
+  await page.getByTestId('study-mode-production').click();
   await expect(page).toHaveURL(/\/study\?mode=production$/);
   const progress = page.getByTestId('study-progress');
   await expect(progress).toHaveText(/^0 \/ \d+/);
@@ -84,15 +85,15 @@ test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalı
   const input = page.getByTestId('answer-input');
   await input.fill('zzzz');
   await input.press('Enter');
-  const confirm = page.getByTestId('rating-confirm');
-  await expect(confirm).toHaveText(/Tekrar öneriyoruz/);
-  const bar = page.getByRole('group', { name: /Ne kadar iyi hatırladın\?/ });
-  await bar.getByRole('button', { name: /İyi/ }).click();
-  await expect(confirm).toHaveText(/Yine de “İyi” mi\?/);
+  await expect(page.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'again');
+  const actually = page.getByRole('button', { name: 'Aslında bildim', exact: true });
+  await expect(actually).toBeVisible();
   await expect(page.getByText('Bu sefer olmadı')).toBeVisible(); // still on this card
   await expect(progress).toHaveText(/^0 \//);
-  await shot(page, 'rating-confirm');
-  await bar.getByRole('button', { name: /İyi/ }).click();
+  await shot(page, 'rating-correct');
+  const logsBefore = (await dumpTables(page, ['review_logs'])).review_logs!.length;
+  await page.waitForTimeout(450); // a tap right after the reveal is ignored (ADR 0092)
+  await actually.click();
   // One card answered. The count of cards grows only when a card falls due meanwhile (the
   // seed's cards come due through the day; on a slow machine more of them), never with
   // learning steps: at most one more than the production cards that fell due during the test.
@@ -104,6 +105,13 @@ test('Bugün: Kelime done → the day is done, Üretim waits under Ekstra çalı
     (c) => c.card_type === 'production' && c.due > t0 && c.due <= t1,
   ).length;
   expect(after - total).toBeLessThanOrEqual(fellDue + 1);
+  // Exactly one answer was stored, as İyi.
+  const { review_logs } = await dumpTables(page, ['review_logs']);
+  expect(review_logs).toHaveLength(logsBefore + 1);
+  const last = (review_logs as { rating: number; reviewed_at: number }[])
+    .sort((a, b) => a.reviewed_at - b.reviewed_at)
+    .at(-1)!;
+  expect(last.rating).toBe(3);
 });
 
 test('a new user’s Çalış page shows first steps; a session counts cards and the summary words', async ({
@@ -116,7 +124,7 @@ test('a new user’s Çalış page shows first steps; a session counts cards and
   await expect(welcome).toContainText('Çalışacak kelimen yok');
   await expect(welcome.getByRole('link', { name: 'Hazır desteye göz at' })).toHaveAttribute(
     'href',
-    '/kesfet?f=desteler',
+    '/decks?tab=ready',
   );
   await welcome.getByRole('button', { name: 'İlk kelimeni ekle' }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -127,21 +135,25 @@ test('a new user’s Çalış page shows first steps; a session counts cards and
   const progress = page.getByTestId('study-progress');
   await expect(progress).toHaveText(/^0 \/ 3/);
   // Tekrar on the first card: one card done, its step comes back as "+1 tekrar".
+  await page.waitForTimeout(450); // a tap right after a new card is ignored (ADR 0092)
   await page.getByRole('button', { name: 'Cevabı göster', disabled: false }).click();
   await page.locator('body').press('1');
   await expect(progress).toHaveText(/^1 \/ 3\s*\+1 tekrar/);
 
-  const summary = page.getByRole('heading', { name: 'Oturum tamamlandı' });
+  const summary = page.locator('#summary-title');
   for (let n = 0; n < 20; n++) {
     const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
     await expect(show.or(summary)).toBeVisible();
     if (await summary.isVisible()) break;
+    await page.waitForTimeout(450);
     await show.click();
     await page.locator('body').press('4');
   }
-  await expect(page.getByTestId('summary-words')).toContainText('3 kelime çalıştın');
-  // Every mode is done: home first, then "Biraz daha çalış"; no next-mode button.
-  await expect(page.getByRole('link', { name: 'Biraz daha çalış' })).toBeVisible();
+  await expect(summary).toHaveText(/^Bugünlük\s+bu kadar$/);
+  // Three words, one of them not known the first time.
+  await expect(page.getByTestId('summary-words')).toHaveText("3 kelimenin 2'sini hatırladın.");
+  // Every mode is done: one button home; no next-mode button.
+  await expect(page.getByRole('link', { name: 'Bitir', exact: true })).toHaveAttribute('href', '/');
   await expect(page.getByTestId('summary-next')).toHaveCount(0);
   if (SHOTS) {
     await page.waitForTimeout(1500); // the summary fades in

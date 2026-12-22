@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- The app canvas (src/ui/tokens: canvas, light). Splash and window background. -->
-    <color name="engapp_canvas">#F3F4F1</color>
-    <!-- Pine accent (src/ui/tokens: accent-text, light): the reminder's icon tint. -->
-    <color name="engapp_accent">#1F5C4F</color>
+    <color name="engapp_canvas">#FFFFFF</color>
+    <!-- Night blue (src/ui/tokens: accent, light): the reminder's icon tint. -->
+    <color name="engapp_accent">#1B2547</color>
+    <!-- Capacitor's library defaults are indigo and pink: the app's night blue instead. -->
+    <color name="colorPrimary">#1B2547</color>
+    <color name="colorPrimaryDark">#1B2547</color>
+    <color name="colorAccent">#1B2547</color>
 </resources>

@@ -64,11 +64,13 @@ test('Kelime Bankası: guest download, level list, add one, quick-add ten, offli
   const state = { requests: [] as string[], down: false };
   await serveBank(page, state);
 
-  // The old /kelime-bankasi address opens Desteler's bank segment (v0.5.1: the add screen no
-  // longer links it; the bank lives in Desteler / Kelimelerim).
+  // The old /kelime-bankasi address opens the bank view of Kelimeler (ADR 0092).
   await page.goto('/kelime-bankasi');
   await expect(page).toHaveURL(/\/decks\?tab=bank$/);
-  await expect(page.getByRole('radio', { name: 'Kelime Bankası' })).toBeChecked();
+  await expect(page.getByRole('button', { name: 'Banka', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
 
   const list = page.getByRole('list', { name: 'Kelimeler' });
   await expect(list.getByTestId('word-bank-row').first()).toBeVisible();
@@ -78,7 +80,7 @@ test('Kelime Bankası: guest download, level list, add one, quick-add ten, offli
 
   // The guest's level (B1 by default), most frequent first, with its meaning.
   await expect(page.getByRole('button', { name: 'B1', pressed: true })).toBeVisible();
-  await expect(page.getByRole('heading', { name: 'B1 · 15 kelime' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'B1, 15 kelime' })).toBeVisible();
   const terms = list.getByTestId('word-bank-row').locator('[lang="en"]');
   await expect(terms.first()).toHaveText('opinion');
   const opinion = list.getByTestId('word-bank-row').filter({ hasText: 'opinion' });
@@ -105,12 +107,12 @@ test('Kelime Bankası: guest download, level list, add one, quick-add ten, offli
   state.down = true;
   await page.goto('/decks?tab=bank');
   await page.getByRole('button', { name: 'A2', pressed: false }).click();
-  await expect(page.getByRole('heading', { name: /^A2 · \d+ kelime$/ })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /^A2, \d+ kelime$/ })).toBeVisible();
   await expect(terms.first()).toBeVisible();
   expect(state.requests).toHaveLength(1);
 });
 
-test('Keşfet: a suggested deck adds only new words, once, and shows up in Destelerim', async ({
+test('Hazır desteler: a suggested deck adds only new words, once, and shows up in Destelerim', async ({
   page,
 }) => {
   await serveBank(page, { requests: [], down: false });
@@ -122,16 +124,15 @@ test('Keşfet: a suggested deck adds only new words, once, and shows up in Deste
   await opinion.getByRole('button', { name: 'opinion ekle' }).click();
   await expect(page.getByText('opinion eklendi', { exact: true })).toBeVisible();
 
-  // Suggested decks live in the Keşfet tab, under "Desteler".
-  await page.getByRole('navigation', { name: 'Ana gezinme' }).first().getByRole('link', { name: 'Keşfet', exact: true }).click();
-  await page.getByRole('group', { name: 'Keşfet süzgeci' }).getByRole('button', { name: 'Desteler' }).click();
-  await expect(page).toHaveURL(/\/kesfet\?f=desteler$/);
+  // Suggested decks are the "Hazır desteler" view of Kelimeler (ADR 0092).
+  await page.getByRole('button', { name: 'Hazır desteler', exact: true }).click();
+  await expect(page).toHaveURL(/\/decks\?tab=ready$/);
   await page.getByRole('link', { name: /^B1 kelimeleri/ }).click();
   await expect(page).toHaveURL(/\/decks\/suggested\/level-b1$/);
   await expect(page.getByRole('heading', { level: 1, name: 'B1 kelimeleri' })).toBeVisible();
   await page.getByRole('button', { name: /Bildiklerimi işaretle/ }).click();
   await page.getByRole('button', { name: 'journey: biliyorum' }).click();
-  await page.getByRole('button', { name: 'Taramayı bitir' }).click();
+  await page.getByRole('button', { name: 'Bitti', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Biliyorsun 1' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Çalışıyorsun 1' })).toBeVisible();
 

@@ -16,7 +16,7 @@
 # stops all submitting.
 #
 # Money: every batch reserves its upper-bound cost first on the monthly Claude budget shared
-# with the picture and word-bank jobs (80 % of CLAUDE_MONTHLY_CREDIT_USD) AND on the library's
+# with the word-bank job (80 % of CLAUDE_MONTHLY_CREDIT_USD) AND on the library's
 # own monthly cap: the `cap_usd` input of a manual run, else GRADED_MONTHLY_USD, else 20 US$.
 # It never touches the text budget of the app's own AI features (CLAUDE_TEXT_MONTHLY_USD).
 # Without the ANTHROPIC_API_KEY secret, collect and submit are skipped.
@@ -31,8 +31,8 @@
 #   GRADED_BULK                'false': never submit (default: submit what the plan misses)
 #   GRADED_MONTHLY_USD         the library's own monthly cap in US$ (default 20)
 #   CLAUDE_MONTHLY_CREDIT_USD  the shared monthly Claude budget is 80 % of this (default 100)
-#   CLAUDE_GRADED_MODEL        writer model (default: the Sonnet in _shared/image-models.ts)
-#   CLAUDE_CHECK_MODEL         checker model (default: the Haiku in _shared/image-models.ts)
+#   CLAUDE_GRADED_MODEL        writer model (default: the Sonnet in _shared/claude-models.ts)
+#   CLAUDE_CHECK_MODEL         checker model (default: the Haiku in _shared/claude-models.ts)
 #   GRADED_PER_CELL            N texts per level × core topic on every level (default: the plan's)
 #   GRADED_EXTENDED_PER_CELL   texts per level × other profile topic (default 0)
 name: Graded library

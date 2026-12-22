@@ -15,10 +15,10 @@ export const DAILY_MODES: readonly StudyMode[] = ['word'];
 export const EXTRA_MODES: readonly StudyMode[] = ['production', 'cloze', 'dictation'];
 export const isDailyMode = (m: StudyMode): boolean => DAILY_MODES.includes(m);
 
-/** "Kelime çalışma" = EN→TR recognition; "Üretim" = TR→EN (and picture cards); "Boşluk doldurma" = cloze. */
+/** "Kelime çalışma" = EN→TR recognition; "Üretim" = TR→EN; "Boşluk doldurma" = cloze. */
 export const STUDY_MODE_CARD_TYPES: Record<StudyMode, readonly CardType[]> = {
   word: ['recognition'],
-  production: ['production', 'image'],
+  production: ['production'],
   cloze: ['cloze'],
   // "Dikte" (v0.5 İP9, ADR 0051): a sentence is read aloud, the user types the missing word.
   dictation: ['dictation'],

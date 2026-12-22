@@ -24,7 +24,7 @@ test.describe.configure({ mode: 'serial' });
 /** One card switch: flip (not timed), wait a reading moment, answer "3", time until painted. */
 async function timeSwitch(page: Page, readMs = 250): Promise<number> {
   await page.locator('body').press('Space');
-  await expect(page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Hatırladın mı?' })).toBeVisible();
   await page.waitForTimeout(readMs); // reading time: the next card is prefetched meanwhile
   return page.evaluate(async () => {
     const before = document.querySelector('[data-card-type]');
@@ -33,7 +33,7 @@ async function timeSwitch(page: Page, readMs = 250): Promise<number> {
     await new Promise<void>((resolve, reject) => {
       const done = () => {
         // The session ran out of cards: fail now instead of at the test timeout.
-        if (document.querySelector('h1, h2') && /Oturum tamamlandı/.test(document.body.innerText))
+        if (document.querySelector('#summary-title'))
           throw new Error('The review session ended before 20 card switches (seed too small)');
         const now = document.querySelector('[data-card-type]');
         return now !== null && now !== before && now.getAttribute('data-flipped') === 'false';

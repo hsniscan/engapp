@@ -9,7 +9,6 @@ import { version } from '../../../package.json';
 import { SettingsFrame } from './SettingsFrame';
 import {
   legacyTarget,
-  PAGE_ICON,
   SETTINGS_GROUPS,
   SETTINGS_PAGES,
   settingsHref,
@@ -65,13 +64,13 @@ export function SettingsIndexPage() {
           {matches.length ? (
             <Rows pages={matches} summaries={summaries} label={t('settings.index.results')} />
           ) : (
-            <p className="px-1 py-4 text-ui text-fg-muted">
+            <p className="px-2 py-4 text-ui text-fg-muted">
               {t('settings.index.noResults', { query: query.trim() })}
             </p>
           )}
         </section>
       ) : (
-        <div className="mt-6 flex flex-col gap-6">
+        <div className="mt-8 flex flex-col gap-8">
           {SETTINGS_GROUPS.map((g) => (
             <Rows
               key={g.key}
@@ -81,7 +80,7 @@ export function SettingsIndexPage() {
               showLabel
             />
           ))}
-          <p className="text-center text-caption text-fg-muted">
+          <p className="px-2 text-meta text-fg-muted">
             {t('settings.index.version', { version })}
           </p>
         </div>
@@ -103,16 +102,20 @@ function Rows({
 }) {
   const { t } = useTranslation();
   return (
-    <ListGroup label={showLabel ? label : undefined} aria-label={label}>
-      {pages.map((p) => (
-        <ListRow
-          key={p}
-          to={settingsHref(p)}
-          leadingIcon={PAGE_ICON[p]}
-          title={t(`settings.pages.${p}.title`)}
-          description={summaries[p]}
-        />
-      ))}
-    </ListGroup>
+    <section>
+      {showLabel && (
+        <h2 className="mb-3 px-2 text-body font-semibold text-fg">{label}</h2>
+      )}
+      <ListGroup aria-label={label} lines={false}>
+        {pages.map((p) => (
+          <ListRow
+            key={p}
+            to={settingsHref(p)}
+            title={t(`settings.pages.${p}.title`)}
+            meta={summaries[p]}
+          />
+        ))}
+      </ListGroup>
+    </section>
   );
 }

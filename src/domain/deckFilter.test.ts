@@ -169,6 +169,8 @@ describe('note status', () => {
 
   it('"struggling" is the practice rule at note level', () => {
     expect(isStruggling(facts({ cards: [card({ lapses: 2 })] }), NOW)).toBe(true);
+    // A removed picture card (decision 0091) says nothing about the word.
+    expect(isStruggling(facts({ cards: [card({ lapses: 2, card_type: 'image' })] }), NOW)).toBe(false);
     expect(isStruggling(facts({ cards: [card({ difficulty: 7.2 })] }), NOW)).toBe(true);
     expect(isStruggling(facts({ lastAgainAt: NOW - 3 * DAY }), NOW)).toBe(true);
     expect(isStruggling(facts({ lastPracticeMissAt: NOW - 13 * DAY }), NOW)).toBe(true);

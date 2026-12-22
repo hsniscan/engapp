@@ -6,7 +6,8 @@
 // Suggestions ("Sana uygun"): every text's lemma profile is measured against what the user
 // knows (coverage.ts measureCoverage, the reader's knowledge model) and placed against the
 // chosen reading difficulty (bandFit). Only texts inside the band are suggested; when none
-// is, the closest easier ones are (never a harder one, never one over the 10 % cap).
+// is, the closest easier ones are. When there is no easier one either (every text is over the
+// user's level), the closest harder ones are offered apart, labelled as harder (stretchTexts).
 import { bandFit, measureCoverage } from './coverage';
 import { DIFFICULTY_BANDS, type ReadingDifficulty } from './texts';
 
@@ -137,9 +138,8 @@ export function suggestTexts(
 }
 
 /**
- * Keşfet's fallback when suggestTexts has nothing (every text is harder than the band, e.g. a
- * beginner on "Rahat"): the closest harder texts, unfinished first, easiest first, so the feed
- * still has something to read. Shown with an honest "biraz zorlayıcı" line (v0.5.2, B7).
+ * When suggestTexts has nothing: the harder texts closest to the band. The screen says that
+ * they are harder. A text the user already finished comes last.
  */
 export function stretchTexts(
   scored: readonly ScoredGradedText[],

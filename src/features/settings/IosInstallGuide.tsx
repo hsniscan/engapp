@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button, Dialog, DialogClose, Icon, type IconName } from '@/ui';
+import { Button, Dialog, DialogClose } from '@/ui';
 import { flags, isIosSafari, isStandalone } from './platform';
 
 const SEEN_KEY = 'iosInstallGuide.seen';
@@ -8,22 +8,12 @@ const SEEN_KEY = 'iosInstallGuide.seen';
 /** The three Safari steps. Also used inline in Settings → Uygulama. */
 export function IosInstallSteps() {
   const { t } = useTranslation();
-  const steps: { icon: IconName; text: string }[] = [
-    { icon: 'upload', text: t('install.ios.step1') },
-    { icon: 'plus', text: t('install.ios.step2') },
-    { icon: 'check', text: t('install.ios.step3') },
-  ];
+  const steps = [t('install.ios.step1'), t('install.ios.step2'), t('install.ios.step3')];
   return (
-    <ol className="flex flex-col gap-3">
-      {steps.map((s, i) => (
-        <li key={s.icon} className="flex items-start gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-control border border-border bg-surface text-fg">
-            <Icon name={s.icon} size={18} />
-          </span>
-          <span className="pt-1.5 text-ui text-fg">
-            <span className="tabular mr-1 font-medium text-fg-muted">{i + 1}.</span>
-            {s.text}
-          </span>
+    <ol className="flex list-decimal flex-col gap-3 pl-5 text-body text-fg marker:text-fg-muted">
+      {steps.map((text) => (
+        <li key={text} className="pl-1">
+          {text}
         </li>
       ))}
     </ol>

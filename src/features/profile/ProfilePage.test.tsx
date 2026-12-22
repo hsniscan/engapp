@@ -34,38 +34,35 @@ describe('profile page', { timeout: 20_000 }, () => {
     expect(settings[0]).toHaveAttribute('href', '/settings');
     expect(await screen.findByTestId('profile-level')).toHaveTextContent('B1');
     expect(screen.queryByText(/kelime hazinen/)).toBeNull();
-    const chips = screen.getByRole('list', { name: 'Seçili ilgi alanları' });
-    expect(
-      within(chips)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual(['Seyahat', 'Teknoloji']);
-    expect(screen.getByRole('link', { name: 'İlgi alanların: Düzenle' })).toHaveAttribute(
-      'href',
-      '/settings/ilgi-alanlari',
-    );
+    expect(screen.getByRole('link', { name: /^Seviyen/ })).toHaveAttribute('href', '/settings/seviye');
+    const interests = screen.getByRole('link', { name: /^İlgi alanların/ });
+    expect(interests).toHaveTextContent(/^İlgi alanlarınSeyahat, Teknoloji$/);
+    expect(interests).toHaveAttribute('href', '/settings/ilgi-alanlari');
   });
 
-  it('counts words and known words in the shortcuts', async () => {
+  it('shows learned and known words in the rows; all words are the Kelimeler place', async () => {
     await addNoteWithSenses({ term: 'tide', senses: [{ meaning_tr: 'gelgit' }] });
     await markKnown('give up', 'manual');
     renderRoute(<ProfilePage />, { path: '/profile' });
-    const all = await screen.findByRole('link', { name: /Tüm kelimelerim/ });
-    expect(all).toHaveAttribute('href', '/library');
-    await waitFor(() => expect(all).toHaveTextContent(/^Tüm kelimelerim1$/), { timeout: 8000 });
+    const progress = await screen.findByRole('link', { name: /^İlerleme/ });
+    expect(progress).toHaveAttribute('href', '/progress');
+    await waitFor(() => expect(progress).toHaveTextContent(/^İlerleme0 kelime öğrendin$/), {
+      timeout: 8000,
+    });
+    expect(screen.queryByRole('link', { name: /Tüm kelimelerim/ })).toBeNull();
     const nav = screen.getByRole('navigation', { name: 'Kısayollar' });
     const known = within(nav).getByRole('link', { name: /Bildiğim kelimeler/ });
     expect(known).toHaveAttribute('href', '/settings/bilinen-kelimeler');
-    expect(known).toHaveTextContent(/^Bildiğim kelimeler1$/);
+    await waitFor(() => expect(known).toHaveTextContent(/^Bildiğim kelimeler1$/));
     expect(screen.getByRole('heading', { level: 1, name: 'Misafir' })).toBeInTheDocument();
   });
 
-  it('an unmeasured user sees "Henüz ölçülmedi" and a test button, never a default B1', async () => {
+  it('an unmeasured user sees "Ölçülmedi" and the way to the test, never a default B1', async () => {
     renderRoute(<ProfilePage />, { path: '/profile' });
     const level = await screen.findByTestId('profile-level');
-    expect(level).toHaveTextContent('Henüz ölçülmedi');
+    expect(level).toHaveTextContent('Ölçülmedi');
     expect(level).not.toHaveTextContent('B1');
-    expect(screen.getByRole('link', { name: 'Teste başla' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /^Seviyen5 dakikalık testle öğren/ })).toHaveAttribute(
       'href',
       '/level-test',
     );
@@ -92,12 +89,15 @@ describe('profile page', { timeout: 20_000 }, () => {
     } as never);
     renderRoute(<ProfilePage />, { path: '/profile' });
     const level = await screen.findByTestId('profile-level');
-    await waitFor(() => expect(screen.getByRole('link', { name: /Testi yeniden çöz/ })).toBeInTheDocument());
-    expect(level).toHaveTextContent('Henüz ölçülmedi');
+    await waitFor(() =>
+      expect(
+        screen.getByRole('link', { name: /Son test güvenilir sonuç vermedi; yeniden çöz/ }),
+      ).toHaveAttribute('href', '/level-test'),
+    );
+    expect(level).toHaveTextContent('Ölçülmedi');
     expect(level).not.toHaveTextContent('B1');
-    expect(screen.getByText(/güvenilir bir sonuç vermedi/)).toBeInTheDocument();
-    // One heading, not "Seviye, Seviye" for a screen reader (B11).
-    expect(screen.getByRole('heading', { name: 'Seviyen' })).toBeInTheDocument();
+    // Said once, not "Seviye, Seviye" for a screen reader (B11).
+    expect(screen.getAllByText(/seviye/i)).toHaveLength(1);
   });
 
   it('stats and goals live on İlerleme: no streak or goals card here, ?edit=goals forwards', async () => {

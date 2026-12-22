@@ -89,7 +89,7 @@ export function FsrsOptimizerRow() {
   return (
     <SettingsRow stack>
       <div className="flex flex-col gap-1" data-testid="fsrs-optimizer">
-        <div className="text-ui font-medium text-fg">{t('fsrsOpt.title')}</div>
+        <div className="text-body font-medium text-fg">{t('fsrsOpt.title')}</div>
         <p className="text-meta text-fg-muted">{t('fsrsOpt.body')}</p>
       </div>
 
@@ -116,7 +116,7 @@ export function FsrsOptimizerRow() {
               ` ${t('fsrsOpt.lastRun', { date: df.format(new Date(settings.fsrs_opt_at)) })}`}
           </p>
           {suggested && run.kind === 'idle' && (
-            <p className="rounded-control bg-accent-soft px-3 py-2 text-meta text-accent-text">
+            <p className="text-ui font-medium text-accent-text">
               {settings.fsrs_opt_at == null
                 ? t('fsrsOpt.suggestFirst', { count: nf.format(counts.total) })
                 : t('fsrsOpt.suggestAgain', { count: nf.format(counts.sinceLastRun) })}
@@ -191,11 +191,11 @@ function ResultNote({ result }: { result: OptimizeResult }) {
         : t('fsrsOpt.workloadUp', { pct });
   return (
     <div
-      className="flex flex-col gap-1 rounded-control bg-success-soft px-3 py-2 text-meta text-success-text"
+      className="flex flex-col gap-1 text-ui text-fg-muted"
       aria-live="polite"
       data-testid="fsrs-result"
     >
-      <p className="font-medium">{t('fsrsOpt.adopted', { gain })}</p>
+      <p className="font-medium text-accent-text">{t('fsrsOpt.adopted', { gain })}</p>
       <p>{workload}</p>
       <p>{t('fsrsOpt.adoptedRevert')}</p>
     </div>
@@ -221,13 +221,13 @@ export function RetentionHelper({ settings }: { settings: Settings }) {
   return (
     <SettingsRow stack>
       <div className="flex flex-col gap-1">
-        <div className="text-ui font-medium text-fg">{t('fsrsOpt.helper.title')}</div>
+        <div className="text-body font-medium text-fg">{t('fsrsOpt.helper.title')}</div>
         {view.studied > 0 && <p className="text-meta text-fg-muted">{hint}</p>}
       </div>
       {view.studied === 0 ? (
         <p className="text-meta text-fg-muted">{t('fsrsOpt.helper.empty')}</p>
       ) : (
-        <ul className="grid grid-cols-3 gap-2" data-testid="retention-helper">
+        <ul className="grid grid-cols-3 gap-4" data-testid="retention-helper">
           {view.choices.map(({ retention, perDay, longRunPct }) => {
             const pct = Math.round(retention * 100);
             const active = pct === current;
@@ -236,14 +236,13 @@ export function RetentionHelper({ settings }: { settings: Settings }) {
               <li
                 key={retention}
                 className={cn(
-                  'flex min-w-0 flex-col gap-0.5 rounded-control border px-3 py-2',
-                  active ? 'border-accent bg-accent-soft' : 'border-border',
+                  'flex min-w-0 flex-col gap-1',
                 )}
               >
                 <span className={cn('text-meta', active ? 'text-accent-text' : 'text-fg-muted')}>
                   {t('fsrsOpt.helper.retention', { pct })}
                 </span>
-                <span className="text-lead font-semibold text-fg tabular-nums">
+                <span className="font-serif text-word text-ink tabular-nums">
                   {t('fsrsOpt.helper.reviews', { count: nf.format(perDay) })}
                 </span>
                 {active ? (

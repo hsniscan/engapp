@@ -47,7 +47,10 @@ describe('NoteDetailSheet examples', () => {
     const own = screen.getByRole('heading', { name: 'Senin örneğin' });
     // Bank example above the user's sentence.
     expect(bank.compareDocumentPosition(own) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    expect(screen.getByText('ugly face')).toBeInTheDocument();
+    // Set like the other sentences, with the word marked.
+    const sentence = screen.getByText((_, el) => el?.tagName === 'P' && el.textContent === 'ugly face');
+    expect(sentence).toHaveClass('font-serif', 'italic');
+    expect(within(sentence).getByText('ugly', { selector: 'mark' })).toBeInTheDocument();
   });
 
   it('a full sentence the user translated stays the only example', async () => {

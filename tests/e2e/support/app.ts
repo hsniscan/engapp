@@ -81,16 +81,19 @@ export const WORDS: Word[] = [
   { term: 'thrive', meaning: 'gelişmek' },
 ];
 
-/** Answers every card of the open review session with the keyboard (Space, then `rating`). */
+/**
+ * Answers every card of the open review session with the keyboard (Space, then `rating`: the keys
+ * 1–4 still give the exact rating, ADR 0092) until the session's end screen shows.
+ */
 export async function reviewAll(page: Page, rating: '1' | '2' | '3' | '4' = '3'): Promise<number> {
   let n = 0;
-  const summary = page.getByRole('heading', { name: 'Oturum tamamlandı' });
+  const summary = page.locator('#summary-title');
   for (; n < 200; n++) {
     const showAnswer = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
     await expect(showAnswer.or(summary)).toBeVisible();
     if (await summary.isVisible()) break;
     await page.locator('body').press('Space');
-    await expect(page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' })).toBeVisible();
+    await expect(page.getByRole('group', { name: 'Hatırladın mı?' })).toBeVisible();
     await page.locator('body').press(rating);
   }
   return n;

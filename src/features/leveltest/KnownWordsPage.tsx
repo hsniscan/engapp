@@ -6,10 +6,21 @@ import { useTranslation } from 'react-i18next';
 import { listKnownTerms, logError, markKnown, unmarkKnown } from '@/data';
 import { normalizeTerm } from '@/domain/normalize';
 import type { KnownTerm } from '@/domain/types';
-import { Button, EmptyState, ListGroup, ListRow, PageFrame, Skeleton, TextField, toast } from '@/ui';
+import { useBackTo } from '@/features/settings/cameFrom';
+import {
+  Button,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  PageFrame,
+  Skeleton,
+  TextField,
+  toast,
+} from '@/ui';
 
 export function KnownWordsPage() {
   const { t } = useTranslation();
+  const back = useBackTo('level');
   const words = useLiveQuery(() => listKnownTerms(), []);
   const [query, setQuery] = useState('');
   const [draft, setDraft] = useState('');
@@ -53,11 +64,10 @@ export function KnownWordsPage() {
       });
   };
 
-
   return (
     <PageFrame
       width="reading"
-      back={{ to: '/settings/seviye', label: t('knownWords.back') }}
+      back={back}
       title={t('knownWords.title')}
       description={t('knownWords.description')}
     >
@@ -84,7 +94,7 @@ export function KnownWordsPage() {
             <Skeleton lines={4} />
           </div>
         ) : words.length === 0 ? (
-          <EmptyState tone="placeholder" compact icon="check" title={t('knownWords.empty')} />
+          <EmptyState tone="placeholder" compact title={t('knownWords.empty')} />
         ) : (
           <section aria-label={t('knownWords.title')} className="flex flex-col gap-3">
             <TextField
@@ -100,11 +110,11 @@ export function KnownWordsPage() {
               <EmptyState
                 tone="placeholder"
                 compact
-                icon="search"
                 title={t('knownWords.noMatch')}
               />
             ) : (
               <ListGroup
+                plain
                 label={t('knownWords.count', { count: words.length })}
                 data-testid="known-words"
               >

@@ -8,7 +8,6 @@ import { useKeptWhere } from '@/features/auth/session';
 import {
   getConfusables,
   getContrastCard,
-  hasCachedImages,
   hideConfusablePair,
   logError,
   resetCard,
@@ -24,9 +23,8 @@ import type { Id } from '@/domain/types';
 import { ExamplesSection, type ExamplesSpeech } from '@/features/examples/ExamplesPanel';
 import { FamilySection } from '@/features/family/FamilySection';
 import { useMorphology, useUserWords } from '@/features/family/hooks';
-import { ImageSection } from '@/features/images/ImageSection';
 import { MnemonicSection } from '@/features/mnemonics';
-import { Button, cn, Dialog, Icon, type IconName, IconTile, TextArea, toast } from '@/ui';
+import { Button, cn, Dialog, Icon, TextArea, toast } from '@/ui';
 import { ConfusionPicker, ReportedNote } from './ConfusionPicker';
 import { ContrastEditor } from './ContrastEditor';
 import { familyIdOf, useLeechSheet } from './hooks';
@@ -43,6 +41,8 @@ export interface LeechSheetProps {
   onOpenChange: (open: boolean) => void;
   /** Start on the confusion picker (after an Again answer). */
   startWith?: 'paths' | 'picker';
+  /** The word is still the question (Üretim, Dikte): the sheet does not name it. */
+  hideTerm?: boolean;
   /** The card was suspended by a path (split, reset, suspend): a review session moves on. */
   onCardSuspended?: (cardId: Id) => void;
   /** Cards came back or were added (undo, split, reset): a review session reloads its queue. */
@@ -50,7 +50,7 @@ export interface LeechSheetProps {
   speech?: ExamplesSpeech;
 }
 
-export function LeechSheet({ cardId, onOpenChange, startWith = 'paths', onCardSuspended, onCardsChanged, speech }: LeechSheetProps) {
+export function LeechSheet({ cardId, onOpenChange, startWith = 'paths', hideTerm = false, onCardSuspended, onCardsChanged, speech }: LeechSheetProps) {
   const { t } = useTranslation();
   const kept = useKeptWhere();
   const data = useLeechSheet(cardId);
@@ -63,7 +63,9 @@ export function LeechSheet({ cardId, onOpenChange, startWith = 'paths', onCardSu
   const term = data?.note.term ?? '';
   let title: ReactNode = t('leech.sheetTitle');
   let description: ReactNode = data
-    ? data.lapses > 0
+    ? hideTerm
+      ? t('leech.sheetLeadHidden')
+      : data.lapses > 0
       ? t('leech.sheetLead', { term, count: data.lapses })
       : t('leech.sheetLeadCalm', { term })
     : null;
@@ -124,7 +126,6 @@ export function LeechSheet({ cardId, onOpenChange, startWith = 'paths', onCardSu
 
 interface PathProps {
   id: string;
-  icon: IconName;
   title: string;
   body: string;
   open: boolean;
@@ -132,22 +133,21 @@ interface PathProps {
   children: ReactNode;
 }
 
-function Path({ id, icon, title, body, open, onToggle, children }: PathProps) {
+function Path({ id, title, body, open, onToggle, children }: PathProps) {
   const base = useId();
   const panel = `${base}-${id}`;
   return (
-    <li className="rounded-card border border-border bg-surface" data-path={id}>
+    <li data-path={id}>
       <h3>
         <button
           type="button"
           aria-expanded={open}
           aria-controls={panel}
           onClick={onToggle}
-          className="flex min-h-14 w-full items-center gap-3 rounded-card px-4 py-3 text-left transition-colors duration-(--duration-micro) hover:bg-hover"
+          className="flex min-h-16 w-full items-center gap-3 rounded-control px-2 py-3 text-left transition-colors duration-(--duration-micro) hover:bg-hover"
         >
-          <IconTile icon={icon} tone="accent" />
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="text-ui font-medium text-fg">{title}</span>
+            <span className="text-body font-medium text-fg">{title}</span>
             <span className="text-meta text-fg-muted">{body}</span>
           </span>
           <Icon
@@ -161,7 +161,7 @@ function Path({ id, icon, title, body, open, onToggle, children }: PathProps) {
         </button>
       </h3>
       {open && (
-        <div id={panel} className="flex flex-col gap-3 border-t border-border px-4 pt-3 pb-4">
+        <div id={panel} className="flex flex-col gap-3 px-2 pt-1 pb-5">
           {children}
         </div>
       )}
@@ -189,10 +189,6 @@ function Paths({
   const { note, card, cardSenses } = data;
   const index = useMorphology();
   const words = useUserWords();
-  // v0.5.2: pictures are shipped, not drawn on request, so the path shows only with one.
-  const lexIds = cardSenses.flatMap((s) => (s.lexicon_sense_id ? [s.lexicon_sense_id] : []));
-  const lexKey = lexIds.join(',');
-  const hasPicture = useLiveQuery(() => hasCachedImages(lexKey ? lexKey.split(',') : []), [lexKey]) ?? false;
   const type = note.term_type;
   const isContrast = type === 'contrast';
   const hasFamily =
@@ -207,7 +203,6 @@ function Paths({
   if (isContrast) {
     paths.push({
       id: 'difference',
-      icon: 'pencil',
       title: t('leech.paths.difference'),
       body: t('leech.paths.differenceBody'),
       open: open === 'difference',
@@ -218,7 +213,6 @@ function Paths({
   if (!isContrast && type !== 'affix' && cardSenses.length > 0) {
     paths.push({
       id: 'mnemonic',
-      icon: 'heart',
       title: t('leech.paths.mnemonic'),
       body: t('leech.paths.mnemonicBody'),
       open: open === 'mnemonic',
@@ -226,22 +220,9 @@ function Paths({
       children: <MnemonicSection termNorm={note.term_norm} senses={cardSenses} />,
     });
   }
-  if (!isContrast && type !== 'affix' && hasPicture) {
-    // v0.4 İP3: the picture of the sense (only when the device has one).
-    paths.push({
-      id: 'image',
-      icon: 'image',
-      title: t('images.leech.title'),
-      body: t('images.leech.body'),
-      open: open === 'image',
-      onToggle: toggle('image'),
-      children: <ImageSection senses={cardSenses.filter((s) => s.lexicon_sense_id)} initialSenseId={card.sense_id} bare />,
-    });
-  }
   if (!isContrast && cardSenses.some((s) => s.lexicon_sense_id)) {
     paths.push({
       id: 'examples',
-      icon: 'file',
       title: t('leech.paths.examples'),
       body: t('leech.paths.examplesBody'),
       open: open === 'examples',
@@ -252,7 +233,6 @@ function Paths({
   if (hasFamily) {
     paths.push({
       id: 'family',
-      icon: 'layers',
       title: t('leech.paths.family'),
       body: t('leech.paths.familyBody'),
       open: open === 'family',
@@ -263,7 +243,6 @@ function Paths({
   if (!isContrast && type !== 'affix') {
     paths.push({
       id: 'confusion',
-      icon: 'search',
       title: t('leech.paths.confusion'),
       body: t('leech.paths.confusionBody'),
       open: open === 'confusion',
@@ -274,7 +253,6 @@ function Paths({
   if (data.canSplit) {
     paths.push({
       id: 'split',
-      icon: 'cards',
       title: t('leech.paths.split'),
       body: t('leech.paths.splitBody', { count: data.splitSenseIds.length }),
       open: open === 'split',
@@ -284,7 +262,6 @@ function Paths({
   }
   paths.push({
     id: 'restart',
-    icon: 'refresh',
     title: t('leech.paths.restart'),
     body: t('leech.paths.restartBody'),
     open: open === 'restart',
@@ -294,15 +271,12 @@ function Paths({
 
   return (
     <>
-      <ul className="flex flex-col gap-2" aria-label={t('leech.sheetTitle')}>
+      <ul className="-mx-1 divide-y divide-border" aria-label={t('leech.sheetTitle')}>
         {paths.map((p) => (
           <Path key={p.id} {...p} />
         ))}
       </ul>
-      <p className="flex items-start gap-2 text-meta text-fg-muted">
-        <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-        <span>{t('leech.safeNote')}</span>
-      </p>
+      <p className="text-meta text-fg-muted">{t('leech.safeNote')}</p>
     </>
   );
 }
@@ -346,13 +320,13 @@ export function PairList({
     <ul className="flex flex-col divide-y divide-border">
       {pairs.map((p) => (
         <li key={p.key} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5">
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span lang="en" className="font-serif text-lead font-semibold break-words text-fg">
+          <span className="flex min-w-0 flex-1 basis-56 flex-col">
+            <span lang="en" className="font-serif text-word break-words text-ink">
               {p.a.term} <span className="text-fg-muted">↔</span> {p.b.term}
             </span>
             <span className="text-meta text-fg-muted">{t(`leech.contrast.reason.${p.reason}`)}</span>
           </span>
-          <span className="flex items-center gap-1">
+          <span className="flex flex-wrap items-center gap-1">
             <Button size="sm" variant="secondary" onClick={() => onContrast(p)}>
               {t('leech.contrast.make')}
             </Button>
@@ -486,7 +460,7 @@ function RestartPath({
 
   if (confirm) {
     return (
-      <div className="flex flex-col gap-3 rounded-control bg-surface-sunken p-3" role="group" aria-label={t('leech.resetConfirmTitle')}>
+      <div className="flex flex-col gap-3 rounded-control bg-surface p-5" role="group" aria-label={t('leech.resetConfirmTitle')}>
         <p className="font-medium text-fg">{t('leech.resetConfirmTitle')}</p>
         <p className="text-meta text-fg-muted">{t('leech.resetConfirmBody')}</p>
         <div className="flex flex-col gap-2 sm:flex-row-reverse sm:justify-start">

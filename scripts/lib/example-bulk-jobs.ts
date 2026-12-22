@@ -25,8 +25,8 @@ import {
   reserveUsd,
   roundUsd,
   tokenBound,
-} from '../../supabase/functions/_shared/image-models.ts';
-import type { CalledMessage } from '../../supabase/functions/_shared/image-pipeline.ts';
+} from '../../supabase/functions/_shared/claude-models.ts';
+import type { CalledMessage } from '../../supabase/functions/_shared/claude-message.ts';
 import { exampleTextKey } from '../../supabase/functions/_shared/sentences.ts';
 import { exampleSpan } from '../../supabase/functions/_shared/wordbank-contract.ts';
 import {
@@ -55,7 +55,7 @@ import {
   type TagInput,
 } from './example-bulk-prompt.ts';
 import { matchRow, type LevelIndex, type PairIndex } from './example-match.ts';
-import type { BatchApi, BatchResult, Log } from './image-jobs.ts';
+import type { BatchApi, BatchResult, Log } from './batch-api.ts';
 import { attributionOf, type TatoebaAttribution } from './tatoeba.ts';
 
 /** Shared sentences wanted per bank sense (the card's own sentence comes on top). */

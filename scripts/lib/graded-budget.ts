@@ -11,7 +11,7 @@
 // concurrency group), so the library's own sum cannot race.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { roundUsd } from '../../supabase/functions/_shared/image-models.ts';
+import { roundUsd } from '../../supabase/functions/_shared/claude-models.ts';
 import type { TextBudgetStatus, TextBudgetStore } from '../../supabase/functions/_shared/text-budget.ts';
 
 type Env = (key: string) => string | undefined;

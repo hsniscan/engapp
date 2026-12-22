@@ -1,4 +1,4 @@
-// Suggested decks ("Keşfet", redesign): ready-made word sets cut from the word bank the device
+// Suggested decks (Kelimeler › Hazır desteler): ready-made word sets cut from the word bank the device
 // already downloaded (public.word_bank, decision 0038). Nothing here is a hard-coded word list:
 // a deck is a rule (level, part of speech, frequency rank, the false-friend table) applied to the
 // bank rows. Pure: the data layer passes in the rows and what the user already has.

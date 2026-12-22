@@ -50,12 +50,13 @@ describe('progress panel', () => {
   it('shows the empty state without counted answers', async () => {
     renderRoute(<ProgressPanel />);
     expect(await screen.findByText(/Henüz sayılacak tekrar yok/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Çalışmaya başla' })).toHaveAttribute('href', '/study');
   });
 
   it('shows both directions, the gap practice link and "veri az" groups', async () => {
     await seed(Date.now());
     renderRoute(<ProgressPanel />);
-    const gap = await screen.findByRole('region', { name: 'Tanıma ve üretme' });
+    const gap = await screen.findByRole('region', { name: 'Hatırlama' });
     expect(within(gap).getByText('İngilizceden Türkçeye')).toBeInTheDocument();
     expect(within(gap).getByText(/iki yönde de en az 20 cevap/)).toBeInTheDocument();
     const link = within(gap).getByRole('link', {
@@ -64,7 +65,7 @@ describe('progress panel', () => {
     expect(link.getAttribute('href')).toMatch(/^\/practice\?source=list&size=10&notes=/);
     expect(within(gap).getByText('apple')).toHaveAttribute('lang', 'en');
 
-    const groups = screen.getByRole('region', { name: 'Kategorilere göre tutma oranı' });
+    const groups = screen.getByRole('region', { name: 'En zayıf noktan' });
     expect(
       within(groups).getByRole('listitem', { name: 'Kelime: veri az, 7 cevap.' }),
     ).toBeInTheDocument();

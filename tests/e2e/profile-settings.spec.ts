@@ -42,7 +42,7 @@ test('İlerleme for a new user: one first-steps card and the calendar, no wall o
   await expect(first.getByRole('heading', { name: 'İlk çalışmanı yap' })).toBeVisible();
   await expect(first.getByText('Haftalık rapor')).toBeVisible();
   await expect(first.getByText('Çalıştığın ilk haftadan sonraki pazartesi')).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Devamlılık' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Seri' })).toBeVisible();
   await expect(page.getByTestId('hard-tile')).toHaveCount(0);
   await expect(page.getByText('Önümüzdeki 30 gün', { exact: true })).toHaveCount(0);
 });
@@ -50,8 +50,9 @@ test('İlerleme for a new user: one first-steps card and the calendar, no wall o
 test('Profil: an unmeasured level is not shown as B1; stats live on İlerleme', async ({ page }) => {
   await page.goto('/profile');
   const level = page.getByTestId('profile-level');
-  await expect(level).toHaveText('Henüz ölçülmedi');
-  await expect(page.getByRole('link', { name: 'Teste başla' })).toHaveAttribute(
+  await expect(level).toHaveText('Ölçülmedi');
+  // The level row itself leads to the test.
+  await expect(page.getByRole('link', { name: /Seviyen.*5 dakikalık testle öğren/ })).toHaveAttribute(
     'href',
     '/level-test',
   );

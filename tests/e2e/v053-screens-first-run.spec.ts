@@ -94,10 +94,10 @@ test('returning learner: Bugün with one note below the card, Kelimelerim', asyn
   await expect(page.getByTestId('today-hero')).toBeVisible();
   await expect(page.getByTestId('home-notes')).toBeVisible({ timeout: 20_000 });
   await shot(page, '06-bugun-donus', true);
-  const hero = await page.getByTestId('today-hero').textContent();
   await page.goto('/decks');
-  await expect(page.getByTestId('mine-all-today')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Benim, \d+$/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   await shot(page, '07-kelimelerim');
-  const ring = /(\d+)\s*kart kaldı/.exec(hero ?? '')?.[1];
-  if (ring) await expect(page.getByTestId('mine-all-today')).toContainText(`${ring} kart bugün`);
 });

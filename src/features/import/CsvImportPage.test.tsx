@@ -1,8 +1,10 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/data';
+import { pastedTextState } from '@/features/add/addSheetStore';
 import { resetDb } from '@/test/db';
-import { renderRoute } from '@/test/ui';
+import { installDomPolyfills, renderRoute } from '@/test/ui';
 import { CsvImportPage } from './CsvImportPage';
 
 beforeEach(resetDb);
@@ -32,4 +34,15 @@ describe('CSV / word list: a Turkish-first list (ekle.md #7)', () => {
     expect(screen.getByText('2 kelime bulundu')).toBeInTheDocument();
     expect(screen.queryByTestId('word-list-reversed')).toBeNull();
   });
+});
+
+it('a list pasted into the Ekle sheet is already in the box', async () => {
+  installDomPolyfills();
+  const router = createMemoryRouter([{ path: '/import/csv', element: <CsvImportPage /> }], {
+    initialEntries: [
+      { pathname: '/import/csv', state: pastedTextState('give up - vazgeçmek\nbank - kıyı') },
+    ],
+  });
+  render(<RouterProvider router={router} />);
+  expect(await screen.findByText('2 kelime bulundu')).toBeInTheDocument();
 });

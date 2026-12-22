@@ -87,26 +87,29 @@ export async function restoreNotes(noteIds: Iterable<Id>, at: Millis, now: Milli
   });
 }
 
-/** Suspend or unsuspend every card of many notes in ONE transaction. Returns cards changed. */
+/**
+ * Suspend or unsuspend every card of many notes in ONE transaction. Returns the ids of the cards
+ * it changed: "Geri al" turns back only those (setSuspended), not what was so before.
+ */
 export async function bulkSetSuspended(
   noteIds: Iterable<Id>,
   suspended: boolean,
   opts: { now?: Millis; onProgress?: Progress } = {},
-): Promise<number> {
+): Promise<Id[]> {
   const now = opts.now ?? Date.now();
   const ids = [...new Set(noteIds)];
   const tick = reporter(ids.length, opts.onProgress);
   return writeTx([db.cards], now, async (w) => {
-    let n = 0;
+    const changed: Id[] = [];
     for (const [i, id] of ids.entries()) {
       for (const c of await db.cards.where('note_id').equals(id).toArray()) {
         if (c.deleted_at !== null || c.suspended === suspended) continue;
         await w.put('cards', { ...c, suspended });
-        n++;
+        changed.push(c.id);
       }
       tick(i + 1);
     }
-    return n;
+    return changed;
   });
 }
 

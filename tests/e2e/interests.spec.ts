@@ -63,17 +63,14 @@ test('interests: pick on the home screen, see why in the profile, turn a topic o
   // Profil → İlgi alanların → Düzenle (v0.5.1: the one interests page, /settings/ilgi-alanlari).
   await addTechTexts(page);
   await page.goto('/profile');
-  const section = page.getByRole('region', { name: 'İlgi alanların' });
-  await expect(section.getByRole('list', { name: 'Seçili ilgi alanları' }).getByRole('listitem')).toHaveText([
-    'Teknoloji',
-    'Seyahat',
-  ]);
-  await section.getByRole('link', { name: 'İlgi alanların: Düzenle' }).click();
+  const row = page.getByRole('link', { name: /^İlgi alanların/ });
+  await expect(row).toHaveText('İlgi alanlarınTeknoloji, Seyahat');
+  await row.click();
   await expect(page).toHaveURL(/\/settings\/ilgi-alanlari$/);
   const weights = page.getByRole('region', { name: 'Profilin' });
   await expect(weights.getByRole('progressbar')).toHaveCount(2);
   await expect(weights.getByRole('progressbar').first()).toHaveAccessibleName('Teknoloji');
-  await expect(weights.getByText('Sen seçtin · 3 metin yükledin')).toBeVisible();
+  await expect(weights.getByText('Sen seçtin · 3 metin ekledin')).toBeVisible();
 
   await weights.getByRole('button', { name: 'Seyahat konusunu kapat' }).click();
   const muted = page.getByRole('region', { name: 'Kapalı konular' });
@@ -120,7 +117,7 @@ test('interests: "Şimdi değil" answers the question for good (guest)', async (
   await expect(page.getByTestId('start-study')).toBeVisible();
   await expect(page.getByRole('region', { name: PROMPT })).toBeHidden();
   await page.goto('/profile');
-  await expect(
-    page.getByRole('region', { name: 'İlgi alanların' }).getByText('Henüz bir konu seçmedin.'),
-  ).toBeVisible();
+  await expect(page.getByRole('link', { name: /^İlgi alanların/ })).toHaveText(
+    'İlgi alanlarınHenüz konu seçmedin',
+  );
 });

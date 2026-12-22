@@ -1,4 +1,4 @@
-// The reader screen, Desteler → Okuma and Bugünün okuması (v0.5 İP1) on the real Dexie schema.
+// The reader screen, the lists of Oku and Bugün's line to read (v0.5 İP1) on the real Dexie schema.
 import { act, configure, renderHook, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,6 +7,7 @@ import {
   applyWordBankPage,
   db,
   getText,
+  markKnown,
   saveText,
   setTextFinished,
   updateSettings,
@@ -22,7 +23,7 @@ import { DecksPage } from '@/features/decks/DecksPage';
 import { TextImportPanel } from '@/features/import/TextImportPanel';
 import { READER_EXIT, ReaderPage } from './ReaderPage';
 import { ReadingTab } from './ReadingTab';
-import { TodayReadingCard } from './TodayReadingCard';
+import { TodayReading } from './TodayReadingCard';
 import { useListenAlong, type ListenAlongDeps } from './useListenAlong';
 
 configure({ asyncUtilTimeout: 5000 });
@@ -136,6 +137,8 @@ describe('ReaderPage', () => {
     // The word now shows as a card not studied yet.
     await user.keyboard('{Escape}');
     await waitFor(() => expect(word('serendipity')).toHaveAttribute('data-mark', 'fresh'));
+    // Escape gives the focus back to the word, so the keyboard goes on from there.
+    await waitFor(() => expect(word('serendipity')).toHaveFocus());
   });
 
   it('selects a phrase by growing the selection', async () => {
@@ -145,10 +148,71 @@ describe('ReaderPage', () => {
     await screen.findByTestId('reader-coverage');
     await user.click(word('walk'));
     const sheet = await screen.findByRole('dialog');
-    await user.click(within(sheet).getByRole('button', { name: 'Sonrakiyle →' }));
+    // Growing the selection is behind "Daha fazla", which stays open for the next word.
+    expect(within(sheet).queryByRole('button', { name: 'Sonraki kelimeyi de al' })).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Sonraki kelimeyi de al' }));
     await waitFor(() =>
       expect(screen.getByRole('dialog', { name: 'walk my' })).toBeInTheDocument(),
     );
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Daha az' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('the top holds close, "Diğer" and listen only; the settings are in the menu', async () => {
+    const user = userEvent.setup();
+    const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
+    openReader(id);
+    const bar = (await screen.findByTestId('reader-listen')).closest('header')!;
+    await screen.findByTestId('reader-coverage');
+    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Okuyucuyu kapat',
+      'Diğer',
+      'Dinleyerek oku',
+    ]);
+    await user.click(within(bar).getByRole('button', { name: 'Diğer' }));
+    // A pasted text has no Turkish to show.
+    expect(screen.queryByRole('menuitem', { name: 'Türkçesini göster' })).toBeNull();
+    await user.click(await screen.findByRole('menuitem', { name: 'Okuma ayarları' }));
+    expect(await screen.findByRole('dialog', { name: 'Okuma ayarları' })).toBeInTheDocument();
+  });
+
+  it('several meanings: the first is shown, another can be put on the card', async () => {
+    const user = userEvent.setup();
+    await applyWordBankPage([
+      {
+        lemma_norm: 'cope',
+        pos: 'noun',
+        lemma: 'cope',
+        cefr: 'C2',
+        list_source: 'octanove',
+        zipf: 3.1,
+        lexicon_term_id: null,
+        senses: ['başa çıkmak', 'pelerin'].map((meaning_tr) => ({
+          meaning_tr,
+          example_en: 'An example.',
+          example_tr: 'Bir örnek.',
+          sense_id: null,
+        })),
+        retired: false,
+        server_seq: 2,
+      },
+    ]);
+    const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
+    openReader(id);
+    await screen.findByTestId('reader-coverage');
+    await user.click(word('cope'));
+    const sheet = await screen.findByRole('dialog', { name: 'cope' });
+    expect(await within(sheet).findByText('başa çıkmak')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
+    const choices = within(sheet).getByRole('list', { name: 'Karta girecek anlam' });
+    await user.click(within(choices).getByRole('button', { name: /pelerin/ }));
+    await user.click(within(sheet).getByRole('button', { name: 'Kartlarıma ekle' }));
+    await within(sheet).findByText('Bu kelime kartlarında var.');
+    const note = (await db.notes.toArray()).find((n) => n.term_norm === 'cope')!;
+    const senses = await db.senses.where('note_id').equals(note.id).toArray();
+    expect(senses.map((s) => s.meaning_tr)).toEqual(['pelerin']);
   });
 
   it('finishing, "zordu" and reading again', async () => {
@@ -184,7 +248,9 @@ describe('ReaderPage', () => {
     await user.click(within(group).getByRole('button', { name: 'Uygundu' }));
     await waitFor(async () => expect((await getText(id))!.feedback).toBe('ok'));
     expect((await db.settings.get('settings'))!.reading_offset).toBe(0);
-    expect(within(group).getByRole('button', { name: 'Uygundu' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() =>
+      expect(within(group).getByRole('button', { name: 'Uygundu' })).toHaveAttribute('aria-pressed', 'true'),
+    );
     expect(await screen.findByText('Teşekkürler. Okuma zorluğun böyle kalacak.')).toBeInTheDocument();
     // Tapping the chosen answer again takes it back.
     await user.click(within(group).getByRole('button', { name: 'Uygundu' }));
@@ -254,7 +320,8 @@ describe('library texts in the reader', () => {
     expect(screen.queryByText('Bu metnin içeriği henüz bu cihazda yok.')).toBeNull();
     await waitFor(async () => expect((await getText(id))!.body).toBe(GRADED_BODY));
 
-    await user.click(screen.getByTestId('reader-translate'));
+    await user.click(screen.getByRole('button', { name: 'Diğer' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Türkçesini göster' }));
     const tr = screen.getAllByTestId('reader-translation');
     expect(tr.map((p) => p.textContent)).toEqual([
       'Tren geç kaldı. İstasyonda bekledik.',
@@ -264,6 +331,7 @@ describe('library texts in the reader', () => {
     // A tapped word's sheet offers its sentence's Turkish.
     await user.click(word('station'));
     const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
     await user.click(within(sheet).getByRole('button', { name: 'Cümlenin Türkçesini göster' }));
     expect(within(sheet).getByTestId('reader-sentence-tr')).toHaveTextContent(
       'İstasyonda bekledik.',
@@ -303,7 +371,9 @@ describe('reading position (v0.5.1)', () => {
     const third = BODY.indexOf('One day');
     await db.texts.update(id, { progress_offset: third });
     const { unmount } = openReader(id);
-    expect(await screen.findByText('Kaldığın yerden')).toBeInTheDocument();
+    expect(await screen.findByTestId('reader-coverage')).toBeInTheDocument();
+    // No dangling "Kaldığın yerden" beside the word count: the text simply opens there.
+    expect(screen.queryByText('Kaldığın yerden')).toBeNull();
     unmount();
     await new Promise((r) => setTimeout(r, 50));
     expect((await getText(id))!.progress_offset).toBe(third);
@@ -460,7 +530,7 @@ describe('useListenAlong with recorded sentences (library texts)', () => {
   });
 });
 
-describe('Okuma tab and Bugünün okuması', () => {
+describe('the lists of Oku and the line to read on Bugün', () => {
   it('lists my texts with their progress and deletes one', async () => {
     const user = userEvent.setup();
     const a = await saveText({ kind: 'paste', title: 'First text', body: BODY }, 1000);
@@ -478,7 +548,10 @@ describe('Okuma tab and Bugünün okuması', () => {
     expect(within(list).getByRole('link', { name: /Book/ })).toHaveTextContent('PDF · Bitti');
     expect(within(list).getByRole('link', { name: /First text/ })).toHaveTextContent('Başlanmadı');
     // Reversible, so no confirm: it goes at once, with "Geri al" in a toast.
-    await user.click(within(list).getByRole('button', { name: '“First text” metnini sil' }));
+    // "Sil" waits in the row's quiet ⋯ menu; no bin on every row.
+    expect(within(list).queryByRole('button', { name: /sil/i })).toBeNull();
+    await user.click(within(list).getByRole('button', { name: '“First text” için işlemler' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Sil' }));
     await waitFor(() => expect(screen.queryByRole('link', { name: /First text/ })).toBeNull());
     expect((await db.texts.get(a))!.deleted_at).not.toBeNull();
   });
@@ -503,6 +576,7 @@ describe('Okuma tab and Bugünün okuması', () => {
   });
 
   it('a library text I opened is listed once, as "%x okundu"', async () => {
+    const user = userEvent.setup();
     await seedGraded();
     const id = await saveText({
       kind: 'graded',
@@ -515,29 +589,57 @@ describe('Okuma tab and Bugünün okuması', () => {
     const mine = await screen.findByTestId('my-texts');
     const link = within(mine).getByRole('link', { name: /The Late Train/ });
     expect(link).toHaveTextContent(/Kitaplık · %\d+ okundu/);
+    // The whole library is closed until asked for.
+    expect(screen.queryByRole('list', { name: 'Metinler' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: /^Bütün metinler/ }));
     const library = await screen.findByRole('list', { name: 'Metinler' });
     await waitFor(() => expect(within(library).getAllByRole('listitem')).toHaveLength(1));
     expect(library).toHaveTextContent('Another Day');
     expect(library).not.toHaveTextContent('The Late Train');
   });
 
-  it('Kelimelerim has no Okuma segment any more (it lives in Keşfet › Okuma)', async () => {
+  it('Kelimeler has no Okuma view (texts live in Oku), and the reader closes to Oku', async () => {
     renderRoute(<DecksPage />, { path: '/decks', url: '/decks?tab=reading' });
     expect(screen.queryByRole('link', { name: 'Okuma' })).toBeNull();
     expect(screen.queryByRole('heading', { name: 'Metinlerim' })).toBeNull();
-    expect(READER_EXIT).toBe('/kesfet?f=okuma');
+    expect(READER_EXIT).toBe('/oku');
   });
 
-  it('Bugün: continue the unfinished text, else invite a paste', async () => {
-    const { unmount } = renderRoute(<TodayReadingCard />);
-    expect(await screen.findByText(/Okumak istediğin bir metni yapıştır/)).toBeInTheDocument();
-    unmount();
+  it('Bugün: the text left unfinished, with how far it was read', async () => {
     const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
-    renderRoute(<TodayReadingCard />);
-    expect(await screen.findByRole('link', { name: /A walk/ })).toHaveAttribute(
-      'href',
-      `/oku/${id}`,
-    );
+    renderRoute(<TodayReading />);
+    const line = await screen.findByTestId('today-reading');
+    expect(line).toHaveAttribute('href', `/oku/${id}`);
+    expect(line).toHaveTextContent('A walk');
+    expect(line).toHaveTextContent('Okumaya başla');
+    await db.texts.update(id, { progress_offset: Math.round(BODY.length / 2) });
+    await waitFor(() => expect(line).toHaveTextContent('%50 okudun, kaldığın yerden devam et'));
+  });
+
+  it('Bugün: with nothing unfinished, a library text at the user’s difficulty', async () => {
+    setGradedRemoteForTests(null);
+    for (const w of ['walk', 'park', 'dog', 'morning']) await markKnown(w, 'manual');
+    await applyGradedCatalogPage([
+      { ...catalogRow(1, 'Too Hard'), lemma_profile: { serendipity: 5, blorp: 9 } },
+      { ...catalogRow(2, 'In the Park'), lemma_profile: { walk: 9, park: 5, dog: 5, morning: 5 } },
+    ]);
+    // Finished texts are not "continue".
+    await setTextFinished(await saveText({ kind: 'paste', title: 'Done one', body: BODY }), true);
+    renderRoute(<TodayReading />);
+    const line = await screen.findByTestId('today-reading-suggestion');
+    expect(line).toHaveAttribute('href', `/oku/${catalogRow(2, '').id}`);
+    expect(line).toHaveTextContent('In the Park');
+    expect(line).toHaveTextContent('zorluğuna uygun');
+    expect(screen.queryByTestId('today-reading')).toBeNull();
+  });
+
+  it('Bugün: no text and no library: no line at all', async () => {
+    setGradedRemoteForTests(null);
+    const { container } = renderRoute(<TodayReading />);
+    // Longer than the wait before the library is asked (1.5 s).
+    await act(async () => void (await new Promise((r) => setTimeout(r, 1800))));
+    expect(container.querySelector('a')).toBeNull();
+    expect(container.textContent).toBe('');
   });
 });
 
@@ -562,7 +664,7 @@ describe('Okuyucuda aç', () => {
     });
   });
 
-  it('signed in: next to "Kelimeleri çıkar" in the paste form', async () => {
+  it('signed in: next to "Metindeki yeni kelimeleri bul" in the paste form', async () => {
     const user = userEvent.setup();
     setAuthStateForTesting({
       status: 'signed_in',

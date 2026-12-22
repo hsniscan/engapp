@@ -27,9 +27,9 @@ const legacy = (path: (typeof LEGACY_PATHS)[number]): RouteObject => ({
 const ADD_SECTION = { navSection: 'add' } satisfies RouteHandle;
 
 /*
- * Information architecture (v0.5.1, ADR 0057; five places): Bugün `/` · Kelimelerim `/decks` ·
- * (+) the Add sheet (a modal, not a route) · Keşfet `/kesfet` · Profil `/profile` (İlerleme
- * `/progress` is reached from the top of Profil and from Bugün's numbers).
+ * Information architecture (ADR 0092; three places): Bugün `/` · Kelimeler `/decks` · Oku `/oku`,
+ * and (+), the Add sheet (a modal, not a route). Profil `/profile` (with İlerleme `/progress` and
+ * Ayarlar) is the button at the top of those three.
  * Feature screens are lazy chunks; the names below are the agreed exports of each feature.
  */
 const children: RouteObject[] = [
@@ -40,9 +40,6 @@ const children: RouteObject[] = [
     path: 'study',
     handle: {
       immersive: (search) => search.has('mode'),
-      // The session draws its own top row (× beside the progress, as on the boards).
-      ownTopBar: true,
-      exitTo: '/',
     } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await loadStudy()).StudyRoute }),
@@ -64,8 +61,8 @@ const children: RouteObject[] = [
     }),
   },
 
-  // ---- Kelimelerim: ?tab=mine|bank; a deck; a suggested deck; all my words. The old
-  // ?tab=discover|reading segments live in Keşfet now (redirect).
+  // ---- Kelimeler: ?tab=mine|ready|bank; a deck; a suggested deck. The old
+  // ?tab=discover|reading segments redirect to ?tab=ready and to Oku.
   {
     path: 'decks',
     loader: ({ request }) => {
@@ -97,29 +94,16 @@ const children: RouteObject[] = [
     }),
   },
   {
-    // Keşfet (v0.5.1): a feed of texts, suggested decks and words, with ?f=okuma|desteler|
-    // kelimeler filters. The graded library (old /kitaplik) is its "Okuma" filter.
-    path: 'kesfet',
+    // Oku (ADR 0092): the text left unfinished, today's story, Metinlerim and the library.
+    path: 'oku',
     HydrateFallback: () => null,
-    lazy: async () => ({
-      Component: (await import('@/features/discover/DiscoverPage')).DiscoverPage,
-    }),
-  },
-  {
-    // "Tüm kelimelerim" (reached from Kelimelerim and Profil).
-    path: 'library',
-    HydrateFallback: () => null,
-    lazy: async () => ({ Component: (await import('@/features/cards/LibraryPage')).LibraryPage }),
+    lazy: async () => ({ Component: (await import('@/features/reader/ReadPage')).ReadPage }),
   },
 
   // ---- Reading (v0.5 İP1): every text opens here; the screen draws its own top bar.
   {
     path: 'oku/:textId',
-    handle: {
-      immersive: true,
-      ownTopBar: true,
-      exitTo: '/kesfet?f=okuma',
-    } satisfies RouteHandle,
+    handle: { immersive: true } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await import('@/features/reader/ReaderPage')).ReaderPage }),
   },
@@ -157,7 +141,7 @@ const children: RouteObject[] = [
     lazy: async () => ({ Component: (await import('@/features/ocr/OcrPage')).OcrPage }),
   },
   {
-    // "Kelimelerimle metin oluştur" (v0.5.1, decision 0056). Keşfet may link here too.
+    // "Kelimelerimle metin oluştur" (v0.5.1, decision 0056).
     path: 'metin-olustur',
     handle: ADD_SECTION,
     HydrateFallback: () => null,
@@ -253,20 +237,6 @@ const children: RouteObject[] = [
       Component: (await import('@/features/leveltest/LevelTestScreen')).LevelTestRoute,
     }),
   },
-  {
-    path: 'admin/images',
-    // Entered from Ayarlar → Gelişmiş: the top bar's ✕ goes back there (the page has no
-    // back arrow of its own, like every other immersive screen).
-    handle: {
-      immersive: true,
-      exitTo: '/settings/gelismis',
-      exitLabelKey: 'imageReview.close',
-    } satisfies RouteHandle,
-    HydrateFallback: () => null,
-    lazy: async () => ({
-      Component: (await import('@/features/imageReview/ImageReviewPage')).ImageReviewRoute,
-    }),
-  },
   { path: 'auth', element: <AuthPage /> },
   {
     // "Paylaş → Engapp": Android share sheet and the PWA's Web Share Target (decision 0034).
@@ -291,8 +261,7 @@ const TITLES: Record<string, RouteHandle['title']> = {
   'decks/themes': 'themes',
   'decks/suggested/:key': 'suggestedDeck',
   'decks/:id': 'deck',
-  kesfet: 'discover',
-  library: 'library',
+  oku: 'read',
   'oku/:textId': 'reader',
   add: 'add',
   makale: 'article',
@@ -313,7 +282,6 @@ const TITLES: Record<string, RouteHandle['title']> = {
       defaultValue: t('pageTitle.settings'),
     }),
   'level-test': 'levelTest',
-  'admin/images': 'adminImages',
   auth: 'auth',
   share: 'share',
   '*': 'notFound',
@@ -378,14 +346,6 @@ if (import.meta.env.DEV) {
     lazy: async () => ({
       Component: (await import('@/features/import/DevImportPage')).DevImportPage,
     }),
-  });
-  routes.unshift({
-    path: '/dev/preview',
-    HydrateFallback: () => null,
-    lazy: async () => {
-      const { DesignPreview } = await import('./dev/DesignPreview');
-      return { Component: DesignPreview };
-    },
   });
   routes.unshift({
     path: '/dev/ui',

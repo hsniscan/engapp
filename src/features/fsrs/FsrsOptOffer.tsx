@@ -32,7 +32,6 @@ export function FsrsOptOffer({ className }: { className?: string }) {
   return (
     <HomeNote
       titleId="fsrs-offer-title"
-      icon="settings"
       title={t('fsrsOpt.offer.title')}
       className={className}
       data-testid="fsrs-offer"
@@ -41,7 +40,7 @@ export function FsrsOptOffer({ className }: { className?: string }) {
           <Button variant="ghost" onClick={later}>
             {t('fsrsOpt.offer.later')}
           </Button>
-          <Link to="/settings/calisma" className={buttonClasses({ variant: 'tonal' })}>
+          <Link to="/settings/calisma#hafiza" className={buttonClasses({ variant: 'tonal' })}>
             {t('fsrsOpt.offer.go')}
           </Link>
         </>

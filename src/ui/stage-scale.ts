@@ -21,12 +21,3 @@ export const stageBg: Record<UiStage, string> = {
   learned: 'bg-stage-learned',
   mastered: 'bg-stage-mastered',
 };
-
-/** CSS colour of a stage (SVG strokes, inline styles). */
-export const stageColor: Record<UiStage, string> = {
-  new: 'var(--stage-new)',
-  learning: 'var(--stage-learning)',
-  consolidating: 'var(--stage-consolidating)',
-  learned: 'var(--stage-learned)',
-  mastered: 'var(--stage-mastered)',
-};

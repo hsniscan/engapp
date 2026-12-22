@@ -34,7 +34,6 @@ function PromptCard({ className }: { className?: string }) {
   return (
     <HomeNote
       titleId="interests-prompt-title"
-      icon="heart"
       title={t('profile.promptTitle')}
       className={className}
       actions={

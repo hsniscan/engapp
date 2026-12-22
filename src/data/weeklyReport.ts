@@ -32,6 +32,7 @@ import type {
   WeeklyReport,
   WeeklyReportSummary,
 } from '../domain/types';
+import { isRemovedCard } from '../domain/types';
 import { db } from './db';
 import { listDailyActivity } from './dailyActivity';
 import { computeWorkload, getWorkloadInput } from './load';
@@ -65,7 +66,7 @@ export async function computeWeeklySummary(
     listDailyActivity(),
     loadRetentionInput(now),
     getWorkloadInput(now),
-    scanWhere(db.cards, (c) => c.deleted_at === null && !c.suspended),
+    scanWhere(db.cards, (c) => c.deleted_at === null && !c.suspended && !isRemovedCard(c)),
   ]);
   const advice = computeWorkload(workloadInput).advice;
   const live = new Set(retention.facts.keys());

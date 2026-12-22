@@ -132,7 +132,7 @@ function VacationEditor({
       </legend>
       <p className="text-meta text-fg-muted">{t('load.vacationHint')}</p>
       {current && (
-        <div className="flex flex-col gap-2 rounded-md bg-surface-sunken p-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 rounded-inner bg-field px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-meta font-medium text-fg" data-testid="vacation-current">
             {t('load.vacationCurrent', {
               start: formatDayLong(current.start),

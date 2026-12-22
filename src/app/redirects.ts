@@ -1,6 +1,5 @@
-// Old addresses and where they live now (v0.5.1, ADR 0057; five places:
-// Bugün · Kelimelerim · (+) · Keşfet · Profil). Bookmarks, shared links, notification taps
-// (/review) and the installed PWA's start URLs keep working. Pure: the router turns the
+// Old addresses and where they live now (ADR 0092; three places: Bugün · Kelimeler · Oku).
+// Bookmarks, shared links, notification taps (/review) and the installed PWA's start URLs keep working. Pure: the router turns the
 // result into a redirect before anything renders.
 
 function withParams(path: string, params: URLSearchParams): string {
@@ -43,20 +42,29 @@ export function legacyRedirect(pathname: string, search = ''): string | null {
       return withParams('/study/more', new URLSearchParams(search));
     case '/kelime-bankasi':
       return withParams('/decks', merge(search, { tab: 'bank' }));
+    case '/library':
+      // "Tüm kelimelerim" is the first view of Kelimeler; its filters and ?note= go along.
+      return withParams('/decks', moved(search, 'tab', {}));
     case '/stats':
       // ?tab=rapor (the weekly report) keeps working on İlerleme.
       return withParams('/progress', new URLSearchParams(search));
     case '/settings/profile':
       return withParams('/settings/ilgi-alanlari', new URLSearchParams(search));
     case '/kitaplik':
-      // The graded library is Keşfet's "Okuma" filter (with Metinlerim above it).
-      return withParams('/kesfet', merge(search, { f: 'okuma' }));
+      // The graded library is part of Oku.
+      return withParams('/oku', new URLSearchParams(search));
+    case '/kesfet': {
+      // Keşfet's filters: ready-made decks and words are views of Kelimeler, the rest is Oku.
+      const f = new URLSearchParams(search).get('f');
+      if (f === 'desteler') return withParams('/decks', moved(search, 'f', { tab: 'ready' }));
+      if (f === 'kelimeler') return withParams('/decks', moved(search, 'f', { tab: 'bank' }));
+      return withParams('/oku', moved(search, 'f', {}));
+    }
     case '/decks': {
-      // Desteler's old Keşfet and Okuma segments moved to the Keşfet tab; Destelerim and
-      // Kelime bankası (?tab=bank) stay. Only the moved segments redirect.
+      // Desteler's old Keşfet and Okuma segments; the views of today (mine, ready, bank) stay.
       const tab = new URLSearchParams(search).get('tab');
-      if (tab === 'discover') return withParams('/kesfet', moved(search, 'tab', { f: 'desteler' }));
-      if (tab === 'reading') return withParams('/kesfet', moved(search, 'tab', { f: 'okuma' }));
+      if (tab === 'discover') return withParams('/decks', merge(search, { tab: 'ready' }));
+      if (tab === 'reading') return withParams('/oku', moved(search, 'tab', {}));
       return null;
     }
     default:
@@ -68,8 +76,10 @@ export function legacyRedirect(pathname: string, search = ''): string | null {
 export const LEGACY_PATHS = [
   'review',
   'more',
+  'library',
   'stats',
   'kelime-bankasi',
   'settings/profile',
   'kitaplik',
+  'kesfet',
 ] as const;

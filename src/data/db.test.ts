@@ -5,7 +5,7 @@ import { PULL_BACKFILL_KEY } from './backfill';
 import { EngDb, STAGE_RULE_NOTICE_KEY } from './db';
 
 /** The current schema version; bump with every new Dexie version. */
-const LATEST = 42;
+const LATEST = 46;
 
 /** A re-pull list after the later upgrades: v29 (reader) adds settings, texts and encounters; v33 (dictation) cards; v34 settings. */
 const withLater = (list: readonly string[] | undefined) =>
@@ -17,7 +17,7 @@ describe('Dexie schema', () => {
     await d.open();
     expect(d.verno).toBe(LATEST);
     expect(d.tables.map((t) => t.name).sort()).toEqual(
-      ['cards', 'chunk_cache', 'daily_activity', 'error_log', 'import_candidates', 'import_jobs', 'lexicon_cache', 'meta', 'notes', 'outbox', 'practice_logs', 'ref_cache', 'review_logs', 'senses', 'settings', 'sources', 'lexicon_examples', 'content_feedback', 'user_content', 'decks', 'theme_previews', 'level_tests', 'known_terms', 'anki_imports', 'lexicon_pair_notes', 'weekly_reports', 'report_drafts', 'images', 'word_bank', 'texts', 'encounters', 'graded_catalog', 'graded_bodies'].sort(),
+      ['cards', 'chunk_cache', 'daily_activity', 'error_log', 'import_candidates', 'import_jobs', 'lexicon_cache', 'meta', 'notes', 'outbox', 'practice_logs', 'ref_cache', 'review_logs', 'senses', 'settings', 'sources', 'lexicon_examples', 'content_feedback', 'user_content', 'decks', 'theme_previews', 'level_tests', 'known_terms', 'anki_imports', 'lexicon_pair_notes', 'weekly_reports', 'report_drafts', 'word_bank', 'texts', 'encounters', 'graded_catalog', 'graded_bodies'].sort(),
     );
     const idx = (table: string) => d.table(table).schema.indexes.map((i) => i.name);
     expect(idx('decks')).toEqual(expect.arrayContaining(['sort', 'deleted_at']));
@@ -27,7 +27,6 @@ describe('Dexie schema', () => {
     expect(d.table('notes').schema.indexes.find((i) => i.name === 'term_norm')?.unique).toBeFalsy();
     expect(idx('known_terms')).toEqual(expect.arrayContaining(['term_norm', 'deleted_at']));
     expect(idx('level_tests')).toEqual(expect.arrayContaining(['taken_at']));
-    expect(idx('images')).toEqual(expect.arrayContaining(['sense_id', 'fetched_at']));
     expect(idx('texts')).toEqual(expect.arrayContaining(['kind', 'updated_at', 'graded_id']));
     expect(idx('encounters')).toEqual(expect.arrayContaining(['note_id', 'day']));
     expect(idx('graded_catalog')).toEqual(expect.arrayContaining(['level', 'topic', 'server_seq']));
@@ -509,7 +508,7 @@ describe('Dexie schema', () => {
       await d.delete();
     }
   });
-  it('v21 upgrade adds the picture cache, keeps settings and user content, and re-pulls settings once', async () => {
+  it('v21 upgrade keeps settings and user content, and re-pulls settings once', async () => {
     for (const [name, cursor, expected] of [
       // v22 (picture cards) runs after v21 and re-pulls cards as well.
       ['upgrade-v21-synced', 93, ['settings', 'cards']],
@@ -533,9 +532,7 @@ describe('Dexie schema', () => {
       // No show_image_front key means "off"; the rows are untouched.
       expect(await d.settings.get('settings')).toEqual({ id: 'settings', theme: 'dark', goals: null });
       expect(await d.user_content.get('u1')).toEqual({ id: 'u1', kind: 'mnemonic', text: 'x', deleted_at: null });
-      expect(await d.images.count()).toBe(0);
-      expect(d.images.schema.primKey.name).toBe('id');
-      expect(d.images.schema.indexes.map((i) => i.name)).toEqual(expect.arrayContaining(['sense_id', 'fetched_at']));
+      expect(d.tables.map((t) => t.name)).not.toContain('images'); // dropped in v46
       expect(await d.outbox.count()).toBe(0);
       d.close();
       await d.delete();
@@ -570,7 +567,7 @@ describe('Dexie schema', () => {
       // No image_cards key means "on"; no row is rewritten and nothing is queued.
       expect(await d.settings.get('settings')).toEqual({ id: 'settings', theme: 'dark', show_image_front: true });
       expect(await d.cards.get('c1')).toEqual(card);
-      expect(await d.images.count()).toBe(1);
+      expect(d.tables.map((t) => t.name)).not.toContain('images'); // dropped in v46
       expect(d.cards.schema.indexes.map((i) => i.name)).toEqual(expect.arrayContaining(['card_type', 'sense_id']));
       expect(await d.outbox.count()).toBe(0);
       d.close();
@@ -927,6 +924,31 @@ describe('Dexie schema', () => {
     // The copies stay until the pull overwrites them (offline still works).
     expect(await d.word_bank.count()).toBe(1);
     expect(await d.lexicon_examples.get('e1')).toMatchObject({ text_en: 'Hi.' });
+    expect(await d.outbox.count()).toBe(0);
+    d.close();
+    await d.delete();
+  });
+
+  it('v46 upgrade drops the picture cache and its fetch mark, and leaves picture cards to the app', async () => {
+    // A database as v0.5.3 left it (version 42).
+    const old = new Dexie('upgrade-v46');
+    old.version(1).stores({ cards: 'id, note_id, sense_id, [state+due], due, card_type, deleted_at', review_logs: 'id, card_id, reviewed_at, undo_of', meta: 'key' });
+    old.version(42).stores({ images: 'id, sense_id, fetched_at' });
+    await old.open();
+    const card = makeCard({ id: 'c1', note_id: 'n1', sense_id: 's1', card_type: 'image' });
+    await old.table('cards').add(card);
+    await old.table('images').add({ id: 'i1', sense_id: 'lx1', fetched_at: 1 });
+    await old.table('meta').bulkPut([{ key: 'images_fetch', value: { at: 1, key: 'k' } }, { key: 'sync_cursor', value: 9 }]);
+    old.close();
+
+    const d = new EngDb('upgrade-v46');
+    await d.open();
+    expect(d.verno).toBe(LATEST);
+    expect(d.tables.map((t) => t.name)).not.toContain('images');
+    expect(await d.meta.get('images_fetch')).toBeUndefined();
+    expect((await d.meta.get('sync_cursor'))?.value).toBe(9);
+    // Removed after start-up through the sync writer (data/pictureCards.ts), not here.
+    expect(await d.cards.get('c1')).toEqual(card);
     expect(await d.outbox.count()).toBe(0);
     d.close();
     await d.delete();

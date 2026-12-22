@@ -48,24 +48,24 @@ export function Field({
       <label
         htmlFor={id}
         className={cn(
-          'flex items-baseline justify-between gap-2 text-sm font-medium text-fg',
+          'flex items-baseline justify-between gap-2 px-2 text-ui text-fg-muted',
           hideLabel && 'sr-only',
         )}
       >
         <span>{label}</span>
         {optional && (
-          <span className="text-xs font-normal text-fg-muted">{t('common.optional')}</span>
+          <span className="text-meta text-fg-subtle">{t('common.optional')}</span>
         )}
       </label>
       {children({ id, describedBy, invalid: Boolean(error) })}
       {error ? (
-        <p id={errorId} className="flex items-start gap-1.5 text-sm text-danger-text">
+        <p id={errorId} className="flex items-start gap-1.5 px-2 text-meta text-danger-text">
           <Icon name="alert" size={16} className="mt-0.5" />
           <span>{error}</span>
         </p>
       ) : (
         hint && (
-          <p id={hintId} className="text-sm text-fg-muted">
+          <p id={hintId} className="px-2 text-meta text-fg-muted">
             {hint}
           </p>
         )
@@ -74,8 +74,13 @@ export function Field({
   );
 }
 
+/**
+ * A pale field without a line (ADR 0092). Its 2 px border is transparent until it says something:
+ * focus (the --focus blue, at least 3:1 on every surface) or an error. In forced-colours mode the
+ * browser draws the transparent border, so the field never loses its edge there.
+ */
 export const controlClasses =
-  'w-full rounded-control border border-border-strong/70 bg-surface text-base text-fg ' +
-  'placeholder:text-fg-subtle transition-[border-color,box-shadow] duration-(--duration-micro) ' +
-  'hover:border-border-strong focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-offset-0 ' +
-  'focus-visible:outline-focus/30 aria-invalid:border-danger disabled:opacity-50 disabled:cursor-not-allowed';
+  'w-full rounded-control border-2 border-transparent bg-field text-base text-fg ' +
+  'placeholder:text-fg-subtle transition-[background-color,border-color] duration-(--duration-micro) ' +
+  'hover:bg-field-hover focus-visible:border-focus focus-visible:bg-field focus-visible:outline-none ' +
+  'aria-invalid:border-danger-text disabled:opacity-50 disabled:cursor-not-allowed';

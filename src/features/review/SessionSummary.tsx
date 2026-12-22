@@ -1,52 +1,27 @@
-// End of a study session (v0.5.2 "Çam", docs/design.md §4.4, ADR 0066): a full ring with a
-// check, what was studied ("15 kelime çalıştın · 3 kelime Pekişiyor'a geçti"), Kelime · Süre ·
-// Tekrarlarda hatırlama (recall on reviews only, ADR 0055; from 5 reviews), the answers per rating from the one rating map,
-// the words that moved up a stage, the streak, and the next step: the next mode that still has
-// cards today, else "Bitir"; "Biraz daha çalış" only once the whole day is done.
-import { motion, useReducedMotion } from 'motion/react';
-import { useEffect, useState } from 'react';
+// End of a study session (decision 0092, sample "Bitti"): the whole screen is the night block.
+// A headline that is true for the day, how many words were remembered, what comes next, the
+// words that were hard, and one button. "Bugünlük bu kadar" only when today's words are really
+// finished; a deck, another study mode or tomorrow's cards end with "Bu tur bitti".
+import { useLiveQuery } from 'dexie-react-hooks';
+import { type ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { getSettings, getStreakSummary } from '@/data';
-import { cfgOf, getNextDue, type NextDue } from '@/features/home/queries';
+import { Link, useNavigate } from 'react-router';
+import { addExtraNew, getMoreStudyOverview, getSettings, getStreakSummary, logError } from '@/data';
+import { DEFAULT_LEARN_AHEAD_MS } from '@/domain/queue';
+import { MAX_HARD_WORDS, sessionEnd, sessionRecall } from '@/domain/sessionResult';
+import { STUDY_MODE_CARD_TYPES, type StudyMode } from '@/domain/studyMode';
+import { possessiveAccusativeSuffix } from '@/domain/trSuffix';
+import { extraNewMode, extraNewSteps } from '@/features/extra/links';
 import { nextDueText } from '@/features/home/nextDueText';
-import { formatDuration, formatPercent } from '@/features/stats/format';
-import type { StudyMode } from '@/domain/studyMode';
-import { Rating } from '@/domain/types';
-import {
-  buttonClasses,
-  Button,
-  Card,
-  cn,
-  duration,
-  ease,
-  Icon,
-  ListGroup,
-  ListRow,
-  ProgressRing,
-  ratingLook,
-  ratings,
-  SectionHeader,
-  StagePill,
-  StatRow,
-  StatTile,
-  type Rating as RatingName,
-} from '@/ui';
-import { MIN_RECALL_REVIEWS, sessionFacts, stageChanges } from './study';
-import { modeLeft, useTodayStudy } from './studyModes';
-import { durationText } from './intervalText';
+import { cfgOf, getNextDue } from '@/features/home/queries';
 import { useNow } from '@/features/settings/useNow';
+import { Icon, Spinner, toast } from '@/ui';
+import { EndScreen, endPrimaryButton, endTextButton } from './EndScreen';
+import { meaningOf, stageChanges } from './study';
+import { useStudyTick } from './studyClock';
+import { getTodayStudy } from './studyModes';
 import type { SessionAnswer, SessionStart } from './useReviewSession';
-
-const ratingValue: Record<RatingName, number> = {
-  again: Rating.Again,
-  hard: Rating.Hard,
-  good: Rating.Good,
-  easy: Rating.Easy,
-};
-
-/** At most this many rows under "Aşama değişenler" (the rest as "+N kelime daha"). */
-const MAX_CHANGES = 8;
+import { waitingTime } from './waitingText';
 
 export interface SessionSummaryProps {
   answers: readonly SessionAnswer[];
@@ -59,13 +34,38 @@ export interface SessionSummaryProps {
   learnedToday?: number;
   /** The session's study mode (absent: mixed or tomorrow's cards). */
   studyMode?: StudyMode;
+  /** Not the day's own study: a deck's words, or tomorrow's cards. */
+  extra?: boolean;
+  /** The leech / "mixed it up?" line of the last answer. */
+  notice?: ReactNode;
 }
 
-interface After {
-  streak: number;
-  next: NextDue;
-  now: number;
-  timezone: string;
+/** The day after this session, read once every answer is stored. */
+async function loadDay() {
+  try {
+    const [today, streak, next, settings] = await Promise.all([
+      getTodayStudy(),
+      getStreakSummary(),
+      // "Yarın seni N kelime bekliyor" counts words, like Bugün: the daily study's cards only.
+      getNextDue(Date.now(), STUDY_MODE_CARD_TYPES.word),
+      getSettings(),
+    ]);
+    return { today, streak: streak.currentStreak, next, timezone: cfgOf(settings).timezone };
+  } catch (e) {
+    void logError(e, 'summary.day');
+    return null;
+  }
+}
+
+/** How many extra new words "5 yeni kelime daha" can bring (0: none waiting, or paused). */
+async function loadExtraNew(): Promise<number> {
+  try {
+    const more = await getMoreStudyOverview();
+    return extraNewMode(more) === 'word' ? (extraNewSteps(more.newWaitingByMode.word)[0] ?? 0) : 0;
+  } catch (e) {
+    void logError(e, 'summary.extraNew');
+    return 0;
+  }
 }
 
 export function SessionSummary({
@@ -76,211 +76,171 @@ export function SessionSummary({
   onUndo,
   learnedToday = 0,
   studyMode,
+  extra = false,
+  notice,
 }: SessionSummaryProps) {
   const { t } = useTranslation();
-  const reduce = useReducedMotion();
-  const [after, setAfter] = useState<After | null>(null);
+  const navigate = useNavigate();
+  const now = useNow();
 
+  // The headline is about the day, so it waits (a moment) until every answer is stored.
+  const [stored, setStored] = useState(false);
   useEffect(() => {
     let live = true;
-    void (async () => {
-      await settled();
-      const [streak, next, settings] = await Promise.all([
-        getStreakSummary(),
-        getNextDue(),
-        getSettings(),
-      ]);
-      if (live)
-        setAfter({
-          streak: streak.currentStreak,
-          next,
-          now: Date.now(),
-          timezone: cfgOf(settings).timezone,
-        });
-    })();
+    const done = () => live && setStored(true);
+    settled().then(done, done);
     return () => {
       live = false;
     };
-  }, [settled, answers.length]);
+  }, [settled]);
+  // Learning steps that come back while this screen is open turn into "Devam et" by themselves.
+  const [wake, setWake] = useState<readonly (number | null)[]>([]);
+  const tick = useStudyTick(wake);
+  const day = useLiveQuery(
+    async () => (stored ? await loadDay() : undefined),
+    [stored, tick],
+  );
+  const today = day?.today ?? null;
+  const nextWake = today
+    ? [
+        today.nextLearningDue === null ? null : today.nextLearningDue - DEFAULT_LEARN_AHEAD_MS,
+        today.dayEnd,
+      ]
+    : [];
+  if (nextWake.join(',') !== wake.join(',')) setWake(nextWake);
 
-  const total = answers.length;
-  const timeMs = answers.reduce((a, x) => a + x.durationMs, 0);
-  const facts = sessionFacts(answers);
-  const changes = stageChanges(answers);
-  const today = useTodayStudy();
-  // The next mode with cards studiable now ("Üretime geç (29)"); the session's own mode only if
-  // it still has cards. Learning steps due later keep the day open (v0.5.2, review B1): the
-  // summary says when they come back, and offers "Devam et" by itself once they are due.
-  const next = today?.nextReady ?? null;
-  const allDone = !!today && today.left === 0;
-  const waiting = !!today && !next && today.later > 0;
-  const now = useNow();
-  const byRating = Object.fromEntries(
-    ratings.map((r) => [r, answers.filter((a) => a.rating === ratingValue[r]).length]),
-  ) as Record<RatingName, number>;
-  const maxRating = Math.max(1, ...ratings.map((r) => byRating[r]));
-  const extended = !!start && !start.todayActive && total > 0;
-  const streak = after?.streak ?? start?.streak ?? 0;
+  const allDone = today?.left === 0;
+  const extraNew = useLiveQuery(
+    async () => (allDone ? await loadExtraNew() : undefined),
+    [allDone],
+  );
+  const [opening, setOpening] = useState(false);
+  const studyMore = async (count: number) => {
+    setOpening(true);
+    try {
+      await addExtraNew(count, 'word');
+      await navigate('/study?mode=word');
+    } catch (e) {
+      void logError(e, 'summary.addExtraNew');
+      toast({ title: t('more.addFailed'), tone: 'danger' });
+      setOpening(false);
+    }
+  };
 
-  const item = (i: number) =>
-    reduce
-      ? { initial: { opacity: 0 }, animate: { opacity: 1 }, transition: { duration: 0.15 } }
-      : {
-          initial: { opacity: 0, y: 6 },
-          animate: { opacity: 1, y: 0 },
-          transition: { duration: duration.medium, ease: ease.standard, delay: 0.05 * i },
-        };
+  const ready = day !== undefined;
+  const recall = sessionRecall(
+    answers.map((a) => ({ noteId: a.view.note.id, rating: a.rating })),
+  );
+  const round = extra || (studyMode !== undefined && studyMode !== 'word');
+  const end = sessionEnd({ extra: round, leftToday: today?.left ?? null });
+  const nextMode = today?.nextReady ?? null;
+  const known = recall.remembered;
+  const recallText =
+    known === 0
+      ? t('review.summary.studied', { count: recall.words })
+      : known === recall.words
+        ? t('review.summary.recalledAll', { count: recall.words })
+        : t('review.summary.recalled', {
+            count: recall.words,
+            known,
+            suffix: possessiveAccusativeSuffix(known),
+          });
+  const comingText =
+    !day || !today
+      ? null
+      : nextMode
+        ? t('review.summary.left', { count: today.left })
+        : today.later > 0
+          ? t('review.summary.waiting', {
+              count: today.later,
+              time: waitingTime(t, today.nextLearningDue ?? now, now),
+            })
+          : day.next.kind === 'tomorrow'
+            ? t('review.summary.tomorrow', { count: day.next.count })
+            : day.next.kind === 'date'
+              ? nextDueText(t, day.next, now, day.timezone)
+              : null;
+  const movedUp = stageChanges(answers).length;
+  // What else this session changed, in one quiet line; nothing when nothing did.
+  const quiet = [
+    start && !start.todayActive && day && day.streak > 0
+      ? t('review.summary.streak', { count: day.streak })
+      : null,
+    learnedToday > 0
+      ? t('review.summary.learned', { count: learnedToday })
+      : movedUp > 0
+        ? t('review.summary.movedUp', { count: movedUp })
+        : null,
+  ].filter(Boolean);
+  const hard = recall.missed.slice(0, MAX_HARD_WORDS).map((id) => {
+    const { note, sense, senses } = answers.find((a) => a.view.note.id === id)!.view;
+    const shown = sense ?? senses[0];
+    return { id, term: note.term, meaning: shown ? meaningOf(shown) : '' };
+  });
 
   return (
-    <section
-      aria-labelledby="summary-title"
-      className="mx-auto flex w-full max-w-(--page-reading) flex-col gap-8 px-4 pt-4 pb-10 sm:px-6 md:pt-10"
-    >
-      <motion.div {...item(0)} className="flex flex-col items-center gap-4 text-center">
-        <ProgressRing value={1} max={1} size={96} label={t('review.summary.title')}>
-          <Icon name="check" size={36} strokeWidth={2} className="text-accent-text" />
-        </ProgressRing>
-        <div className="flex flex-col gap-1.5">
-          <h1 id="summary-title" className="text-page font-semibold text-fg md:text-page-lg">
-            {t('review.summary.title')}
-          </h1>
-          <p className="text-lead text-fg" data-testid="summary-words">
-            {t('review.summary.studied', { count: facts.words })}
-            {facts.consolidated > 0 &&
-              ` · ${t('review.summary.consolidated', { count: facts.consolidated })}`}
-          </p>
-          {waiting && today && (
-            <p className="text-ui text-fg-muted" data-testid="summary-waiting" aria-live="polite">
-              {t('review.summary.waiting', {
-                count: today.later,
-                time: durationText(t, Math.max(60_000, (today.nextLearningDue ?? now) - now)),
-              })}
-            </p>
-          )}
-          {allDone && (
-            <p className="text-ui text-fg-muted" aria-live="polite">
-              {after ? nextDueText(t, after.next, after.now, after.timezone) : ' '}
-            </p>
-          )}
-          {learnedToday > 0 && (
-            <p className="text-ui font-semibold text-success-text" data-testid="learned-today">
-              {t('study.learnedToday', { count: learnedToday })}
-            </p>
-          )}
-        </div>
-      </motion.div>
-
-      <motion.div {...item(1)}>
-        <StatRow>
-          <StatTile bare label={t('review.summary.words')} value={String(facts.words)} />
-          <StatTile bare label={t('review.summary.time')} value={formatDuration(timeMs)} />
-          {facts.reviews >= MIN_RECALL_REVIEWS && (
-            <StatTile
-              bare
-              label={t('review.summary.retention')}
-              value={formatPercent(facts.recalled / facts.reviews)}
-            />
-          )}
-        </StatRow>
-      </motion.div>
-
-      {total > 0 && (
-        <motion.section {...item(2)} aria-labelledby="summary-ratings">
-          <SectionHeader id="summary-ratings" title={t('review.summary.ratings')} />
-          <Card>
-            <ul className="flex flex-col gap-3">
-              {ratings.map((r) => (
-                <li key={r} className="grid grid-cols-[4.5rem_minmax(0,1fr)_2rem] items-center gap-3">
-                  <span className={cn('text-meta font-semibold', ratingLook[r].text)}>
-                    {t(`rating.${r}`)}
-                  </span>
-                  <span
-                    aria-hidden="true"
-                    className="h-2.5 overflow-hidden rounded-full bg-surface-sunken"
-                  >
-                    {byRating[r] > 0 && (
-                      <span
-                        className={cn('block h-full rounded-full', ratingLook[r].dot)}
-                        style={{ width: `${Math.max(4, (byRating[r] / maxRating) * 100)}%` }}
-                      />
-                    )}
-                  </span>
-                  <span className="tabular text-right text-ui font-semibold text-fg">
-                    {byRating[r]}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </Card>
-        </motion.section>
-      )}
-
-      {changes.length > 0 && (
-        <motion.section {...item(3)} aria-labelledby="summary-stages">
-          <SectionHeader id="summary-stages" title={t('review.summary.stages')} />
-          <ListGroup
-            footer={
-              changes.length > MAX_CHANGES
-                ? t('review.summary.stagesMore', { count: changes.length - MAX_CHANGES })
-                : undefined
-            }
+    <EndScreen
+      testId="session-summary"
+      ready={ready}
+      title={t(`review.summary.${end}`)}
+      notice={notice}
+      top={
+        canUndo && (
+          <button
+            type="button"
+            onClick={onUndo}
+            className="-mr-3 inline-flex min-h-11 items-center gap-2 rounded-full px-3 text-ui text-hero-muted transition-colors duration-(--duration-micro) hover:bg-hero-raised hover:text-hero-fg focus-visible:outline-hero-action"
           >
-            {changes.slice(0, MAX_CHANGES).map((c) => (
-              <ListRow key={c.noteId} term title={c.term} trailing={<StagePill stage={c.to} />} />
-            ))}
-          </ListGroup>
-        </motion.section>
-      )}
-
-      <motion.div {...item(4)}>
-        <Card className="flex items-center gap-4">
-          <span className="flex size-10 shrink-0 items-center justify-center rounded-md bg-warn-soft text-warn-text">
-            <Icon name="flame" size={20} />
-          </span>
-          <div className="flex min-w-0 flex-1 flex-col">
-            <span className="text-ui font-semibold text-fg">{t('home.streakTitle')}</span>
-            <span className="text-meta text-fg-muted">
-              {extended ? t('review.summary.streakExtended') : t('review.summary.streakKept')}
-            </span>
-          </div>
-          <span className="tabular text-heading font-semibold text-fg">{streak}</span>
-        </Card>
-      </motion.div>
-
-      <motion.div {...item(5)} className="flex flex-col gap-2">
-        {next && today ? (
-          <>
-            <Link
-              to={`/study?mode=${next}`}
-              data-testid="summary-next"
-              className={buttonClasses({ size: 'lg', fullWidth: true })}
-            >
-              {next === studyMode
-                ? t('review.summary.continueMode')
-                : t(`today.goTo.${next}`, { count: modeLeft(today.counts[next]) })}
-            </Link>
-            <Link to="/" className={buttonClasses({ variant: 'ghost', fullWidth: true })}>
-              {t('review.summary.finish')}
-            </Link>
-          </>
-        ) : (
-          <>
-            <Link to="/" className={buttonClasses({ size: 'lg', fullWidth: true })}>
-              {t('review.summary.finish')}
-            </Link>
-            {allDone && (
-              <Link to="/study/more" className={buttonClasses({ variant: 'ghost', fullWidth: true })}>
-                {t('review.moreStudy')}
-              </Link>
-            )}
-          </>
-        )}
-        {canUndo && (
-          <Button variant="ghost" leadingIcon="undo" onClick={onUndo}>
+            <Icon name="undo" size={20} />
             {t('review.undoLast')}
-          </Button>
-        )}
-      </motion.div>
-    </section>
+          </button>
+        )
+      }
+      lines={
+        <>
+          <p data-testid="summary-words">{recallText}</p>
+          {comingText && <p data-testid="summary-next-due">{comingText}</p>}
+        </>
+      }
+      quiet={quiet.join(' · ')}
+      hardTitle={t('review.summary.hard')}
+      hard={hard}
+    >
+      {nextMode ? (
+        <>
+          <Link
+            to={`/study?mode=${nextMode}`}
+            data-testid="summary-next"
+            className={endPrimaryButton}
+          >
+            {t('review.summary.continueMode')}
+          </Link>
+          <Link to="/" className={endTextButton}>
+            {t('review.summary.finish')}
+          </Link>
+        </>
+      ) : (
+        <>
+          <Link to="/" className={endPrimaryButton}>
+            {t('review.summary.finish')}
+          </Link>
+          {!!extraNew && (
+            <button
+              type="button"
+              data-testid="summary-more-new"
+              disabled={opening}
+              aria-busy={opening || undefined}
+              onClick={() => void studyMore(extraNew)}
+              className={endTextButton}
+            >
+              {opening && <Spinner size={16} />}
+              {t('review.summary.moreNew', { count: extraNew })}
+            </button>
+          )}
+          {/* Keeps the place while the answer is on its way, so "Bitir" does not jump. */}
+          {allDone && extraNew === undefined && <span aria-hidden="true" className="h-13" />}
+        </>
+      )}
+    </EndScreen>
   );
 }

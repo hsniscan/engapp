@@ -1,4 +1,4 @@
-// Goals on the continuity tab (v0.3 İP7): progress rings for the goals the user set, and the
+// Goals on İlerleme (v0.3 İP7): one bar for each goal the user set, and the
 // dialog that sets them with a suggestion each (domain/goals.ts: 80th percentile of the last
 // 8 weeks, rounded). The user decides; nothing is set without them.
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -17,18 +17,9 @@ import {
   type Goals,
 } from '@/domain/goals';
 import type { CefrLevel } from '@/domain/types';
-import { formatNumber, formatPercent } from '@/features/stats/format';
-import {
-  Button,
-  Card,
-  Dialog,
-  Icon,
-  ProgressRing,
-  SectionHeader,
-  Select,
-  TextField,
-  toast,
-} from '@/ui';
+import { formatNumber } from '@/features/stats/format';
+import { KeySection } from '@/features/stats/KeySection';
+import { Button, Dialog, ProgressBar, Select, TextField, toast } from '@/ui';
 
 /**
  * The one place goals are set (v0.5.1: Profil and Bugün link here; /progress?edit=goals opens
@@ -52,36 +43,30 @@ export function GoalsSection() {
   const level = view.goals.target_level ?? null;
   const hasGoals = view.progress.length > 0 || day !== null || level !== null;
   return (
-    <section aria-labelledby="goals-title" data-testid="goals">
-      <SectionHeader
-        id="goals-title"
-        title={t('goals.title')}
-        action={
-          <Button
-            variant={hasGoals ? 'ghost' : 'tonal'}
-            size="sm"
-            leadingIcon={hasGoals ? 'pencil' : 'target'}
-            onClick={() => setOpen(true)}
-          >
-            {hasGoals ? t('goals.change') : t('goals.set')}
+    <KeySection
+      id="goals-title"
+      testId="goals"
+      title={t('goals.title')}
+      note={hasGoals ? undefined : t('goals.intro')}
+      action={
+        hasGoals ? (
+          <Button variant="ghost" size="sm" className="-mr-3.5" onClick={() => setOpen(true)}>
+            {t('goals.change')}
           </Button>
-        }
-      />
-      <Card>
+        ) : undefined
+      }
+    >
       {hasGoals ? (
         <>
           {view.progress.length > 0 && (
-            <ul className="grid grid-cols-1 gap-4 min-[400px]:grid-cols-3">
+            <ul className="flex flex-col gap-5">
               {view.progress.map((p) => (
-                <GoalRing key={p.key} progress={p} />
+                <GoalLine key={p.key} progress={p} />
               ))}
             </ul>
           )}
           {(day !== null || level !== null) && (
-            <p
-              className="mt-4 border-t border-border pt-3 text-meta text-fg-muted first:mt-0 first:border-0 first:pt-0"
-              data-testid="goals-day-level"
-            >
+            <p className="text-ui text-fg-muted" data-testid="goals-day-level">
               {[
                 day !== null ? t('goals.dayLine', { count: day }) : null,
                 level !== null ? t('profile.home.goalLevel', { level }) : null,
@@ -92,43 +77,36 @@ export function GoalsSection() {
           )}
         </>
       ) : (
-        <p className="text-ui text-fg-muted">{t('goals.intro')}</p>
+        <Button variant="secondary" className="self-start" onClick={() => setOpen(true)}>
+          {t('goals.set')}
+        </Button>
       )}
-      </Card>
       {open ? <GoalsDialog view={view} onClose={close} /> : null}
-    </section>
+    </KeySection>
   );
 }
 
-function GoalRing({ progress: p }: { progress: GoalProgress }) {
+function GoalLine({ progress: p }: { progress: GoalProgress }) {
   const { t } = useTranslation();
   const label = t(`goals.short.${p.key}`);
   const value = t(`goals.unit.${p.key}`, { count: p.value });
   const target = t(`goals.unit.${p.key}`, { count: p.target });
   return (
-    <li className="flex items-center gap-3 min-[400px]:flex-col min-[400px]:text-center">
-      <ProgressRing
-        value={Math.min(1, p.ratio)}
-        max={1}
-        size={64}
-        label={t('goals.ringLabel', { label, value: formatNumber(p.value), target })}
-        valueText={`${value} / ${target}`}
-      >
-        {p.met ? (
-          <Icon name="check" size={22} className="text-accent-text" />
-        ) : (
-          <span className="tabular text-meta font-semibold text-fg">
-            {formatPercent(Math.min(1, p.ratio))}
-          </span>
-        )}
-      </ProgressRing>
-      <div className="flex min-w-0 flex-col">
-        <span className="text-meta text-fg-muted">{label}</span>
-        <span className="tabular text-ui font-medium text-fg">
-          {value} / {target}
+    <li className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+        <span className="text-ui text-fg">{label}</span>
+        <span className="tabular text-ui font-semibold text-fg">
+          {formatNumber(p.value)} / {target}
           {p.met ? <span className="ml-1.5 text-accent-text">· {t('goals.met')}</span> : null}
         </span>
       </div>
+      <ProgressBar
+        value={Math.min(1, p.ratio)}
+        max={1}
+        size="md"
+        label={t('goals.ringLabel', { label, value: formatNumber(p.value), target })}
+        valueText={`${value} / ${target}`}
+      />
     </li>
   );
 }

@@ -2,7 +2,7 @@
 # meaning(s) and one example sentence per meaning for every word of the CEFR-J and Octanove
 # lists. Meanings the shared lexicon already has are reused (no model call); the rest go to
 # Claude Haiku as one Message Batch (half price). Every batch reserves its upper-bound cost on
-# the monthly Claude budget shared with the picture jobs (80 % of CLAUDE_MONTHLY_CREDIT_USD).
+# the monthly Claude budget shared with the graded library (80 % of CLAUDE_MONTHLY_CREDIT_USD).
 # Expected total for the ~10 000 words: about 2 US$. Details: docs/setup-backend.md
 # ("Kelime Bankası"), docs/ai-pipeline.md ("Word bank").
 #

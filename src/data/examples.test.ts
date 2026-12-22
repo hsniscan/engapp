@@ -4,7 +4,7 @@ import { copyCardsFromOtherAccount } from './account';
 import { db } from './db';
 import { getSenseExamples, removeExampleEdit, saveExampleEdit, setExampleVerdict } from './examples';
 import { exportBackup, restoreBackup } from './maintenance';
-import { META, setMeta } from './meta';
+import { getMeta, META, setMeta } from './meta';
 import { getTopicProfile, loadFeedbackSignals, setInterest } from './profile';
 import { getCardView } from './queries';
 import { applyLexiconExamples as storeExamples } from './sync';
@@ -158,13 +158,18 @@ describe('getCardView rotation', () => {
       return (await getCardView(card.id, T))!.sentence;
     };
     expect(await at(0)).toMatchObject({ text: 'I can cope.', exampleId: null, tr: 'Başa çıkabilirim.', trOnTap: false });
-    expect(await at(1)).toMatchObject({ exampleId: 'e1', trOnTap: true });
+    // Never chosen: the example's Turkish shows at once (ADR 0094).
+    expect(await at(1)).toMatchObject({ exampleId: 'e1', trOnTap: false });
     expect(await at(2)).toMatchObject({ exampleId: 'e2' });
     expect(await at(3)).toMatchObject({ exampleId: null });
 
     await setExampleVerdict('e1', 'skip', T);
     expect(await at(1)).toMatchObject({ exampleId: 'e2' });
 
+    // An explicit choice is kept, both ways; the user's own translation never waits.
+    await updateSettings({ example_tr_visible: false }, T);
+    expect(await at(1)).toMatchObject({ exampleId: 'e2', trOnTap: true });
+    expect(await at(0)).toMatchObject({ exampleId: null, trOnTap: false });
     await updateSettings({ example_tr_visible: true }, T);
     expect(await at(1)).toMatchObject({ trOnTap: false });
   });
@@ -209,5 +214,12 @@ describe('backups and accounts', () => {
     expect(await db.user_content.count()).toBe(0);
     expect(await db.lexicon_examples.count()).toBe(1); // shared cache stays
     expect(await db.notes.count()).toBe(1);
+  });
+
+  it('copying cards leaves the other person\'s pace behind', async () => {
+    await cope();
+    await setMeta(META.paceSamples, { 'recognition:flip': [{ id: 'log-1', ms: 2_000 }] });
+    await copyCardsFromOtherAccount('user-2', { rows: [], nextSeq: 0 }, T + 1);
+    expect(await getMeta(META.paceSamples)).toBeUndefined();
   });
 });

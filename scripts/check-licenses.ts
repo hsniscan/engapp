@@ -49,9 +49,9 @@ export const REVIEWED: Record<string, { license: string; why: string }> = {
     license: 'OFL-1.1',
     why: 'the Instrument Sans UI font (shipped, ADR 0065); SIL Open Font License allows commercial use and embedding',
   },
-  '@fontsource-variable/literata': {
+  '@fontsource-variable/newsreader': {
     license: 'OFL-1.1',
-    why: 'the Literata reading font (shipped, ADR 0065); SIL Open Font License allows commercial use and embedding',
+    why: 'the Newsreader headline and reading font (shipped, ADR 0092); SIL Open Font License allows commercial use and embedding',
   },
   pako: {
     license: '(MIT AND Zlib)',
@@ -64,10 +64,6 @@ export const REVIEWED: Record<string, { license: string; why: string }> = {
   '@axe-core/playwright': {
     license: 'MPL-2.0',
     why: 'accessibility checks in e2e tests only, never shipped',
-  },
-  '@resvg/resvg-wasm': {
-    license: 'MPL-2.0',
-    why: 'renders the app icons at development time (scripts/generate-icons.ts), never shipped',
   },
   lightningcss: {
     license: 'MPL-2.0',

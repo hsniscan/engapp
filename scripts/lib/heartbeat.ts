@@ -7,7 +7,7 @@
 import { appendFileSync } from 'node:fs';
 
 /** The jobs that report, and after how many hours without a good run they count as late. */
-export const NIGHTLY_JOBS: Record<string, number> = { levels: 36, images: 36 };
+export const NIGHTLY_JOBS: Record<string, number> = { levels: 36 };
 
 export type JobStatus = 'ok' | 'partial' | 'failed' | 'skipped';
 

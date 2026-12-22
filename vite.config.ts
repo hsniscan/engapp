@@ -10,7 +10,7 @@ import { dirname, join } from 'node:path';
 
 // Light canvas token (`themeColor.light` in src/ui/tokens, `--canvas` in tokens.css). Kept as a
 // literal because the config is type-checked under nodenext, which cannot follow src/ imports.
-const themeColor = { light: '#f3f4f1' } as const;
+const themeColor = { light: '#ffffff' } as const;
 
 /**
  * "Fotoğraftan metin" on the web (docs/decisions/0045-ocr.md): tesseract.js loads its worker,
@@ -109,7 +109,7 @@ export default defineConfig({
             name: 'Oku',
             short_name: 'Oku',
             description: 'Seviyene uygun bir metin seç ve oku',
-            url: '/kesfet?f=okuma',
+            url: '/oku',
             icons: [{ src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' }],
           },
         ],
@@ -258,6 +258,9 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
+    // Above the 5 s of findBy*/waitFor (src/test/setup.ts): with the default 5 s a missing element
+    // ended as "test timed out" and hid which one it was.
+    testTimeout: 15_000,
     include: [
       'src/**/*.test.{ts,tsx}',
       'supabase/functions/_shared/**/*.test.ts',

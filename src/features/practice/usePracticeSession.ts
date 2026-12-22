@@ -12,6 +12,7 @@ import {
   type PracticeRound,
   startRound,
 } from '@/domain/practice';
+import { type ActionVia, isStrayTap } from '@/domain/tapGuard';
 import type { Id } from '@/domain/types';
 import type { PracticeParams } from '@/features/extra/links';
 
@@ -45,6 +46,7 @@ export function usePracticeSession(params: PracticeParams) {
   const sessionId = useRef(uuidv7());
   const writes = useRef<Promise<unknown>>(Promise.resolve());
   const shownAt = useRef(clock());
+  const flippedAt = useRef(0);
   const timeMs = useRef(0);
   const alive = useRef(true);
   /** The next card is being loaded: ignore answers until it is on screen. */
@@ -125,15 +127,25 @@ export function usePracticeSession(params: PracticeParams) {
     };
   }, [params.source, params.tag, params.deck, notesKey, params.size, patch, showCurrent]);
 
-  const flip = useCallback(() => {
-    const s = stateRef.current;
-    if (s.phase === 'card' && !s.flipped) patch({ flipped: true });
-  }, [patch]);
-
-  const answer = useCallback(
-    (result: PracticeResult) => {
+  /** Show the answer; false when nothing happened (a stray tap, domain/tapGuard.ts). */
+  const flip = useCallback(
+    (via: ActionVia = 'tap'): boolean => {
       const s = stateRef.current;
-      if (s.phase !== 'card' || !s.flipped || !s.view || switching.current) return;
+      const at = clock();
+      if (s.phase !== 'card' || s.flipped || isStrayTap(via, at, shownAt.current)) return false;
+      flippedAt.current = at;
+      patch({ flipped: true });
+      return true;
+    },
+    [patch],
+  );
+
+  /** Store the answer and go on; false when it was a stray tap meant for "Cevabı göster". */
+  const answer = useCallback(
+    (result: PracticeResult, via: ActionVia = 'tap'): boolean => {
+      const s = stateRef.current;
+      if (s.phase !== 'card' || !s.flipped || !s.view || switching.current) return false;
+      if (isStrayTap(via, clock(), flippedAt.current)) return false;
       const duration = Math.min(
         MAX_PRACTICE_ANSWER_MS,
         Math.max(0, Math.round(clock() - shownAt.current)),
@@ -154,12 +166,13 @@ export function usePracticeSession(params: PracticeParams) {
       const next = answerRound(s.round, result);
       if (isRoundDone(next)) {
         patch({ phase: 'done', view: null, flipped: false, round: next });
-        return;
+        return true;
       }
       switching.current = true;
       void showCurrent(next).finally(() => {
         switching.current = false;
       });
+      return true;
     },
     [params.source, patch, showCurrent],
   );

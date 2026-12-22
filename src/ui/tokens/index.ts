@@ -30,18 +30,6 @@ export const colorTokens = [
   'danger-fg',
   'danger-text',
   'danger-soft',
-  'rating-again',
-  'rating-again-text',
-  'rating-again-soft',
-  'rating-hard',
-  'rating-hard-text',
-  'rating-hard-soft',
-  'rating-good',
-  'rating-good-text',
-  'rating-good-soft',
-  'rating-easy',
-  'rating-easy-text',
-  'rating-easy-soft',
   'heat-empty',
   'heat-active',
   'heat-completed',
@@ -59,6 +47,6 @@ export type ColorToken = (typeof colorTokens)[number];
 
 /** Browser chrome colour (meta theme-color) per resolved theme = the canvas colour. */
 export const themeColor = {
-  light: '#f3f4f1',
-  dark: '#101312',
+  light: '#ffffff',
+  dark: '#0f1424',
 } as const;

@@ -28,7 +28,7 @@ const ARTICLE = {
   usage: { used: 1, limit: 30 },
 };
 
-test('Add sheet → "Bağlantıdan makale": paste an address, read the article', async ({
+test('Add sheet → "Bağlantıdan metin": paste an address, read the article', async ({
   context,
   page,
   backend,

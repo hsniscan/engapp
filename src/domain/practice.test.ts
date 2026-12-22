@@ -119,6 +119,18 @@ describe('selectPracticeCards', () => {
     ).toEqual(['ok']);
   });
 
+  it('never asks an old picture card (decision 0091), and never counts it', () => {
+    const pic = cand('pic', { note: 'n1', lapses: 5, difficulty: 9, tags: ['t'] });
+    const cards = [
+      { ...pic, card: { ...pic.card, card_type: 'image' as const } },
+      cand('rec', { note: 'n1', lapses: 2 }),
+    ];
+    const opts = { now: NOW, size: 10, seed: 's' };
+    expect(selectPracticeCards(cards, { source: 'hard' }, opts)).toEqual(['rec']);
+    expect(selectPracticeCards(cards, { source: 'tag', tag: 't' }, opts)).toEqual([]);
+    expect(countPracticeSources([cards[0]!], NOW)).toMatchObject({ hard: 0, recent: 0 });
+  });
+
   it('takes at most `size` cards and one card per note (the hardest of the note)', () => {
     const cards = [
       cand('x1', { note: 'X', lapses: 2, difficulty: 7 }),

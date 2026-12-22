@@ -3,7 +3,6 @@
 // Kelime Bankası (curated meanings, shared system content) → the lexicon cache (the shared
 // dictionary rows this device has seen). Both are read only; adding goes through the normal
 // add paths (addFromWordBank / addNoteWithSenses), so the card is the user's own like any other.
-import { IMAGE_TARGET, pickImage, rejectedImageIds } from '../domain/images';
 import { isDuplicateSense } from '../../supabase/functions/_shared/text';
 import { normalizeMeaningTr, normalizeTerm } from '../domain/normalize';
 import type { CefrLevel, Id, LexiconSense, Millis } from '../domain/types';
@@ -36,13 +35,6 @@ export interface QuickMine {
   pos: string | null;
 }
 
-export interface QuickPicture {
-  id: Id;
-  svg: string;
-  alt: string;
-  isNew: boolean;
-}
-
 export interface QuickPreview {
   /** The spelling the card gets: the dictionary form when one was found, else the selection. */
   term: string;
@@ -62,33 +54,6 @@ export interface QuickPreview {
    * device or the server knows the word, so a carded word never asks the user to sign in.
    */
   mine: QuickMine[];
-  picture: QuickPicture | null;
-}
-
-async function pictureFor(lexiconSenseIds: readonly Id[]): Promise<QuickPicture | null> {
-  const ids = lexiconSenseIds.filter(Boolean);
-  if (!ids.length) return null;
-  const rows = await db.images.where('sense_id').anyOf(ids).toArray();
-  if (!rows.length) return null;
-  const feedback = await db.content_feedback
-    .where('[target_kind+target_id]')
-    .anyOf(rows.map((r) => [IMAGE_TARGET, r.id]))
-    .filter((f) => f.deleted_at === null)
-    .toArray();
-  const rejected = rejectedImageIds(feedback);
-  // The first sense with a picture wins (senses are in their display order).
-  for (const id of ids) {
-    const own = rows.filter((r) => r.sense_id === id);
-    const picked = pickImage(own, { imageId: null, hidden: false }, rejected);
-    if (picked)
-      return {
-        id: picked.id,
-        svg: picked.svg,
-        alt: picked.alt_tr,
-        isNew: picked.status === 'review',
-      };
-  }
-  return null;
 }
 
 type MineSense = { meaning_tr: string; pos: string | null; lexicon_sense_id: Id | null };
@@ -190,9 +155,6 @@ export async function quickPreview(
         lexiconTermId: bank[0]!.lexicon_term_id,
         owned,
         mine,
-        picture: await pictureFor(
-          senses.map((s) => s.lexicon_sense_id).filter((x): x is Id => !!x),
-        ),
       };
     }
     const lex = await db.lexicon_cache.where('lemma_norm').equals(form).toArray();
@@ -208,7 +170,6 @@ export async function quickPreview(
         lexiconTermId: lex[0]!.term_id,
         owned,
         mine,
-        picture: await pictureFor(lex.map((s) => s.id)),
       };
     }
   }
@@ -223,7 +184,6 @@ export async function quickPreview(
     lexiconTermId: null,
     owned,
     mine,
-    picture: null,
   };
 }
 

@@ -19,7 +19,7 @@ test('signed in: shipped sentences arrive with a new card and are controlled on 
   await page.goto('/add?tab=paste');
   await expect(page.getByText('Hesabına bağlandın', { exact: true })).toBeVisible();
   await page.getByLabel('İngilizce metin').fill(SPEC.sentence);
-  await page.getByRole('button', { name: 'Kelimeleri çıkar' }).click();
+  await page.getByRole('button', { name: 'Metindeki yeni kelimeleri bul' }).click();
   // v0.5.1: the extraction opens its preview by itself.
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   // Smart extraction (İP4) does not pre-select a lone B2 word for a B1 learner: pick it.
@@ -36,6 +36,8 @@ test('signed in: shipped sentences arrive with a new card and are controlled on 
 
   // Back of the card: the section opens on demand.
   await page.goto('/review');
+  await expect(page.getByRole('button', { name: 'Cevabı göster' })).toBeEnabled();
+  await page.waitForTimeout(450); // a tap right after a new card is ignored (ADR 0092)
   await page.getByRole('button', { name: 'Cevabı göster' }).click();
   const back = page.getByRole('region', { name: 'Arka yüz' });
   await back.getByRole('button', { name: 'Örnek cümleler' }).click();
@@ -43,6 +45,19 @@ test('signed in: shipped sentences arrive with a new card and are controlled on 
   // Only contexts with sentences get a tab (the four selected ones and "Seyahat").
   await expect(tabs.getByRole('tab')).toHaveCount(5);
   await expect(back.getByText(/My brother was/)).toBeVisible();
+  // The Turkish shows at once (ADR 0094)...
+  await expect(back.getByText('Kardeşim akşam yemeğinden sonra bulaşıkları yıkamaya isteksizdi.')).toBeVisible();
+
+  // ...and waits for a tap once "Türkçesini hemen göster" is off.
+  await page.goto('/settings/kartlar#ornekler');
+  const setting = page.getByRole('switch', { name: 'Türkçesini hemen göster' });
+  await expect(setting).toBeChecked();
+  await setting.click();
+  await expect(setting).not.toBeChecked();
+  await page.goto('/review');
+  await expect(page.getByRole('button', { name: 'Cevabı göster' })).toBeEnabled();
+  await page.locator('body').press('Space');
+  await expect(back.getByText(/My brother was/)).toBeVisible(); // the section stays open
   await expect(back.getByText('Kardeşim akşam yemeğinden sonra bulaşıkları yıkamaya isteksizdi.')).toHaveCount(0);
   await back.getByRole('button', { name: 'Türkçesini göster' }).last().click();
   await expect(back.getByText('Kardeşim akşam yemeğinden sonra bulaşıkları yıkamaya isteksizdi.')).toBeVisible();
@@ -89,7 +104,10 @@ test('signed in: shipped sentences arrive with a new card and are controlled on 
   }
 
   // Answering still works with the section open.
-  await page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' }).getByRole('button').nth(2).click();
+  await page
+    .getByRole('group', { name: 'Hatırladın mı?' })
+    .getByRole('button', { name: 'Bildim', exact: true })
+    .click();
   await expect.poll(() => backend.pushedIds('content_feedback').length, { timeout: 20_000 }).toBe(2);
 
   if (SHOTS) {

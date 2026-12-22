@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router';
 import { logError } from '@/data';
-import { Button, Card, Icon, Logo, Spinner } from '@/ui';
+import { Button, Card, Spinner } from '@/ui';
 import { AccountPanel } from './AccountPanel';
 import { useLinkState } from './link';
 import { useAuth } from './session';
@@ -56,91 +56,80 @@ export function AuthPage() {
     (oauth.hasCode && (auth.status === 'loading' || auth.status === 'signed_in')) ||
     (auth.status === 'signed_in' && linking && link.phase !== 'choose');
 
-  return (
-    <div className="mx-auto flex w-full max-w-md flex-col items-center px-4 pt-10 pb-12 text-center sm:px-6 md:pt-16">
-      <Logo size={48} wordmark={false} />
-      <h1 className="mt-6 text-page font-semibold text-fg md:text-page-lg">
-        {auth.status === 'signed_in' && !finishing ? t('auth.signedInTitle') : t('auth.heading')}
-      </h1>
+  const signedIn = auth.status === 'signed_in' && !finishing;
+  const lead = signedIn || finishing ? null : auth.available ? 'auth.lead' : 'auth.unavailableBody';
 
-      {finishing ? (
-        <div role="status" className="mt-10 flex flex-col items-center gap-3 text-fg-muted">
-          <Spinner size={24} />
-          <p className="text-ui">
-            {link.phase === 'checking' || link.phase === 'applying'
-              ? t('account.checking')
-              : t('auth.finishing')}
-          </p>
-        </div>
-      ) : auth.status === 'signed_in' ? (
-        <>
-          <Card padding="none" className="mt-8 w-full text-left">
-            <AccountPanel />
-          </Card>
-          <Button size="lg" fullWidth className="mt-6" onClick={() => void navigate('/')}>
-            {t('auth.toHome')}
-          </Button>
-        </>
-      ) : !auth.available ? (
-        <>
-          <p className="mt-3 max-w-sm text-ui text-fg-muted">{t('auth.lead')}</p>
-          <Card className="mt-8 w-full text-left">
-            <div className="flex items-start gap-3">
-              <Icon name="info" size={20} className="mt-0.5 shrink-0 text-fg-muted" />
-              <div className="flex flex-col gap-1">
-                <h2 className="text-ui font-semibold text-fg">{t('auth.unavailableTitle')}</h2>
-                <p className="text-meta text-fg-muted">{t('auth.unavailableBody')}</p>
-              </div>
-            </div>
-            <Button size="lg" fullWidth className="mt-6" onClick={() => void navigate('/')}>
-              {t('auth.guest')}
+  return (
+    <div className="mx-auto w-full max-w-(--page-wide) px-4 pt-12 pb-12 sm:px-6 md:pt-10 lg:px-10">
+      <div className="flex max-w-(--page-reading) flex-col">
+        <h1 className="px-2 font-serif text-page text-balance text-ink">
+          {signedIn ? t('auth.signedInTitle') : t('auth.heading')}
+        </h1>
+        {lead && <p className="mt-3 px-2 text-body text-fg-muted">{t(lead)}</p>}
+
+        {finishing ? (
+          <div role="status" className="mt-8 flex items-center gap-3 px-2 text-fg-muted">
+            <Spinner size={20} />
+            <p className="text-ui">
+              {link.phase === 'checking' || link.phase === 'applying'
+                ? t('account.checking')
+                : t('auth.finishing')}
+            </p>
+          </div>
+        ) : signedIn ? (
+          <>
+            <Card padding="none" className="mt-8">
+              <AccountPanel />
+            </Card>
+            <Button size="lg" fullWidth wrap className="mt-8" onClick={() => void navigate('/')}>
+              {t('nav.backHome')}
             </Button>
-          </Card>
-        </>
-      ) : (
-        <>
-          <p className="mt-3 max-w-sm text-ui text-fg-muted">{t('auth.lead')}</p>
-          {oauth.error && (
-            <p
-              role="alert"
-              className="mt-6 flex w-full items-start gap-2 rounded-control bg-danger-soft px-3 py-2.5 text-left text-meta text-danger-text"
-            >
-              <Icon name="alert" size={18} className="mt-px shrink-0" />
-              <span>
+          </>
+        ) : !auth.available ? (
+          <Button size="lg" fullWidth wrap className="mt-10" onClick={() => void navigate('/')}>
+            {t('auth.guest')}
+          </Button>
+        ) : (
+          <>
+            {oauth.error && (
+              <p
+                role="alert"
+                className="mt-6 rounded-control bg-danger-soft px-4 py-3 text-ui text-danger-text"
+              >
                 <strong className="font-semibold">{t('auth.failed')}.</strong>{' '}
                 {t('auth.failedBody', { message: oauth.error })}
-              </span>
-            </p>
-          )}
-          <Card className="mt-8 w-full">
+              </p>
+            )}
             <Button
-              variant="secondary"
               size="lg"
               leadingIcon="google"
               fullWidth
+              wrap
+              className="mt-10"
               loading={redirecting || auth.status === 'loading'}
               onClick={() => void signIn()}
             >
               {redirecting ? t('auth.redirecting') : t('auth.google')}
             </Button>
             {startError && (
-              <p role="alert" className="mt-3 text-left text-meta text-danger-text">
+              <p role="alert" className="mt-3 text-ui text-danger-text">
                 {t('auth.startFailed')}
               </p>
             )}
-            <div aria-hidden="true" className="my-4 flex items-center gap-3 text-caption text-fg-subtle">
-              <span className="h-px flex-1 bg-border" />
-              {t('auth.or')}
-              <span className="h-px flex-1 bg-border" />
-            </div>
-            <Button variant="ghost" size="lg" fullWidth onClick={() => void navigate('/')}>
+            <Button
+              variant="ghost"
+              size="lg"
+              fullWidth
+              wrap
+              className="mt-2"
+              onClick={() => void navigate('/')}
+            >
               {t('auth.guest')}
             </Button>
-            <p className="mt-3 text-meta text-fg-muted">{t('auth.guestNote')}</p>
-          </Card>
-          <p className="mt-6 max-w-sm text-caption text-fg-muted">{t('auth.privacy')}</p>
-        </>
-      )}
+            <p className="mt-8 px-2 text-meta text-fg-muted">{t('auth.privacy')}</p>
+          </>
+        )}
+      </div>
     </div>
   );
 }

@@ -11,7 +11,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
 import { DEFAULT_EXAMPLE_CONTEXTS } from '../../supabase/functions/_shared/examples-contracts.ts';
-import { answerText, type ModelMessage } from '../../supabase/functions/_shared/image-prompt.ts';
+import { answerText, type ModelMessage } from '../../supabase/functions/_shared/claude-message.ts';
 import { MODELS_WITHOUT_REVIEW_THINKING } from '../../supabase/functions/_shared/model-defaults.ts';
 import { exampleProblem, isCleanSentence } from './word-bank-prompt.ts';
 

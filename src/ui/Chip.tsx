@@ -7,12 +7,12 @@ export interface ChipProps extends Omit<ComponentPropsWithRef<'button'>, 'childr
   /** Toggle/filter state (aria-pressed). Leave undefined for an action chip. */
   selected?: boolean;
   icon?: IconName;
-  /** Trailing count, e.g. "Kelime 12". */
+  /** Trailing count, e.g. "Kelime 12"; shown with thousands separators ("B1 2.390"). */
   count?: number;
 }
 
 /**
- * Filter or quick-choice chip: 36 px pill with a 44 px hit area. Use for filters (Keşfet),
+ * Filter or quick-choice chip: 40 px pill with a 44 px hit area. Use for filters,
  * quick choices (goal minutes), study modes on the Today card. Not for navigation between
  * views — that is SegmentedControl (2–3 views) or Tabs (page sections).
  */
@@ -30,12 +30,12 @@ export function Chip({
       type={type}
       aria-pressed={selected}
       className={cn(
-        'hit-44 inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3.5 text-meta font-semibold whitespace-nowrap',
+        'hit-44 inline-flex h-10 shrink-0 items-center gap-1.5 rounded-full px-4 text-meta font-semibold whitespace-nowrap',
         'transition-[background-color,border-color,color] duration-(--duration-micro) ease-standard',
         'disabled:pointer-events-none disabled:opacity-45',
         selected
-          ? 'border border-transparent bg-fg text-fg-inverse'
-          : 'border border-border bg-surface text-fg hover:border-border-strong/60 hover:bg-surface-hover',
+          ? 'bg-accent text-accent-fg'
+          : 'bg-field text-fg hover:bg-field-hover',
         className,
       )}
       {...rest}
@@ -43,7 +43,9 @@ export function Chip({
       {icon && <Icon name={icon} size={16} />}
       {children}
       {count != null && (
-        <span className={cn('tabular', selected ? 'opacity-75' : 'text-fg-muted')}>{count}</span>
+        <span className={cn(selected ? 'font-normal' : 'text-fg-muted')}>
+          {count.toLocaleString('tr-TR')}
+        </span>
       )}
     </button>
   );

@@ -4,11 +4,11 @@
 import { readFileSync } from 'node:fs';
 import type Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
-import { callCostUsd } from '../../supabase/functions/_shared/image-models.ts';
+import { callCostUsd } from '../../supabase/functions/_shared/claude-models.ts';
 import { parseLevelTable } from '../../supabase/functions/_shared/graded-coverage.ts';
 import { MemoryTextBudgetStore } from '../../supabase/functions/_shared/text-budget.ts';
 import { ttsObjectPath } from '../../supabase/functions/_shared/tts-contract.ts';
-import type { BatchApi, BatchResult } from './image-jobs.ts';
+import type { BatchApi, BatchResult } from './batch-api.ts';
 import {
   customIdOf,
   runCollect,

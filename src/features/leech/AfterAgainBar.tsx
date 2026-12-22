@@ -3,7 +3,7 @@
 // "başka bir kelimeyle mi karıştı?". Nothing here changes a card by itself.
 import { useTranslation } from 'react-i18next';
 import type { Id } from '@/domain/types';
-import { Button, cn, Icon, IconButton } from '@/ui';
+import { Button, cn, IconButton } from '@/ui';
 
 export interface LeechNotice {
   cardId: Id;
@@ -41,11 +41,10 @@ export function AfterAgainBar({
       role="status"
       data-testid={notice.crossed ? 'leech-flag' : 'confusion-prompt'}
       className={cn(
-        'mb-3 flex items-start gap-2 rounded-control py-1.5 pr-1 pl-3 text-meta',
-        notice.crossed ? 'bg-warn-soft text-warn-text' : 'bg-surface-sunken text-fg-muted',
+        'mb-3 flex items-start gap-2 rounded-control py-1.5 pr-1.5 pl-4 text-ui',
+        'bg-surface text-fg',
       )}
     >
-      {notice.crossed && <Icon name="alert" size={16} className="mt-2.5 shrink-0" />}
       <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3 gap-y-1">
         <p className="min-w-48 flex-1 py-2">
           {notice.crossed

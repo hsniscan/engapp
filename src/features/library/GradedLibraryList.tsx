@@ -1,16 +1,18 @@
-// The graded reading library list (v0.5 İP5, decision 0047; Çam look v0.5.2): "Sana uygun"
-// first (texts that fit the user's reading difficulty, measured against what they know), then
-// every text with a search box (title or topic, v0.5.2), level and topic chips and a coverage
-// badge. Opening a text makes (or reuses) its reading row and goes to the reader. With
-// `hideOwn` (under "Metinlerim"), texts the user already has a reading row for are left out:
-// they are listed once, above, with their progress (v0.5.1, decision 0054).
+// The graded reading library list (v0.5 İP5, decision 0047; sample "Oku", ADR 0092): "Seviyene
+// uygun" first (texts that fit the user's reading difficulty, measured against what they know,
+// as plain rows), then `between` (Metinlerim), then "Bütün metinler", which opens the whole
+// library with a search box, level and topic chips and how much of each text the user
+// understands. Whether it is open is in the address (?kitaplik=1), so coming back from a text
+// finds the list again. Opening a text makes (or reuses) its reading row and goes to the reader.
+// With `hideOwn`, texts the user already started are left out: they are listed once, in
+// Metinlerim, with their progress (v0.5.1, decision 0054).
 //
 // Everything reads the downloaded catalogue in Dexie; the only network call is the catalogue
 // pull when the list mounts (public data, nothing about the user is sent).
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 import {
   kickGradedCatalogPull,
   openGradedText,
@@ -20,42 +22,43 @@ import {
 import { db } from '@/data/db';
 import {
   filterLibrary,
-  readingMinutes,
+  stretchTexts,
   suggestTexts,
   understoodPercent,
   type ScoredGradedText,
 } from '@/domain/library';
 import { readerPath } from '@/domain/texts';
-import { GRADED_LEVELS, GRADED_TOPIC_KEYS } from '../../../supabase/functions/_shared/graded-contract';
+import { useOnline } from '@/lib/online';
 import {
-  Badge,
-  Button,
-  Card,
-  Chip,
-  ChipRow,
-  cn,
-  EmptyState,
-  Icon,
-  SectionHeader,
-  Skeleton,
-  TextField,
-  toast,
-  type BadgeTone,
-} from '@/ui';
+  GRADED_LEVELS,
+  GRADED_TOPIC_KEYS,
+} from '../../../supabase/functions/_shared/graded-contract';
+import { Button, Chip, ChipRow, cn, EmptyState, Icon, Skeleton, TextField, toast } from '@/ui';
 
+/** The small headings of Oku (sample: 16 px, semibold). */
+const HEADING = 'text-body font-semibold text-fg';
 const PAGE = 30;
 const SUGGESTIONS = 3;
 const TOPIC_ORDER: readonly string[] = GRADED_TOPIC_KEYS;
 
 const FIT_KEY = { '-1': 'easy', '0': 'fits', '1': 'hard' } as const;
-const FIT_TONE: Record<string, BadgeTone> = { '-1': 'neutral', '0': 'success', '1': 'warn' };
 
 export function GradedLibraryList({
-  className,
   hideOwn = false,
-}: { className?: string; hideOwn?: boolean } = {}) {
+  between,
+  hold = false,
+}: {
+  hideOwn?: boolean;
+  /** Something in `between` is still being read: keep the placeholder a moment longer. */
+  hold?: boolean;
+  /** Drawn between the suggestions and the whole library (Metinlerim), always. */
+  between?: ReactNode;
+} = {}) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const online = useOnline();
+  const [params, setParams] = useSearchParams();
+  const all = params.get('kitaplik') === '1';
   const lib = useLiveQuery(() => scoreLibrary(), []);
   const offlineIds = useLiveQuery(
     async () => new Set((await db.graded_bodies.toCollection().primaryKeys()) as string[]),
@@ -112,6 +115,12 @@ export function GradedLibraryList({
     () => (lib ? suggestTexts(listed, lib.difficulty, SUGGESTIONS, lib.finished) : []),
     [lib, listed],
   );
+  // Every text over the user's level: the closest ones, and the heading says that they are harder.
+  const stretch = useMemo(
+    () => (lib && suggestions.length === 0 ? stretchTexts(listed, SUGGESTIONS, lib.finished) : []),
+    [lib, listed, suggestions],
+  );
+  const offered = suggestions.length > 0 ? suggestions : stretch;
   const filtering = level !== null || topic !== null || query.trim() !== '';
   const clear = () => {
     setLevel(null);
@@ -133,17 +142,21 @@ export function GradedLibraryList({
     }
   };
 
-  if (lib === undefined || (lib.texts.length === 0 && pull === 'running')) {
-    return (
-      <div className={cn('flex flex-col gap-3', className)} aria-busy="true">
-        <span className="sr-only">{t('gradedLibrary.loading')}</span>
-        <Skeleton className="h-6 w-32" />
-        {[0, 1, 2].map((i) => (
-          <Skeleton key={i} className="h-20 w-full rounded-card" />
-        ))}
-      </div>
-    );
-  }
+  // `between` keeps its place in the tree in every state, so what the user started there (a story
+  // being written) is not lost when the library arrives.
+  // While what stands above it is being read, `between` is there but not shown: it would jump.
+  const pending = lib === undefined || hold;
+  const frame = (above: ReactNode, below: ReactNode) => (
+    <>
+      {above}
+      <div className={cn('flex flex-col gap-9 empty:hidden', pending && 'hidden')}>{between}</div>
+      {below}
+    </>
+  );
+
+  if (pending) return frame(<LibrarySkeleton />, null);
+  // The first download of the catalogue: under Metinlerim, which is ready to use meanwhile.
+  if (lib.texts.length === 0 && pull === 'running') return frame(null, <LibrarySkeleton />);
 
   if (lib.texts.length === 0) {
     const status = typeof pull === 'string' ? pull : pull.status;
@@ -155,152 +168,197 @@ export function GradedLibraryList({
           : status === 'failed'
             ? t('gradedLibrary.emptyFailed')
             : t('gradedLibrary.emptySoon');
-    return (
-      <EmptyState
-        className={className}
-        tone="card"
-        icon={status === 'offline' ? 'sync-offline' : 'book'}
-        title={t('gradedLibrary.emptyTitle')}
-        description={description}
-        action={
-          status === 'offline' || status === 'failed' ? (
-            <Button variant="secondary" leadingIcon="refresh" onClick={() => refresh(true)}>
-              {t('gradedLibrary.retry')}
-            </Button>
-          ) : undefined
-        }
-      />
+    return frame(
+      null,
+      <section aria-labelledby="graded-empty" className="flex flex-col gap-1 px-2">
+        <h2 id="graded-empty" className={HEADING}>
+          {t('gradedLibrary.emptyTitle')}
+        </h2>
+        <p className="max-w-prose text-ui text-fg-muted">{description}</p>
+        {(status === 'offline' || status === 'failed') && (
+          <Button variant="secondary" className="mt-3 self-start" onClick={() => refresh(true)}>
+            {t('gradedLibrary.retry')}
+          </Button>
+        )}
+      </section>,
     );
   }
 
-  const row = (s: ScoredGradedText) => (
+  const row = (brief: boolean) => (s: ScoredGradedText) => (
     <TextRow
       key={s.entry.id}
       s={s}
+      brief={brief}
       topic={topicLabel(s.entry.topic)}
       finished={lib.finished.has(s.entry.id)}
       started={lib.started.has(s.entry.id)}
-      offline={offlineIds?.has(s.entry.id) ?? false}
+      offline={!online && (offlineIds?.has(s.entry.id) ?? false)}
       busy={opening === s.entry.id}
       onOpen={() => void open(s)}
     />
   );
 
-  return (
-    <div className={cn('flex flex-col gap-8', className)}>
-      <section aria-labelledby="graded-for-you">
-        <SectionHeader
-          id="graded-for-you"
-          title={t('gradedLibrary.forYou')}
-          description={t('gradedLibrary.forYouHint', {
-            difficulty: t(`gradedLibrary.difficulty.${lib.difficulty}`),
-          })}
-        />
-        {suggestions.length > 0 ? (
-          <ul
-            aria-label={t('gradedLibrary.suggestionsLabel')}
-            className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface"
-          >
-            {suggestions.map(row)}
-          </ul>
-        ) : (
-          <Card tone="sunken" className="text-ui text-fg-muted">
-            {t('gradedLibrary.forYouNone')}
-          </Card>
+  return frame(
+    <section aria-labelledby="graded-for-you">
+      <div className="flex flex-col gap-1 px-2">
+        <h2 id="graded-for-you" className={HEADING}>
+          {t(stretch.length > 0 ? 'gradedLibrary.stretch' : 'gradedLibrary.forYou')}
+        </h2>
+        {stretch.length > 0 && (
+          <p className="text-ui text-fg-muted">
+            {t('gradedLibrary.stretchHint', {
+              difficulty: t(`gradedLibrary.difficulty.${lib.difficulty}`),
+            })}
+          </p>
         )}
-      </section>
+        {offered.length === 0 && (
+          <p className="text-ui text-fg-muted">{t('gradedLibrary.forYouNone')}</p>
+        )}
+      </div>
+      {offered.length > 0 && (
+        <ul
+          aria-label={t(
+            stretch.length > 0 ? 'gradedLibrary.stretch' : 'gradedLibrary.suggestionsLabel',
+          )}
+          className="divide-y divide-border"
+        >
+          {offered.map(row(true))}
+        </ul>
+      )}
+    </section>,
 
-      <section aria-labelledby="graded-all" className="flex flex-col gap-3">
-        <SectionHeader
-          id="graded-all"
-          className="mb-0"
-          title={t('gradedLibrary.title')}
-          description={t('gradedLibrary.heading', { count: filtered.length })}
-        />
-        <TextField
-          type="search"
-          label={t('gradedLibrary.search')}
-          hideLabel
-          placeholder={t('gradedLibrary.searchPlaceholder')}
-          leadingIcon="search"
-          value={query}
-          autoComplete="off"
-          enterKeyHint="search"
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setShown(PAGE);
-          }}
-          data-testid="library-search"
-        />
-        <div role="group" aria-label={t('gradedLibrary.filters')} className="flex flex-col gap-1">
-          <ChipRow label={t('gradedLibrary.level')}>
-            <Chip selected={level === null} onClick={() => (setLevel(null), setShown(PAGE))}>
-              {t('gradedLibrary.allLevels')}
-            </Chip>
-            {levels.map((l) => (
-              <Chip
-                key={l}
-                selected={level === l}
-                onClick={() => (setLevel(level === l ? null : l), setShown(PAGE))}
-              >
-                {l}
-              </Chip>
-            ))}
-          </ChipRow>
-          <ChipRow label={t('gradedLibrary.topic')}>
-            <Chip selected={topic === null} onClick={() => (setTopic(null), setShown(PAGE))}>
-              {t('gradedLibrary.allTopics')}
-            </Chip>
-            {topics.map((k) => (
-              <Chip
-                key={k}
-                selected={topic === k}
-                onClick={() => (setTopic(topic === k ? null : k), setShown(PAGE))}
-              >
-                {topicLabel(k)}
-              </Chip>
-            ))}
-          </ChipRow>
-        </div>
-        {filtered.length === 0 ? (
-          <EmptyState
-            compact
-            tone="placeholder"
-            icon="search"
-            title={t('gradedLibrary.noMatch')}
-            description={query.trim() ? t('gradedLibrary.noMatchQuery', { query: query.trim() }) : undefined}
-            action={
-              filtering ? (
-                <Button variant="secondary" onClick={clear}>
-                  {t('gradedLibrary.clearFilters')}
-                </Button>
-              ) : undefined
-            }
+    <section aria-labelledby="graded-all" className="flex flex-col gap-4">
+      <h2 id="graded-all">
+        <button
+          type="button"
+          aria-expanded={all}
+          onClick={() =>
+            setParams(
+              (prev) => {
+                const next = new URLSearchParams(prev);
+                if (all) next.delete('kitaplik');
+                else next.set('kitaplik', '1');
+                return next;
+              },
+              { replace: true, preventScrollReset: true },
+            )
+          }
+          className="flex min-h-14 w-full items-center gap-3 rounded-control px-2 text-left hover:bg-hover"
+          data-testid="library-all"
+        >
+          <span className={cn(HEADING, 'flex-1')}>{t('gradedLibrary.showAll')}</span>
+          <span className="tabular text-ui text-fg-muted" aria-live="polite">
+            {all ? filtered.length : listed.length}
+          </span>
+          <Icon
+            name={all ? 'chevron-up' : 'chevron-down'}
+            size={18}
+            className="shrink-0 text-fg-subtle"
           />
-        ) : (
-          <ul
-            aria-label={t('gradedLibrary.listLabel')}
-            className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface"
-          >
-            {filtered.slice(0, shown).map(row)}
-          </ul>
-        )}
-        {filtered.length > shown && (
-          <Button
-            variant="secondary"
-            className="self-start"
-            onClick={() => setShown((n) => n + PAGE)}
-          >
-            {t('gradedLibrary.more', { count: filtered.length - shown })}
-          </Button>
-        )}
-      </section>
+        </button>
+      </h2>
+      {all && (
+        <>
+          <TextField
+            type="search"
+            label={t('gradedLibrary.search')}
+            hideLabel
+            placeholder={t('gradedLibrary.searchPlaceholder')}
+            leadingIcon="search"
+            value={query}
+            autoComplete="off"
+            enterKeyHint="search"
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setShown(PAGE);
+            }}
+            data-testid="library-search"
+          />
+          <div role="group" aria-label={t('gradedLibrary.filters')} className="flex flex-col gap-1">
+            <ChipRow label={t('gradedLibrary.level')}>
+              <Chip selected={level === null} onClick={() => (setLevel(null), setShown(PAGE))}>
+                {t('gradedLibrary.allLevels')}
+              </Chip>
+              {levels.map((l) => (
+                <Chip
+                  key={l}
+                  selected={level === l}
+                  onClick={() => (setLevel(level === l ? null : l), setShown(PAGE))}
+                >
+                  {l}
+                </Chip>
+              ))}
+            </ChipRow>
+            <ChipRow label={t('gradedLibrary.topic')}>
+              <Chip selected={topic === null} onClick={() => (setTopic(null), setShown(PAGE))}>
+                {t('gradedLibrary.allTopics')}
+              </Chip>
+              {topics.map((k) => (
+                <Chip
+                  key={k}
+                  selected={topic === k}
+                  onClick={() => (setTopic(topic === k ? null : k), setShown(PAGE))}
+                >
+                  {topicLabel(k)}
+                </Chip>
+              ))}
+            </ChipRow>
+          </div>
+          {filtered.length === 0 ? (
+            <EmptyState
+              compact
+              tone="placeholder"
+              title={t('gradedLibrary.noMatch')}
+              description={
+                query.trim() ? t('gradedLibrary.noMatchQuery', { query: query.trim() }) : undefined
+              }
+              action={
+                filtering ? (
+                  <Button variant="secondary" onClick={clear}>
+                    {t('gradedLibrary.clearFilters')}
+                  </Button>
+                ) : undefined
+              }
+            />
+          ) : (
+            <ul aria-label={t('gradedLibrary.listLabel')} className="divide-y divide-border">
+              {filtered.slice(0, shown).map(row(false))}
+            </ul>
+          )}
+          {filtered.length > shown && (
+            <Button
+              variant="secondary"
+              className="self-start"
+              onClick={() => setShown((n) => n + PAGE)}
+            >
+              {t('gradedLibrary.more', { count: filtered.length - shown })}
+            </Button>
+          )}
+        </>
+      )}
+    </section>,
+  );
+}
+
+function LibrarySkeleton() {
+  const { t } = useTranslation();
+  return (
+    <div className="px-2" aria-busy="true">
+      <span className="sr-only">{t('gradedLibrary.loading')}</span>
+      <Skeleton className="my-1 h-4 w-32" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="flex min-h-[4.625rem] flex-col justify-center gap-2.5">
+          <Skeleton className="h-5 w-3/5" />
+          <Skeleton className="w-2/5" />
+        </div>
+      ))}
     </div>
   );
 }
 
 function TextRow({
   s,
+  brief,
   topic,
   finished,
   started,
@@ -309,6 +367,8 @@ function TextRow({
   onOpen,
 }: {
   s: ScoredGradedText;
+  /** A suggestion: only how long it is and how much of it the user understands. */
+  brief: boolean;
   topic: string;
   finished: boolean;
   started: boolean;
@@ -318,36 +378,40 @@ function TextRow({
 }) {
   const { t } = useTranslation();
   const fit = String(s.fit) as '-1' | '0' | '1';
+  const understood = t('gradedLibrary.understood', { percent: understoodPercent(s.unknownRate) });
+  const state = [
+    finished ? t('gradedLibrary.finished') : started ? t('gradedLibrary.started') : null,
+    offline ? t('gradedLibrary.offlineReady') : null,
+  ].filter(Boolean);
   return (
     <li>
       <button
         type="button"
         onClick={onOpen}
         aria-busy={busy || undefined}
-        className="flex min-h-14 w-full items-center gap-3 px-4 py-3 text-left transition-colors duration-(--duration-micro) hover:bg-hover focus-visible:outline-offset-[-2px]"
+        className="flex min-h-[4.625rem] w-full items-center gap-3 px-2 py-3 text-left transition-colors duration-(--duration-micro) hover:bg-hover focus-visible:outline-offset-[-2px]"
       >
-        <span className="flex min-w-0 flex-1 flex-col gap-1">
-          <span lang="en" className="font-serif text-lead font-medium text-fg">
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+          <span
+            lang="en"
+            className="font-serif text-word font-normal text-ink [overflow-wrap:anywhere]"
+          >
             {s.entry.title}
           </span>
-          <span className="text-meta text-fg-muted">
-            {t('gradedLibrary.meta', {
-              level: s.entry.level,
-              topic,
-              minutes: readingMinutes(s.entry.words),
-            })}
-          </span>
-          <span className="flex flex-wrap gap-1.5 pt-0.5">
-            <Badge tone={FIT_TONE[fit]} data-testid="coverage-chip">
-              {t('gradedLibrary.understood', { percent: understoodPercent(s.unknownRate) })} ·{' '}
-              {t(`gradedLibrary.fit.${FIT_KEY[fit]}`)}
-            </Badge>
-            {finished ? (
-              <Badge tone="accent">{t('gradedLibrary.finished')}</Badge>
-            ) : started ? (
-              <Badge tone="outline">{t('gradedLibrary.started')}</Badge>
-            ) : null}
-            {offline && <Badge tone="outline">{t('gradedLibrary.offlineReady')}</Badge>}
+          <span className="text-ui text-fg-muted">
+            {brief ? (
+              <>
+                {t('gradedLibrary.words', { count: s.entry.words })}, {understood}
+              </>
+            ) : (
+              <>
+                {t('gradedLibrary.meta', { level: s.entry.level, topic })} ·{' '}
+                <span data-testid="coverage-chip">
+                  {understood} · {t(`gradedLibrary.fit.${FIT_KEY[fit]}`)}
+                </span>
+              </>
+            )}
+            {state.length > 0 && ` · ${state.join(' · ')}`}
           </span>
         </span>
         <Icon name="chevron-right" size={18} className="shrink-0 text-fg-subtle" />

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { logError } from '@/data';
 import { DELETE_CONFIRM_WORD, isDeleteConfirmation } from '@/domain/deletion';
 import { downloadBackup } from '@/features/settings/backupActions';
-import { Button, Dialog, DialogClose, Icon, TextField } from '@/ui';
+import { Button, Dialog, DialogClose, TextField } from '@/ui';
 import {
   deleteAccount,
   DeletionError,
@@ -132,12 +132,9 @@ export function DeleteDialog({
       <div className="flex flex-col gap-4 text-ui">
         {account && (
           <>
-            <ul id={listId} className="flex flex-col gap-1.5">
+            <ul id={listId} className="flex list-disc flex-col gap-1.5 pl-5 marker:text-fg-subtle">
               {ITEMS.map((k) => (
-                <li key={k} className="flex gap-2.5">
-                  <Icon name="x" size={16} className="mt-1 shrink-0 text-danger-text" />
-                  <span>{t(`accountDelete.items.${k}`)}</span>
-                </li>
+                <li key={k}>{t(`accountDelete.items.${k}`)}</li>
               ))}
             </ul>
             <p className="text-fg-muted">{t('accountDelete.device')}</p>
@@ -146,13 +143,12 @@ export function DeleteDialog({
           </>
         )}
         {showBackup && (
-          <div className="flex flex-col gap-2 rounded-control bg-surface-sunken px-4 py-3">
+          <div className="flex flex-col gap-2 rounded-control bg-surface px-5 py-4">
             <p className="font-medium text-fg">{t('accountDelete.backupTitle')}</p>
             <p className="text-meta text-fg-muted">{t('accountDelete.backupHint')}</p>
             <Button
               variant="secondary"
               size="sm"
-              leadingIcon="file"
               className="self-start"
               loading={busy === 'backup'}
               disabled={busy === 'delete'}
@@ -177,7 +173,7 @@ export function DeleteDialog({
         {error && (
           <p
             role="alert"
-            className="rounded-control bg-danger-soft px-3 py-2.5 text-meta text-danger-text"
+            className="rounded-control bg-danger-soft px-4 py-3 text-ui text-danger-text"
           >
             {error}
           </p>

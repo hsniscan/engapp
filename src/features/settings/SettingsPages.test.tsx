@@ -65,7 +65,7 @@ describe('settings', () => {
     });
     expect(screen.getByText('Çoğu kişi için iyi bir denge.')).toBeInTheDocument();
 
-    const limit = screen.getByRole('slider', { name: 'Günlük yeni kart' });
+    const limit = screen.getByRole('slider', { name: 'Günlük yeni kelime' });
     limit.focus();
     await user.keyboard('{ArrowLeft}');
     await waitFor(async () => expect((await getSettings()).daily_new_limit).toBe(9), {
@@ -76,11 +76,16 @@ describe('settings', () => {
   it('switches the new word order between smart (default) and the order added', async () => {
     const user = userEvent.setup();
     renderSection('calisma');
+    // One step away: the page itself has only the everyday choices.
+    const more = await screen.findByRole('button', { name: 'Ayrıntılı ayarlar' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.queryByRole('group', { name: 'Yeni kelime sırası' })).toBeNull();
+    await user.click(more);
     const group = await screen.findByRole('group', { name: 'Yeni kelime sırası' });
     expect(within(group).getByRole('radio', { name: 'Akıllı (önerilen)' })).toBeChecked();
     await user.click(within(group).getByRole('radio', { name: 'Eklenme sırası' }));
     await waitFor(async () => expect((await getSettings()).new_card_order).toBe('added'));
-    expect(await screen.findByText('Yeni kartlar eklediğin sırayla gelir.')).toBeInTheDocument();
+    expect(await screen.findByText('Yeni kelimeler eklediğin sırayla gelir.')).toBeInTheDocument();
     await user.click(within(group).getByRole('radio', { name: 'Akıllı (önerilen)' }));
     await waitFor(async () => expect((await getSettings()).new_card_order).toBe('smart'));
   });
@@ -198,7 +203,7 @@ describe('settings index and sub-pages', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Ayarlar' })).toBeInTheDocument();
     const learning = screen.getByRole('list', { name: 'Öğrenme' });
     expect(
-      await within(learning).findByRole('link', { name: /Günde 10 yeni · hedef %90/ }),
+      await within(learning).findByRole('link', { name: /Günde 10 yeni/ }),
     ).toHaveTextContent('Çalışma');
     for (const name of [
       'Çalışma yükü ve tatil',
@@ -213,7 +218,7 @@ describe('settings index and sub-pages', () => {
     ]) {
       expect(screen.getByRole('link', { name: new RegExp(name) })).toBeInTheDocument();
     }
-    expect(screen.getByRole('link', { name: /Görünüm/ })).toHaveTextContent('Sistem teması');
+    expect(screen.getByRole('link', { name: /Görünüm/ })).toHaveTextContent(/^GörünümSistem$/);
     await user.click(screen.getByRole('link', { name: /Yedek ve veri/ }));
     expect(router.state.location.pathname).toBe('/settings/veri');
     expect(await screen.findByRole('button', { name: 'Yedek al' })).toBeInTheDocument();

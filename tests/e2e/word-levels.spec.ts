@@ -12,26 +12,39 @@ const LEVEL_WORDS: Word[] = [
   { term: 'thrive', meaning: 'gelişmek' }, // not in the lists: frequency (Zipf 3.7) → B2
 ];
 
-test('Cards: level badges, filter and sort by level, and the user’s own level', async ({
+test('Words: levels in the word sheet, filter and sort by level, and the user’s own level', async ({
   page,
 }) => {
   for (const w of LEVEL_WORDS) await addWord(page, w);
-  await page.goto('/library');
+  await page.goto('/decks');
   const list = page.getByRole('list', { name: 'Kelimeler' });
   const row = (term: string) => list.getByRole('listitem').filter({ hasText: term });
+  const terms = list.locator('[lang="en"]');
+  const openWord = async (term: string) => {
+    await row(term).getByRole('button').first().click();
+    const sheet = page.getByRole('dialog', { name: term });
+    await expect(sheet).toBeVisible();
+    return sheet;
+  };
+  const closeSheet = async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
 
-  // Badges: list level (solid) and frequency level, named with their source.
-  await expect(
-    row('television').getByRole('img', { name: 'Seviye A1, CEFR-J listesi' }),
-  ).toBeVisible();
-  await expect(
-    row('reluctant').getByRole('img', { name: 'Seviye B2, CEFR-J listesi' }),
-  ).toBeVisible();
-  await expect(row('thrive').getByRole('img', { name: 'Seviye B2, Sıklık verisi' })).toBeVisible();
+  // Badges in the word sheet: list level and frequency level, named with their source.
+  for (const [term, name] of [
+    ['television', 'Seviye A1, CEFR-J listesi'],
+    ['reluctant', 'Seviye B2, CEFR-J listesi'],
+    ['thrive', 'Seviye B2, Sıklık verisi'],
+  ] as const) {
+    const sheet = await openWord(term);
+    await expect(sheet.getByRole('img', { name })).toBeVisible();
+    await closeSheet();
+  }
 
-  // Filter: B2 only, kept in the URL. Level and sort live in the "Süz" sheet.
+  // Filter: B2 only, kept in the URL. Level and sort live in the "Süz ve sırala" sheet.
   const pick = async (field: string, option: string | RegExp) => {
-    await page.getByRole('button', { name: /^Süz($| )/ }).click();
+    await page.getByRole('button', { name: /^Süz ve sırala($|,)/ }).click();
     const sheet = page.getByRole('dialog', { name: 'Süz ve sırala' });
     await sheet.getByRole('combobox', { name: field }).click();
     await page.getByRole('option', { name: option }).click();
@@ -43,18 +56,20 @@ test('Cards: level badges, filter and sort by level, and the user’s own level'
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(row('television')).toHaveCount(0);
 
-  // Back to all levels; sort hardest first, then easiest first.
+  // Back to all levels; sort hardest first, then easiest first. While sorted by level, each row
+  // names its level.
   await pick('Seviye', 'Tüm seviyeler');
   await expect(list.getByRole('listitem')).toHaveCount(3);
   await pick('Sıralama', 'Seviye: zordan kolaya');
-  const terms = list.locator('[lang="en"]');
   await expect(terms).toHaveText(['reluctant', 'thrive', 'television']);
   await pick('Sıralama', 'Seviye: kolaydan zora');
   await expect(terms).toHaveText(['television', 'reluctant', 'thrive']);
+  await expect(row('television').getByText('A1, Yeni', { exact: true })).toBeVisible();
+  await expect(row('reluctant').getByText('B2, Yeni', { exact: true })).toBeVisible();
+  await expect(row('thrive').getByText('B2, Yeni', { exact: true })).toBeVisible();
 
-  // The user's own level, from the note's details: applied at once, synced column, only theirs.
-  await row('television').getByRole('button').first().click();
-  const sheet = page.getByRole('dialog', { name: 'television' });
+  // The user's own level, from the word sheet: applied at once, synced column, only theirs.
+  const sheet = await openWord('television');
   const section = sheet.getByTestId('level-section');
   await expect(section.getByTestId('level-explanation')).toContainText('CEFR-J listesi');
   await section.getByRole('combobox', { name: 'Bu kelimenin seviyesi' }).click();
@@ -63,11 +78,8 @@ test('Cards: level badges, filter and sort by level, and the user’s own level'
   await expect(section.getByTestId('level-explanation')).toContainText(
     'Otomatik seviye: A1 (CEFR-J listesi).',
   );
-  await page.keyboard.press('Escape');
-  await expect(sheet).toBeHidden();
-  await expect(
-    row('television').getByRole('img', { name: 'Seviye C1, Senin seçimin' }),
-  ).toBeVisible();
+  await closeSheet();
+  await expect(row('television').getByText('C1, Yeni', { exact: true })).toBeVisible();
 
   const { notes } = await dumpTables(page, ['notes']);
   const tv = (notes as { term: string; level_override: string | null }[]).find(
@@ -77,35 +89,39 @@ test('Cards: level badges, filter and sort by level, and the user’s own level'
 
   // Survives a reload; "Otomatik" clears it.
   await page.reload();
-  await expect(
-    row('television').getByRole('img', { name: 'Seviye C1, Senin seçimin' }),
-  ).toBeVisible();
-  await row('television').getByRole('button').first().click();
-  await page
-    .getByRole('dialog', { name: 'television' })
-    .getByRole('combobox', { name: 'Bu kelimenin seviyesi' })
-    .click();
+  await expect(row('television').getByText('C1, Yeni', { exact: true })).toBeVisible();
+  const again = await openWord('television');
+  await expect(again.getByRole('img', { name: 'Seviye C1, Senin seçimin' })).toBeVisible();
+  await again.getByRole('combobox', { name: 'Bu kelimenin seviyesi' }).click();
   await page.getByRole('option', { name: 'Otomatik (A1)' }).click();
-  await page.keyboard.press('Escape');
-  await expect(
-    row('television').getByRole('img', { name: 'Seviye A1, CEFR-J listesi' }),
-  ).toBeVisible();
+  await expect(again.getByRole('img', { name: 'Seviye A1, CEFR-J listesi' })).toBeVisible();
+  await closeSheet();
+  await expect(row('television').getByText('A1, Yeni', { exact: true })).toBeVisible();
 });
 
-test('card back: the level badge explains itself and links to Kaynaklar; Settings → Hakkında too', async ({
+test('card menu "Kelime bilgisi": the level explains itself and links to Kaynaklar', async ({
   page,
 }) => {
   await addWord(page, LEVEL_WORDS[1]!);
   await page.goto('/review');
-  await page.getByRole('button', { name: 'Cevabı göster', disabled: false }).click();
-  const badge = page.getByRole('button', { name: 'Seviye B2, CEFR-J listesi. Açıklamayı göster' });
-  await expect(badge).toBeVisible();
-  await badge.click();
+  await expect(page.getByRole('button', { name: 'Cevabı göster', disabled: false })).toBeVisible();
+  await page.locator('body').press('Space');
+  await expect(page.getByTestId('study-back')).toBeVisible();
+  await page.getByRole('button', { name: 'Kart seçenekleri' }).click();
+  await page.getByRole('menuitem', { name: 'Kelime bilgisi' }).click();
   const dialog = page.getByRole('dialog', { name: /reluctant/ });
+  await expect(dialog.getByRole('img', { name: 'Seviye B2, CEFR-J listesi' })).toBeVisible();
   await expect(dialog.getByTestId('level-explanation')).toContainText('CEFR-J kelime listesinde');
   await dialog.getByRole('link', { name: 'Kaynaklar' }).click();
 
   await expect(page).toHaveURL(/\/settings\/kaynaklar$/);
+  await expect(page.getByRole('heading', { name: 'Kaynaklar', level: 1 })).toBeVisible();
+});
+
+test('Kaynaklar lists every source with its licence; Settings → Hakkında reaches it', async ({
+  page,
+}) => {
+  await page.goto('/settings/kaynaklar');
   await expect(page.getByRole('heading', { name: 'Kaynaklar', level: 1 })).toBeVisible();
   const sources = page.getByRole('list', { name: 'Kaynaklar' });
   await expect(sources.getByRole('heading', { name: 'CEFR-J Wordlist 1.5' })).toBeVisible();
@@ -143,7 +159,8 @@ test('the level file is a separate asset fetched on first need, not part of the 
   });
   await page.goto('/add');
   await addWord(page, LEVEL_WORDS[0]!);
-  await page.goto('/library');
+  await page.goto('/decks');
+  await page.getByRole('list', { name: 'Kelimeler' }).getByRole('button').first().click();
   await expect(page.getByRole('img', { name: 'Seviye A1, CEFR-J listesi' })).toBeVisible();
   expect(fetched).toHaveLength(1);
 });
@@ -163,25 +180,38 @@ test('signed in: levels stored with the lexicon by ai-extract; an AI guess has a
   await page.goto('/add?tab=paste');
   await expect(page.getByRole('status', { name: 'Eşitleme durumu: Eşitlendi' })).toBeVisible();
   await page.getByLabel('İngilizce metin').fill(specs.map((s) => s.sentence).join(' '));
-  await page.getByRole('button', { name: 'Kelimeleri çıkar' }).click();
+  await page.getByRole('button', { name: 'Metindeki yeni kelimeleri bul' }).click();
   await expect(page.getByTestId('smart-summary')).toBeVisible();
   expect(backend.model.calls).toBe(1);
   await page.getByRole('checkbox', { name: 'cut corners seç' }).click();
   await page.getByRole('button', { name: '3 kelimeyi ekle' }).click();
-  await expect(page).toHaveURL(/\/library/);
+  await expect(page).toHaveURL(/\/decks/);
 
   const list = page.getByRole('list', { name: 'Kelimeler' });
-  const row = (term: string) => list.getByRole('listitem').filter({ hasText: term });
-  // In the list: the list level wins over the model's guess (B1).
+  const open = async (term: string) => {
+    await list.getByRole('listitem').filter({ hasText: term }).getByRole('button').first().click();
+    const sheet = page.getByRole('dialog', { name: term });
+    await expect(sheet).toBeVisible();
+    return sheet;
+  };
+  const close = async () => {
+    await page.keyboard.press('Escape');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  };
+  // In the word sheet: the list level wins over the model's guess (B1).
   await expect(
-    row('reluctant').getByRole('img', { name: 'Seviye B2, CEFR-J listesi' }),
+    (await open('reluctant')).getByRole('img', { name: 'Seviye B2, CEFR-J listesi' }),
   ).toBeVisible();
+  await close();
   // Not in the list: the guess, bounded by frequency; dashed.
-  const ai = row('backfire').getByRole('img', { name: 'Seviye B2, Yapay zekâ tahmini' });
+  const ai = (await open('backfire')).getByRole('img', {
+    name: 'Seviye B2, Yapay zekâ tahmini',
+  });
   await expect(ai).toBeVisible();
   await expect(ai).toHaveCSS('border-top-style', 'dashed');
+  await close();
   await expect(
-    row('cut corners').getByRole('img', { name: 'Seviye C1, Yapay zekâ tahmini' }),
+    (await open('cut corners')).getByRole('img', { name: 'Seviye C1, Yapay zekâ tahmini' }),
   ).toBeVisible();
 
   // The level came with the lexicon row (shared data), not from the device's level file.

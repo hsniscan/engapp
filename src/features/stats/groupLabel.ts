@@ -48,6 +48,8 @@ export function weakestGroupLabel(
       );
     case 'level':
       return t('progress.groups.plural.level', { level: label });
+    case 'topic':
+      return t('progress.groups.plural.topic', { topic: label });
     default:
       return label;
   }

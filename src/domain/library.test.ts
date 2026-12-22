@@ -75,17 +75,12 @@ describe('compareSuggestions and suggestTexts', () => {
     expect(suggestTexts([hard], 'dengeli', 5)).toEqual([]);
     expect(suggestTexts([easy1], 'dengeli', 0)).toEqual([]);
   });
-});
 
-describe('stretchTexts (B7)', () => {
-  it('when nothing fits, offers the closest harder texts, unfinished first', () => {
-    const h1 = score(entry('h1', {}, 9));
-    const h2 = score(entry('h2', {}, 7));
-    const h3 = score(entry('h3', {}, 30));
-    const ok = score(entry('ok', {}, 4));
-    expect(stretchTexts([h1, h2, h3, ok], 2).map((s) => s.entry.id)).toEqual(['h2', 'h1']);
-    expect(stretchTexts([h1, h2], 2, new Set(['h2'])).map((s) => s.entry.id)).toEqual(['h1', 'h2']);
-    expect(stretchTexts([h1], 0)).toEqual([]);
+  it('stretchTexts: the closest harder texts, finished ones last, nothing else', () => {
+    const texts = [score(entry('h1', {}, 9)), score(entry('h2', {}, 7)), score(entry('h3', {}, 30)), score(entry('ok', {}, 4))];
+    expect(stretchTexts(texts, 2).map((s) => s.entry.id)).toEqual(['h2', 'h1']);
+    expect(stretchTexts(texts, 2, new Set(['h2'])).map((s) => s.entry.id)).toEqual(['h1', 'h3']);
+    expect(stretchTexts(texts, 0)).toEqual([]);
   });
 });
 

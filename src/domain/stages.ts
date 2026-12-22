@@ -51,11 +51,6 @@ export function isLearnedStage(stage: WordStage): boolean {
   return stage === 'learned' || stage === 'mastered';
 }
 
-/** Filled segments of the 4-part stage bar: new 0, learning 1, consolidating 2, learned 3, mastered 4. */
-export function stageLevel(stage: WordStage): number {
-  return WORD_STAGES.indexOf(stage);
-}
-
 /**
  * Progress towards Öğrenildi in counted reviews, for the chip ("Pekişiyor · 2/3").
  * consolidating: min(ramp_step, 2) of 3; new/learning: 0 of 3; learned/mastered: 3 of 3.
@@ -66,18 +61,6 @@ export function stageProgress(card: StageInput): { step: number; of: number } {
   if (stage === 'consolidating') return { step: Math.min(card.ramp_step ?? 0, of - 1), of };
   if (isLearnedStage(stage)) return { step: of, of };
   return { step: 0, of };
-}
-
-/**
- * Second line under an answer button when the answer changes the stage: "↑ Pekişiyor",
- * "↑ Öğrenildi", "↑ Kalıcı" when it rises, "↓ yeniden öğren" when it falls; null otherwise.
- */
-export function stageChangeLabel(from: WordStage, to: WordStage): string | null {
-  const a = stageLevel(from);
-  const b = stageLevel(to);
-  if (a === b) return null;
-  if (b > a) return to === 'learning' ? null : `↑ ${STAGE_LABEL_TR[to]}`;
-  return '↓ yeniden öğren';
 }
 
 /**

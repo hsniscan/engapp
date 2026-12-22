@@ -1,10 +1,9 @@
-// Keşfet › Desteler: suggested decks cut from the word bank on the device: a featured deck for
+// Kelimeler › Hazır desteler: decks cut from the word bank on the device: a featured deck for
 // the learner's level, "Senin için", the most-used words (100 … 3000), by level, by part of
-// speech (with level × part of speech links), "Kalıplar" (phrasal verbs and collocations, v0.5.3
-// decision 0074, shown once the bank has them), false friends. Kinds without data yet (idioms,
-// topics) are not shown at all (v0.5.1: no "Yakında" tiles).
-// v0.5.2 "Çam" (ADR 0067): shared cards, rows and bars only; the CEFR ramp is drawn with the
-// stage tokens (deckUi.levelColor).
+// speech (with level × part of speech links), "Kalıplar" (phrasal verbs and collocations,
+// decision 0074, shown once the bank has them) and false friends. ADR 0092: one soft block for
+// the featured deck, then plain rows of names and numbers. A search text lists every deck whose
+// name has it.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -20,60 +19,49 @@ import {
   knownShare,
   type OwnedIndex,
   type SuggestedSpec,
-  type TopSize,
 } from '@/domain/suggestedDecks';
 import type { CefrLevel } from '@/domain/types';
+import { foldForSearch } from '@/features/cards/libraryFilter';
 import {
-  Badge,
   Button,
   buttonClasses,
   Card,
   ChipRow,
+  cn,
   EmptyState,
-  Eyebrow,
-  Icon,
-  IconTile,
   ListGroup,
   ListRow,
-  ProgressBar,
   SectionHeader,
   Skeleton,
   Spinner,
   Term,
 } from '@/ui';
-import { levelColor, nf } from './deckUi';
+import { knownLeftLine, nf } from './deckUi';
 import { type DeckCard, deckCard, useDeckView } from './deckView';
-import { SegBar } from './parts';
-import { type BankData, falseFriendLemmas, specHref, specTitle } from './suggested';
+import { allSpecs, type BankData, falseFriendLemmas, specHref, specTitle } from './suggested';
 
 const knownPct = (d: DeckCard) => Math.round(knownShare(d.progress) * 100);
 
-/** A progress bar as decoration inside a link (the link's text already says the share). */
-function QuietBar({ value }: { value: number }) {
-  return (
-    <span aria-hidden="true" className="block">
-      <ProgressBar value={value} label="" />
-    </span>
-  );
-}
-
 /**
- * Every suggested deck (Keşfet › Desteler). The page owns the word bank download and passes
- * the bank rows in; `data` undefined while they load.
+ * Every ready-made deck (Kelimeler › Hazır desteler). The page owns the word bank download and
+ * passes the bank rows in; `data` undefined while they load.
  */
 export function DeckCatalog({
   data,
   ffNotes,
   download,
   onRetry,
+  q,
 }: {
   data: BankData | undefined;
   ffNotes: FalseFriendNote[] | null;
   download: string;
   onRetry: () => void;
+  /** The search text of the screen's field. */
+  q: string;
 }) {
   const { t } = useTranslation();
-  // Tags of the decks in Destelerim made from a suggestion ("Destende").
+  // Tags of the user's decks made from a ready-made one ("Destende").
   const mineTags = useLiveQuery(async () => {
     const out = new Set<string>();
     for (const d of await listDecks()) {
@@ -84,90 +72,111 @@ export function DeckCatalog({
   }, []);
   const view = useDeckView(data);
 
+  const ffSet = useMemo(() => falseFriendLemmas(ffNotes), [ffNotes]);
   const ff = useMemo(() => {
     if (!data || !ffNotes || ffNotes.length === 0) return null;
-    return deckCard(data.entries, data.idx, { kind: 'falseFriends' }, falseFriendLemmas(ffNotes));
-  }, [data, ffNotes]);
+    return deckCard(data.entries, data.idx, { kind: 'falseFriends' }, ffSet);
+  }, [data, ffNotes, ffSet]);
 
-  if (!data) return <Skeleton lines={6} />;
+  const text = foldForSearch(q);
+  const found = useMemo(() => {
+    if (!data || !text) return null;
+    return allSpecs()
+      .filter((spec) => foldForSearch(specTitle(t, spec)).includes(text))
+      .map((spec) => deckCard(data.entries, data.idx, spec, ffSet))
+      .filter((d) => d.words.length > 0);
+  }, [data, text, t, ffSet]);
+
+  if (!data)
+    return (
+      <div aria-busy="true" className="px-2 pt-4">
+        <Skeleton lines={6} />
+      </div>
+    );
   if (!view) return <BankMissing download={download} onRetry={onRetry} />;
 
   const inMine = (spec: SuggestedSpec) =>
     mineTags?.has(specTitle(t, spec).toLocaleLowerCase('tr')) ?? false;
-  const level = data.level;
+  const deckRow = (d: DeckCard, description: string) => (
+    <ListRow
+      key={specHref(d.spec)}
+      to={specHref(d.spec)}
+      gutter="page"
+      title={specTitle(t, d.spec)}
+      description={description}
+      meta={inMine(d.spec) ? t('deckHub.discover.inDeck') : undefined}
+    />
+  );
+  const sizeLine = (d: DeckCard) =>
+    t('deckHub.discover.deckPct', { words: nf.format(d.progress.total), pct: knownPct(d) });
+
+  if (found)
+    return found.length === 0 ? (
+      <EmptyState
+        title={t('deckHub.discover.noMatch')}
+        description={t('deckHub.discover.noMatchBody')}
+      />
+    ) : (
+      <ListGroup plain aria-label={t('deckHub.tabReady')}>
+        {found.map((d) => deckRow(d, sizeLine(d)))}
+      </ListGroup>
+    );
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-10 pt-2">
       {view.featured && <Featured deck={view.featured} idx={data.idx} />}
 
       {view.forYou.length > 0 && (
-        <section aria-labelledby="dc-foryou" className="flex flex-col gap-3">
-          <SectionHeader
-            id="dc-foryou"
-            title={t('deckHub.discover.forYou')}
-            description={t('deckHub.discover.forYouBody', { level })}
-          />
-          <ListGroup aria-labelledby="dc-foryou">
-            {view.forYou.map((d) => (
-              <ListRow
-                key={specHref(d.spec)}
-                to={specHref(d.spec)}
-                leading={<IconTile icon="cards" tone="accent" />}
-                title={specTitle(t, d.spec)}
-                description={t('deckHub.discover.deckPct', {
-                  words: nf.format(d.progress.total),
-                  pct: knownPct(d),
-                })}
-                trailing={
-                  <span className="flex shrink-0 items-center gap-2">
-                    {d.upLevel ? (
-                      <Badge tone="success">{t('deckHub.discover.upLevel')}</Badge>
-                    ) : (
-                      <Badge tone="neutral">{level}</Badge>
-                    )}
-                    <Icon name="chevron-right" size={18} className="text-fg-subtle" />
-                  </span>
-                }
-              />
-            ))}
+        <section aria-labelledby="dc-foryou">
+          <SectionHeader id="dc-foryou" title={t('deckHub.discover.forYou')} className={HEAD} />
+          <ListGroup plain aria-labelledby="dc-foryou">
+            {view.forYou.map((d) => deckRow(d, sizeLine(d)))}
           </ListGroup>
         </section>
       )}
 
-      <TopSection decks={view.top} inMine={inMine} />
+      <section aria-labelledby="dc-top">
+        <SectionHeader id="dc-top" title={t('deckHub.discover.top')} className={HEAD} />
+        <ListGroup plain aria-labelledby="dc-top">
+          {view.top.map((d) => deckRow(d, knownLeftLine(t, d.progress)))}
+        </ListGroup>
+      </section>
 
-      <section aria-labelledby="dc-level" className="flex flex-col gap-3">
-        <SectionHeader
-          id="dc-level"
-          title={t('deckHub.discover.byLevel')}
-          description={t('deckHub.discover.byLevelSource')}
-        />
-        <ul className="grid grid-cols-2 gap-3 min-[400px]:grid-cols-3">
+      <section aria-labelledby="dc-level">
+        <SectionHeader id="dc-level" title={t('deckHub.discover.byLevel')} className={HEAD} />
+        {/* Three in a row; two when large text needs the room. */}
+        <ul className="grid grid-cols-[repeat(auto-fill,minmax(max(6rem,(100%-1.5rem)/3),1fr))] gap-3">
           {view.levels.map((d) => {
             const lv = (d.spec as { level: CefrLevel }).level;
-            const mine = lv === level;
+            const mine = lv === data.level;
             return (
               <li key={lv}>
                 <Card
                   as={Link}
                   to={specHref(d.spec)}
                   interactive
-                  padding="sm"
+                  padding="none"
                   tone={mine ? 'accent' : 'default'}
-                  className="flex h-full flex-col gap-2"
+                  className="flex h-full flex-col gap-1 px-4 py-4"
                 >
                   <span className="sr-only">{specTitle(t, d.spec)}</span>
-                  <span aria-hidden="true" className="flex items-center justify-between gap-2">
-                    <span className="tabular text-heading font-semibold text-fg">{lv}</span>
-                    {mine && <Badge tone="accent">{t('deckHub.discover.yourLevel')}</Badge>}
+                  <span aria-hidden="true" className="font-serif text-heading text-ink">
+                    {lv}
                   </span>
-                  <span className="text-meta text-fg-muted">
-                    {t('deckHub.discover.deckPct', {
-                      words: nf.format(d.progress.total),
-                      pct: knownPct(d),
+                  <span className="tabular text-meta text-fg-muted">
+                    {t('deckHub.words', {
+                      count: d.progress.total,
+                      formatted: nf.format(d.progress.total),
                     })}
                   </span>
-                  <QuietBar value={knownPct(d)} />
+                  <span className="tabular text-meta text-fg-muted">
+                    {t('deckHub.discover.known', { pct: knownPct(d) })}
+                  </span>
+                  {mine && (
+                    <span className="text-meta font-semibold text-accent-text">
+                      {t('deckHub.discover.yourLevel')}
+                    </span>
+                  )}
                 </Card>
               </li>
             );
@@ -185,148 +194,83 @@ export function DeckCatalog({
       {view.phrases.length > 0 && <PhraseSection groups={view.phrases} idx={data.idx} />}
 
       {ff && ffNotes && ff.words.length > 0 && (
-        <section aria-labelledby="dc-ff" className="flex flex-col gap-3">
-          <SectionHeader
-            id="dc-ff"
-            title={t('deckHub.discover.falseFriends')}
-            description={t('deckHub.discover.pairs', { count: ffNotes.length })}
-          />
-          <Card as={Link} to={specHref(ff.spec)} interactive className="flex flex-col gap-3">
-            <Card
-              tone="sunken"
-              padding="sm"
-              className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 px-4"
-            >
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <Term className="text-heading font-semibold text-fg">{ffNotes[0]!.term}</Term>
-                <span className="text-meta text-fg-muted">{ffNotes[0]!.content.en_meaning_tr}</span>
-              </span>
-              <span
-                role="img"
-                aria-label={t('deckHub.discover.notEqual')}
-                className="text-title text-danger-text"
-              >
-                ≠
-              </span>
-              <span className="flex min-w-0 flex-col gap-0.5 text-right">
-                <span lang="tr" className="text-heading font-semibold text-fg">
-                  {ffNotes[0]!.content.tr_word}
-                </span>
-                <span className="text-meta text-fg-muted">{ffNotes[0]!.content.tr_meaning_tr}</span>
-              </span>
-            </Card>
-            <span className="flex items-center gap-3">
-              <span className="min-w-0 flex-1 text-ui text-fg-muted">
-                {t('deckHub.discover.falseFriendsBody', {
-                  examples: [...new Set(ffNotes.slice(1).map((n) => n.term))]
-                    .slice(0, 3)
-                    .join(', '),
-                })}
-              </span>
-              <Icon name="chevron-right" size={18} className="shrink-0 text-fg-subtle" />
-            </span>
-          </Card>
+        <section aria-labelledby="dc-ff">
+          <SectionHeader id="dc-ff" title={t('deckHub.discover.falseFriends')} className={HEAD} />
+          <ListGroup plain aria-labelledby="dc-ff">
+            <ListRow
+              to={specHref(ff.spec)}
+              gutter="page"
+              term
+              title={[...new Set(ffNotes.map((n) => n.term))].slice(0, 3).join(', ')}
+              description={t('deckHub.discover.falseFriendsBody', {
+                term: ffNotes[0]!.term,
+                meaning: ffNotes[0]!.content.en_meaning_tr,
+                word: ffNotes[0]!.content.tr_word,
+              })}
+              meta={t('deckHub.discover.pairs', { count: ffNotes.length })}
+            />
+          </ListGroup>
         </section>
       )}
     </div>
   );
 }
 
-/** The featured deck for the learner's level: what it is, a few words, how much is known. */
-function Featured({ deck, idx }: { deck: DeckCard; idx: OwnedIndex }) {
+/** Section titles line up with the words of the rows under them. */
+const HEAD = 'mb-1 px-2';
+
+/** A few words of a deck, in the serif. */
+const Words = ({ words }: { words: string[] }) => (
+  <Term className="text-body text-fg-muted">{words.join(', ')}</Term>
+);
+
+/** Links to the per-level decks of a row above. */
+function LevelLinks({ label, decks, className }: { label: string; decks: DeckCard[]; className?: string }) {
   const { t } = useTranslation();
-  const spec = deck.spec;
-  const pos = spec.kind === 'levelPos' ? spec.pos : 'verb';
-  const sample = deck.words.filter((w) => deckWordStatus(w, idx) === 'new').slice(0, 5);
-  const share = knownPct(deck);
   return (
-    <Card tone="accent" as="section" aria-labelledby="dc-featured" className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex min-w-0 flex-col gap-1">
-          <Eyebrow>{t('deckHub.discover.featured')}</Eyebrow>
-          <h2 id="dc-featured" className="text-title font-semibold text-fg">
-            {specTitle(t, spec)}
-          </h2>
-          <p className="text-ui text-fg-muted">{t(`deckHub.discover.featuredBody.${pos}`)}</p>
-        </div>
-        <span className="flex shrink-0 flex-col items-end">
-          <span className="tabular text-numeral font-semibold text-fg">
-            {nf.format(deck.progress.total)}
-          </span>
-          <span className="text-caption text-fg-muted">
-            {t('deckHub.mine.allUnit')}
-          </span>
-        </span>
-      </div>
-      {sample.length > 0 && (
-        <Term as="p" italic className="text-fg-muted">
-          {sample.map((w) => w.lemma).join(' · ')}
-        </Term>
-      )}
-      <div className="flex flex-col gap-1.5">
-        <ProgressBar value={share} label={t('deckHub.discover.featured')} valueText={`%${share}`} />
-        <span className="text-meta text-fg-muted">
-          {t('deckHub.discover.knownLeft', { pct: share, left: nf.format(deck.progress.fresh) })}
-        </span>
-      </div>
-      <Link
-        to={specHref(spec)}
-        className={buttonClasses({
-          variant: 'primary',
-          className: 'w-full sm:w-auto sm:self-start',
-        })}
-      >
-        {t('deckHub.discover.inspect')}
-        <Icon name="arrow-right" size={18} />
-      </Link>
-    </Card>
+    <ChipRow label={label} className={cn('mt-2', className)}>
+      {decks.map((d) => (
+        <Link
+          key={specHref(d.spec)}
+          to={specHref(d.spec)}
+          className={buttonClasses({ variant: 'secondary', size: 'sm', className: 'shrink-0 snap-start' })}
+        >
+          {specTitle(t, d.spec)}
+        </Link>
+      ))}
+    </ChipRow>
   );
 }
 
-/** The most-used words in steps (100 … 3000): one row each, "Destende" when it is in Destelerim. */
-function TopSection({
-  decks,
-  inMine,
-}: {
-  decks: DeckCard[];
-  inMine: (s: SuggestedSpec) => boolean;
-}) {
+/** The featured deck for the learner's level: its name, a few words, how much is known. */
+function Featured({ deck, idx }: { deck: DeckCard; idx: OwnedIndex }) {
   const { t } = useTranslation();
-  const size = (d: DeckCard) => (d.spec as { size: TopSize }).size;
+  const sample = deck.words.filter((w) => deckWordStatus(w, idx) === 'new').slice(0, 5);
   return (
-    <section aria-labelledby="dc-top" className="flex flex-col gap-3">
-      <SectionHeader
-        id="dc-top"
-        title={t('deckHub.discover.top')}
-        description={t('deckHub.discover.topBody')}
-      />
-      <ListGroup aria-labelledby="dc-top">
-        {decks.map((d) => (
-          <ListRow
-            key={size(d)}
-            to={specHref(d.spec)}
-            leading={
-              <span
-                aria-hidden="true"
-                className="tabular flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-sunken text-meta font-semibold text-fg"
-              >
-                {nf.format(size(d))}
-              </span>
-            }
-            title={specTitle(t, d.spec)}
-            description={t('deckHub.discover.knownLeft', {
-              pct: knownPct(d),
-              left: nf.format(d.progress.fresh),
-            })}
-            trailing={
-              <span className="flex shrink-0 items-center gap-2">
-                {inMine(d.spec) && <Badge tone="accent">{t('deckHub.discover.inDeck')}</Badge>}
-                <Icon name="chevron-right" size={18} className="text-fg-subtle" />
-              </span>
-            }
-          />
-        ))}
-      </ListGroup>
+    <section
+      aria-labelledby="dc-featured"
+      className="flex flex-col rounded-sheet bg-accent-soft px-6 py-7 sm:px-8"
+    >
+      <p className="text-ui text-fg-muted">{t('deckHub.discover.featured')}</p>
+      <h2 id="dc-featured" className="mt-1 text-body font-semibold text-fg">
+        {specTitle(t, deck.spec)}
+      </h2>
+      {sample.length > 0 && (
+        <Term as="p" italic className="mt-2 text-lead text-fg">
+          {sample.map((w) => w.lemma).join(', ')}
+        </Term>
+      )}
+      <p className="mt-2 text-ui text-fg-muted">{knownLeftLine(t, deck.progress)}</p>
+      <Link
+        to={specHref(deck.spec)}
+        className={buttonClasses({
+          variant: 'primary',
+          size: 'lg',
+          className: 'mt-6 w-full sm:w-auto sm:self-start',
+        })}
+      >
+        {t('deckHub.discover.inspect')}
+      </Link>
     </section>
   );
 }
@@ -356,85 +300,30 @@ function PosSection({
     return out;
   }, [levelPos, idx, ambiguous]);
   return (
-    <section aria-labelledby="dc-pos" className="flex flex-col gap-3">
-      <SectionHeader
-        id="dc-pos"
-        title={t('deckHub.discover.byPos')}
-        description={
-          <span className="flex flex-col gap-1.5">
-            {t('deckHub.discover.posLegend')}
-            <span aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 text-caption">
-              {CEFR.map((lv) => (
-                <span key={lv} className="flex items-center gap-1">
-                  <span className="size-2 rounded-xs" style={{ background: levelColor(lv) }} />
-                  {lv}
-                </span>
-              ))}
-            </span>
-          </span>
-        }
-      />
-      <ul className="grid grid-cols-2 gap-3">
+    <section aria-labelledby="dc-pos">
+      <SectionHeader id="dc-pos" title={t('deckHub.discover.byPos')} className={HEAD} />
+      <ListGroup plain aria-labelledby="dc-pos">
         {CONTENT_POS.map((pos) => {
-          const byLevel = counts[pos];
-          const total = CEFR.reduce((n, lv) => n + byLevel[lv], 0);
           const spec: SuggestedSpec = { kind: 'pos', pos };
+          const words = examples[pos] ?? [];
           return (
-            <li key={pos}>
-              <Card
-                as={Link}
-                to={specHref(spec)}
-                interactive
-                padding="sm"
-                className="flex h-full flex-col gap-2"
-              >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-ui font-semibold text-fg">{specTitle(t, spec)}</span>
-                  <span className="tabular text-meta text-fg-muted">{nf.format(total)}</span>
-                </span>
-                <Term italic className="truncate text-meta text-fg-muted">
-                  {(examples[pos] ?? []).join(', ') || ' '}
-                </Term>
-                <SegBar
-                  label={CEFR.map((lv) => `${lv} ${nf.format(byLevel[lv])}`).join(', ')}
-                  parts={CEFR.map((lv) => ({ value: byLevel[lv], color: levelColor(lv) }))}
-                  height={6}
-                  gap={1}
-                  track="transparent"
-                />
-              </Card>
-            </li>
+            <ListRow
+              key={pos}
+              to={specHref(spec)}
+              gutter="page"
+              title={specTitle(t, spec)}
+              description={words.length > 0 ? <Words words={words} /> : undefined}
+              meta={nf.format(CEFR.reduce((n, lv) => n + counts[pos][lv], 0))}
+            />
           );
         })}
-      </ul>
-      {levelPos.length > 0 && (
-        <ChipRow label={t('deckHub.discover.byPos')} bleed={false}>
-          {levelPos.map((d) => (
-            <Link
-              key={specHref(d.spec)}
-              to={specHref(d.spec)}
-              className={buttonClasses({
-                variant: 'secondary',
-                size: 'sm',
-                className: 'shrink-0 snap-start rounded-full',
-              })}
-            >
-              {specTitle(t, d.spec)}
-              <span className="tabular font-normal text-fg-muted">
-                {nf.format(d.progress.total)}
-              </span>
-            </Link>
-          ))}
-        </ChipRow>
-      )}
+      </ListGroup>
+      {levelPos.length > 0 && <LevelLinks label={t('deckHub.discover.byPos')} decks={levelPos} />}
     </section>
   );
 }
 
-/**
- * "Kalıplar": one card per kind the bank has (phrasal verbs, collocations) with a few open
- * examples and how much is known, then a link per level.
- */
+/** "Kalıplar": one row per kind the bank has, with a few open examples, then a link per level. */
 function PhraseSection({
   groups,
   idx,
@@ -444,53 +333,23 @@ function PhraseSection({
 }) {
   const { t } = useTranslation();
   return (
-    <section aria-labelledby="dc-phrases" className="flex flex-col gap-3">
-      <SectionHeader
-        id="dc-phrases"
-        title={t('deckHub.discover.phrases')}
-        description={t('deckHub.discover.phrasesBody')}
-      />
+    <section aria-labelledby="dc-phrases">
+      <SectionHeader id="dc-phrases" title={t('deckHub.discover.phrases')} className={HEAD} />
       <ul className="flex flex-col gap-3">
         {groups.map(({ all, levels }) => {
-          const spec = all.spec as Extract<SuggestedSpec, { kind: 'phrases' }>;
           const open = all.words.filter((w) => deckWordStatus(w, idx) === 'new');
           const sample = (open.length >= 3 ? open : all.words).slice(0, 3).map((w) => w.lemma);
           return (
-            <li key={spec.phrase} className="flex flex-col gap-2">
-              <Card as={Link} to={specHref(spec)} interactive className="flex flex-col gap-2">
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className="text-ui font-semibold text-fg">{specTitle(t, spec)}</span>
-                  <span className="tabular text-meta text-fg-muted">
-                    {t('deckHub.discover.deckPct', {
-                      words: nf.format(all.progress.total),
-                      pct: knownPct(all),
-                    })}
-                  </span>
-                </span>
-                <Term italic className="truncate text-meta text-fg-muted">
-                  {sample.join(', ')}
-                </Term>
-                <QuietBar value={knownPct(all)} />
-              </Card>
+            <li key={specHref(all.spec)}>
+              <ListRow
+                to={specHref(all.spec)}
+                gutter="page"
+                title={specTitle(t, all.spec)}
+                description={<Words words={sample} />}
+                meta={nf.format(all.progress.total)}
+              />
               {levels.length > 1 && (
-                <ChipRow label={specTitle(t, spec)} bleed={false}>
-                  {levels.map((d) => (
-                    <Link
-                      key={specHref(d.spec)}
-                      to={specHref(d.spec)}
-                      className={buttonClasses({
-                        variant: 'secondary',
-                        size: 'sm',
-                        className: 'shrink-0 snap-start rounded-full',
-                      })}
-                    >
-                      {specTitle(t, d.spec)}
-                      <span className="tabular font-normal text-fg-muted">
-                        {nf.format(d.progress.total)}
-                      </span>
-                    </Link>
-                  ))}
-                </ChipRow>
+                <LevelLinks label={specTitle(t, all.spec)} decks={levels} className="mt-0" />
               )}
             </li>
           );
@@ -505,16 +364,13 @@ export function BankMissing({ download, onRetry }: { download: string; onRetry: 
   const { t } = useTranslation();
   if (download === 'running')
     return (
-      <Card className="flex items-center gap-3" role="status">
+      <p className="flex items-center gap-3 px-2 py-6 text-ui text-fg-muted" role="status">
         <Spinner />
-        <span className="text-ui text-fg-muted">{t('deckHub.discover.loading')}</span>
-      </Card>
+        {t('deckHub.discover.loading')}
+      </p>
     );
-  const quiet = download === 'offline' || download === 'no_backend';
   return (
     <EmptyState
-      tone={quiet ? 'card' : 'error'}
-      icon={quiet ? 'cloud' : 'alert'}
       title={t('wordBank.emptyTitle')}
       description={
         download === 'no_backend'
@@ -530,7 +386,6 @@ export function BankMissing({ download, onRetry }: { download: string; onRetry: 
           </Button>
         )
       }
-      className="rounded-card border border-border bg-surface"
     />
   );
 }

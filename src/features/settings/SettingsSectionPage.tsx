@@ -4,9 +4,11 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Navigate, useLocation, useParams } from 'react-router';
+import { cn } from '@/ui';
 import { SettingsFrame } from './SettingsFrame';
 import { SoloSectionContext } from './soloSection';
 import { isSettingsPage, legacyTarget, PAGE_CONTENT } from './settingsPages';
+import { useAppSettings } from './useAppSettings';
 
 /** Scroll to #anchor once the group has rendered (groups load their data first). */
 function useScrollToHash(hash: string) {
@@ -32,6 +34,7 @@ export function SettingsSectionPage() {
   const { t } = useTranslation();
   const { section } = useParams();
   const { hash } = useLocation();
+  const { settings } = useAppSettings();
   useScrollToHash(isSettingsPage(section) ? hash : '');
 
   if (!isSettingsPage(section)) {
@@ -50,15 +53,16 @@ export function SettingsSectionPage() {
           : { to: '/settings', label: t('settings.title') }
       }
     >
-      <SoloSectionContext.Provider value={!!solo}>
-        <div className="flex flex-col gap-8">
-          {parts.map((Part, i) => (
-            <Part key={i} />
-          ))}
-        </div>
-      </SoloSectionContext.Provider>
-      {!noSavedNote && (
-        <p className="mt-6 px-1 text-center text-meta text-fg-muted">
+      {/* Every group waits for the settings row, so none grows and pushes the next one down. */}
+      <div className={cn('flex flex-col gap-10', !settings && 'invisible')}>
+        {parts.map((Part, i) => (
+          <SoloSectionContext.Provider key={i} value={solo === 'first' ? i === 0 : !!solo}>
+            <Part />
+          </SoloSectionContext.Provider>
+        ))}
+      </div>
+      {settings && !noSavedNote && (
+        <p className="mt-6 px-2 text-meta text-fg-muted">
           {t('settings.index.savedNote')}
         </p>
       )}

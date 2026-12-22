@@ -31,7 +31,7 @@ async function extract(page: Page, text: string, title: string) {
   await expect(page.getByRole('status', { name: 'Eşitleme durumu: Eşitlendi' })).toBeVisible();
   await page.getByLabel('İngilizce metin').fill(text);
   await page.getByLabel('Başlık').fill(title);
-  await page.getByRole('button', { name: 'Kelimeleri çıkar' }).click();
+  await page.getByRole('button', { name: 'Metindeki yeni kelimeleri bul' }).click();
   await expect(page).toHaveURL(/\/import\//);
   await expect(page.getByTestId('smart-summary')).toBeVisible();
 }
@@ -51,7 +51,7 @@ test('B1 learner: "Senin için" by level, "Kolay" closed, "Biliyorum"; the known
   );
 
   await expect(page.getByTestId('smart-summary')).toHaveText(
-    'B1 seviyene göre bu metinde 24 aday: senin için 21, kolay 0, zaten bildiğin 0. Seviyenin bir üstünü aşan 3 aday önerilmedi.',
+    'B1 seviyene göre bu metinde 24 kelime: senin için 21, kolay 0, zaten bildiğin 0. Seviyenin çok üstünde olan 3 kelime önerilmedi.',
   );
   // 13 B1 + 1 B2 (10 %) + 1 lower = 15 pre-selected.
   await expect(page.getByText('15/21 seçili').first()).toBeVisible();
@@ -71,7 +71,11 @@ test('B1 learner: "Senin için" by level, "Kolay" closed, "Biliyorum"; the known
   await expect(page.getByRole('button', { name: /^Kolay \d+$/ })).toHaveCount(0);
   // Accessibility of the new sections, light and dark (the a11y sweep does not open a preview).
   for (const scheme of ['light', 'dark'] as const) {
+    // Loaded afresh in the theme: rows off screen (content-visibility) never finish a colour
+    // transition, so axe would read the previous theme's text colour on them.
     await page.emulateMedia({ colorScheme: scheme });
+    await page.reload();
+    await expect(page.getByText('15/21 seçili').first()).toBeVisible();
     await page.waitForTimeout(500);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -86,7 +90,7 @@ test('B1 learner: "Senin için" by level, "Kolay" closed, "Biliyorum"; the known
 
   // "Biliyorum": the word moves to "Biliyorsun" and is no longer selected.
   await page.getByRole('button', { name: 'widespread: biliyorum' }).click();
-  await expect(page.getByText('“widespread” bildiklerine eklendi').first()).toBeVisible();
+  await expect(page.getByText('“widespread” Bildiğim kelimeler\'e eklendi').first()).toBeVisible();
   await expect(page.getByText('14/21 seçili').first()).toBeVisible();
   await page.getByRole('button', { name: /^Biliyorsun \d+$/ }).click();
   await expect(
@@ -102,7 +106,7 @@ test('B1 learner: "Senin için" by level, "Kolay" closed, "Biliyorum"; the known
   expect(Object.keys(bodies[0] as object).sort()).toEqual(['chunk_hash', 'level', 'text']);
 
   await page.getByRole('button', { name: '14 kelimeyi ekle' }).click();
-  await expect(page).toHaveURL(/\/library/);
+  await expect(page).toHaveURL(/\/decks/);
   const list = page.getByRole('list', { name: 'Kelimeler' });
   await expect(list.getByRole('listitem')).toHaveCount(14);
   await expect(list.getByText('widespread', { exact: true })).toHaveCount(0);
@@ -158,7 +162,9 @@ test('"Kolay" is closed until opened, and show_easy_candidates opens it by defau
   await shots(page, 'preview-easy', easyToggle);
 
   await page.goto('/settings/calisma');
-  const toggle = page.getByRole('switch', { name: /Kolay adayları açık göster/ });
+  // Behind "Ayrıntılı ayarlar" (ADR 0092).
+  await page.getByRole('button', { name: 'Ayrıntılı ayarlar' }).click();
+  const toggle = page.getByRole('switch', { name: /Kolay kelimeleri de aç/ });
   await toggle.click();
   await expect(toggle).toBeChecked();
   await expect
@@ -193,7 +199,7 @@ test('vocabulary list: every entry is listed (above-level ones in their own clos
 
   // Nothing is hidden: the three C1/C2 entries are in "Seviyenin üstünde", not just counted.
   await expect(page.getByTestId('smart-summary')).toHaveText(
-    'B1 seviyene göre bu metinde 12 aday: senin için 9, kolay 0, zaten bildiğin 0.',
+    'B1 seviyene göre bu metinde 12 kelime: senin için 9, kolay 0, zaten bildiğin 0.',
   );
   await expect(page.getByText('6/12 seçili').first()).toBeVisible();
   const hard = page.getByRole('button', { name: /^Seviyenin üstünde \d+$/ });
@@ -205,8 +211,9 @@ test('vocabulary list: every entry is listed (above-level ones in their own clos
   // The list's own order inside "Senin için" (the pre-selected entries come first).
   const terms = await page
     .getByRole('list', { name: 'Senin için' })
-    .locator('li span[lang="en"].font-serif.font-semibold')
-    .allTextContents();
+    .getByTestId('candidate-row')
+    // The first English text of a row is its term.
+    .evaluateAll((rows) => rows.map((r) => r.querySelector('[lang="en"]')?.textContent));
   expect(terms.slice(0, 6)).toEqual([
     'give up',
     'come up with',

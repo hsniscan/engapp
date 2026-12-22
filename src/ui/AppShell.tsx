@@ -1,30 +1,18 @@
 import { useEffect, useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useOutlet } from 'react-router';
+import { useLocation, useOutlet } from 'react-router';
 import { cn } from './cn';
-import { Icon } from './Icon';
 import { isNavActive, type NavLinkItem } from './nav';
 import { SideRail, TabBar } from './TabBar';
-import { Tooltip } from './Tooltip';
 
 export interface AppShellProps {
-  /** Sync status indicator (side rail on wide screens, slim bar of immersive pages). */
+  /** Sync status indicator (side rail on wide screens). */
   syncSlot?: ReactNode;
   /**
-   * Immersive pages (a study session) hide the navigation and show a slim bar with a close
-   * link instead. Feature routes opt in through their route `handle`.
+   * Immersive pages (a study session, the level test, the reader) hide the navigation and draw
+   * their own top row (× and progress). Feature routes opt in through their route `handle`.
    */
   immersive?: boolean;
-  /**
-   * Immersive pages that draw their own top bar (close, progress): the shell draws none.
-   */
-  ownTopBar?: boolean;
-  /**
-   * Where the immersive bar's close (✕) link goes and what it is called. Default: home,
-   * "Oturumu bitir" (review, practice, level test). One close control per screen: immersive
-   * pages do not draw their own back link.
-   */
-  exit?: { to: string; label: string };
   /** The raised (+) of the tab bar: opens the Add sheet. */
   onAdd?: () => void;
   /** The Add sheet is open (for aria-expanded on the (+)). */
@@ -39,15 +27,13 @@ export interface AppShellProps {
 }
 
 /**
- * Application frame. Phones: no top bar (every screen draws its own header) and a bottom tab
- * bar of five: Bugün · Kelimelerim · (+) · Keşfet · Profil. ≥768 px: a left rail; ≥1024 px the
+ * Application frame. Phones: no top bar (every screen draws its own header) and a floating
+ * bar: Bugün · Kelimeler · Oku and the (+). ≥768 px: a left rail; ≥1024 px the
  * rail widens to a labelled sidebar. The (+) opens the Add sheet, it is not a page.
  */
 export function AppShell({
   syncSlot,
   immersive = false,
-  ownTopBar = false,
-  exit,
   onAdd,
   addOpen,
   addSection = false,
@@ -91,23 +77,6 @@ export function AppShell({
         />
       )}
 
-      {immersive && !ownTopBar && (
-        <header className="safe-top sticky top-0 z-20 border-b border-border bg-canvas">
-          <div className="mx-auto flex h-14 items-center gap-2 px-2 sm:px-4">
-            <Tooltip content={exit?.label ?? t('review.endSession')}>
-              <Link
-                to={exit?.to ?? '/'}
-                aria-label={exit?.label ?? t('review.endSession')}
-                className="inline-flex size-11 items-center justify-center rounded-full text-fg-muted hover:bg-hover hover:text-fg"
-              >
-                <Icon name="x" size={22} />
-              </Link>
-            </Tooltip>
-            <div className="ml-auto flex items-center gap-1">{syncSlot}</div>
-          </div>
-        </header>
-      )}
-
       <main
         id="main"
         ref={mainRef}
@@ -115,7 +84,7 @@ export function AppShell({
         className={cn(
           'outline-none',
           !immersive &&
-            'safe-top pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+1.5rem)] md:pb-0',
+            'safe-top pb-[calc(var(--nav-height)+env(safe-area-inset-bottom)+3rem)] md:pb-0',
         )}
       >
         {/* CSS-only page enter (keyed by path; no exit wait, so a switch never lags). */}

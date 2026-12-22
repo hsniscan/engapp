@@ -9,7 +9,7 @@
 
 import type Anthropic from '@anthropic-ai/sdk';
 import { z } from 'zod';
-import { answerText, type ModelMessage } from '../../supabase/functions/_shared/image-prompt.ts';
+import { answerText, type ModelMessage } from '../../supabase/functions/_shared/claude-message.ts';
 import {
   GRADED_CHECK_VERSION,
   GRADED_PROMPT_VERSION,

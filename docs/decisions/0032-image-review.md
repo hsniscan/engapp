@@ -1,5 +1,7 @@
 # 0032 — Picture review screen ("Görsel onayı")
 
+> **Superseded (2026-12-21):** pictures were removed, see [0091](0091-remove-pictures.md).
+
 ## Context
 
 v0.4 İP4. New pictures arrive with status `review` (decision 0031); the owner approves,

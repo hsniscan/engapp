@@ -61,7 +61,7 @@ settings) produced every interval and stage table in it.
    `stageRuleNoticePending` / `markStageRuleNoticeSeen`).
 8. **Button labels.** `formatNextInterval(ms)` (v0.5.2: `nextIntervalParts`, the words from i18n, ADR 0062) returns "10 dk", "3 sa", "yarın", "3 gün",
    "1 hafta", "13 gün", "1,5 ay", "6 ay", "1,5 yıl". Each `previewIntervals` entry gains
-   `stageAfter`. The UI draws the arrow line with `stageChangeLabel(cardStage(card), stageAfter)`.
+   `stageAfter`. (The arrow line under the answer buttons went with ADR 0092.)
 9. **The forecast** (`src/domain/forecast.ts`) walks each branch's ramp counter and applies the
    same caps. The future is always after the release, so it always applies them.
 

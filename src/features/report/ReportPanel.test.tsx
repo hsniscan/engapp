@@ -71,14 +71,14 @@ describe('weekly report tab', () => {
       report('2026-10-05', 'Önceki haftanın yorumu.', { active_days: 3, reviews: 90 }),
     ]);
     renderRoute(<ReportPanel onOpen={noop} />);
-    const card = await screen.findByRole('region', { name: 'Geçen haftanın raporu' });
+    const card = await screen.findByRole('region', { name: 'Geçen hafta' });
     expect(within(card).getByText('12 Ekim – 18 Ekim')).toBeInTheDocument();
     expect(within(card).getByText('5 / 7')).toBeInTheDocument();
     expect(within(card).getByText('212')).toBeInTheDocument();
     expect(within(card).getByText('64 dk')).toBeInTheDocument();
     expect(within(card).getByText('%85')).toBeInTheDocument();
-    expect(within(card).getByText('En çok zorlandığın: C1 (seviye), %70')).toBeInTheDocument();
-    expect(within(card).getByText('En iyi hatırladığın: Seyahat (konu), %95')).toBeInTheDocument();
+    expect(within(card).getByText('En çok zorlandığın: C1 kelimeler, %70')).toBeInTheDocument();
+    expect(within(card).getByText('En iyi hatırladığın: Seyahat konusundaki kelimeler, %95')).toBeInTheDocument();
     expect(within(card).getByText('Haftada çalışma günü: 5 / 6')).toBeInTheDocument();
     expect(within(card).getByTestId('report-comment')).toHaveTextContent(
       'C1 kelimeleri biraz zorluyor',
@@ -116,7 +116,7 @@ describe('weekly report tab', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Sınırı 6 yap' }));
     await waitFor(async () => expect((await db.settings.get('settings'))?.daily_new_limit).toBe(6));
     expect(
-      await screen.findByText('Günlük yeni kart sınırın artık 6.', { selector: 'p' }),
+      await screen.findByText('Günlük yeni kelime sınırın artık 6.', { selector: 'p' }),
     ).toBeInTheDocument();
   });
 
@@ -128,7 +128,7 @@ describe('weekly report tab', () => {
     renderRoute(<ReportPanel onOpen={noop} />);
     const focus = await screen.findByTestId('report-focus');
     expect(
-      await within(focus).findByText('Günlük yeni kart sınırın zaten 4; değiştirmen gerekmiyor.'),
+      await within(focus).findByText('Günlük yeni kelime sınırın zaten 4; değiştirmen gerekmiyor.'),
     ).toBeInTheDocument();
     expect(within(focus).queryByRole('button', { name: /Sınırı/ })).toBeNull();
   });
@@ -149,13 +149,13 @@ describe('weekly report tab', () => {
 });
 
 describe('goals', () => {
-  it('are set in the dialog with a suggestion and shown as rings', async () => {
+  it('are set in the dialog with a suggestion and shown as bars', async () => {
     await updateSettings({ timezone: 'Europe/Istanbul' });
     renderRoute(<GoalsSection />);
     expect(await screen.findByText(/Kendine bir hedef koy/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Hedef koy' }));
     const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).getByText(/Önerimiz: 4 gün/)).toBeInTheDocument();
+    expect(within(dialog).getByText(/Önerimiz: 4 gün\. \S/)).toBeInTheDocument();
     await userEvent.click(
       within(dialog).getByRole('button', { name: 'Öneriyi kullan: Haftada çalışma günü' }),
     );
@@ -189,7 +189,7 @@ describe('goals', () => {
       goals: { week_active_days: 5, day_minutes: 20, target_level: 'C1' },
     });
     renderRoute(<GoalsSection />);
-    await user.click(await screen.findByRole('button', { name: 'Hedefleri değiştir' }));
+    await user.click(await screen.findByRole('button', { name: 'Değiştir' }));
     let dialog = await screen.findByRole('dialog');
     const day = within(dialog).getByLabelText('Günlük hedef (dakika)');
     expect(day).toHaveValue('20');
@@ -213,7 +213,7 @@ describe('goals', () => {
     ).toBeInTheDocument();
 
     // Daily minutes follow the same validation; the levels offered are those above B1.
-    await user.click(screen.getByRole('button', { name: 'Hedefleri değiştir' }));
+    await user.click(screen.getByRole('button', { name: 'Değiştir' }));
     dialog = await screen.findByRole('dialog');
     const day2 = within(dialog).getByLabelText('Günlük hedef (dakika)');
     await user.clear(day2);
@@ -238,7 +238,7 @@ describe('goals', () => {
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
 
     // "Hedefleri kaldır" clears every goal, the home ones too.
-    await user.click(screen.getByRole('button', { name: 'Hedefleri değiştir' }));
+    await user.click(screen.getByRole('button', { name: 'Değiştir' }));
     dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: 'Hedefleri kaldır' }));
     await waitFor(async () => expect((await db.settings.get('settings'))?.goals).toBeNull());

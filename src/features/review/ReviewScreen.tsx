@@ -6,42 +6,33 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation, useSearchParams } from 'react-router';
-import { db, getSettings, getSlowThresholds, logError, setCardRest } from '@/data';
-import { isSlowAnswer, type SlowThresholds } from '@/domain/pace';
-import { STUDY_MODE_CARD_TYPES, type StudyMode } from '@/domain/studyMode';
+import { useLocation, useSearchParams } from 'react-router';
+import { db, getSettings, getPaceThresholds, logError, setCardRest } from '@/data';
+import { isSlowAnswer, knewItRating, type PaceThresholds } from '@/domain/pace';
+import type { StudyMode } from '@/domain/studyMode';
 import type { Id, RatingValue } from '@/domain/types';
-import { getNextDue, cfgOf } from '@/features/home/queries';
-import { nextDueText } from '@/features/home/nextDueText';
 import { AfterAgainBar, LeechSheet } from '@/features/leech';
 import { requestSync } from '@/sync';
 import {
   Badge,
   Button,
-  buttonClasses,
-  Card,
   DropdownMenu,
-  EmptyState,
-  Icon,
   IconButton,
   ProgressBar,
-  Skeleton,
   setToastLimit,
   toast,
-  Tooltip,
 } from '@/ui';
-import { ClozeStudy } from './ClozeStudy';
-import { DictationStudy } from './DictationStudy';
-import { emptyTitle, modeText } from './modeText';
-import { flipsWithSpace, learnedInSession, resetChoiceCandidates } from './study';
+import { CardInfoDialog } from './CardInfo';
+import { modeText } from './modeText';
+import { flipsWithSpace, learnedInSession, resetChoiceCandidates, wordShows } from './study';
 import { EditSheet } from './EditSheet';
-import { type KindProps, RecognitionStudy } from './kinds';
-import { ProductionStudy } from './ProductionStudy';
+import type { KindProps } from './kinds';
+import { StudyKind } from './StudyKind';
+import { StudyClose } from './CloseRow';
 import { SessionSummary } from './SessionSummary';
-import { modeLeft, useTodayStudy } from './studyModes';
-import { useStudyTick } from './studyClock';
-import { DEFAULT_LEARN_AHEAD_MS } from '@/domain/queue';
+import { StudyEmpty } from './StudyEmpty';
 import { StudyFrame } from './StudyFrame';
+import { CardPlaceholder, StudySkeleton } from './StudySkeleton';
 import { useReviewSession } from './useReviewSession';
 import { prefetchPronunciations } from './pronunciation';
 import { useSpeech } from './useSpeech';
@@ -84,11 +75,11 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   );
   const settings = useLiveQuery(() => getSettings(), []);
   // B6: the user's own answer pace, read once per session.
-  const [slowAfter, setSlowAfter] = useState<SlowThresholds | null>(null);
+  const [pace, setPace] = useState<PaceThresholds | null>(null);
   useEffect(() => {
     let live = true;
-    void getSlowThresholds()
-      .then((v) => live && setSlowAfter(v))
+    void getPaceThresholds()
+      .then((v) => live && setPace(v))
       .catch(() => {});
     return () => {
       live = false;
@@ -96,8 +87,14 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   }, []);
   const speech = useSpeech(settings?.voice ?? 'en-US');
   const [editOpen, setEditOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   // "Bu karta başka yoldan bakalım" (v0.3 İP6): which card, and whether it opens on the picker.
-  const [leech, setLeech] = useState<{ cardId: Id; startWith: 'paths' | 'picker' } | null>(null);
+  // `hideTerm`: opened from the menu before the answer shows, so the sheet does not name the word.
+  const [leech, setLeech] = useState<{
+    cardId: Id;
+    startWith: 'paths' | 'picker';
+    hideTerm?: boolean;
+  } | null>(null);
   const leechRef = useRef(leech);
   // Cards the leech sheet suspended: the session moves on by itself, without "kart gitti".
   const leechHandled = useRef(new Set<Id>());
@@ -139,8 +136,10 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   // Move focus sensibly for keyboard users after showing the answer and answering.
   useEffect(() => {
     const target = focusAfter.current;
+    // The next card is still being read: the focus waits for it.
+    if (target === 'show' && !currentId) return;
     focusAfter.current = null;
-    if (target === 'ratings') ratingGroupRef.current?.focus();
+    if (target === 'ratings') ratingGroupRef.current?.focus({ preventScroll: true });
     else if (target === 'show') showAnswerRef.current?.focus();
   }, [state.flipped, currentId]);
 
@@ -199,16 +198,18 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       if (editOpenRef.current || leechRef.current || target?.closest(KEY_SCOPE_IGNORE)) return;
       const s = stateRef.current;
       if (e.key === ' ' || e.code === 'Space') {
-        // A focused button or link keeps its native Space activation.
-        if (target?.closest('button, a')) return;
+        // A focused button or link keeps its native Space activation; "Cevabı göster" is the
+        // shortcut itself (a native click would count as a tap, tapGuard).
+        const control = target?.closest('button, a');
+        if (control && control !== showAnswerRef.current) return;
         if (s.phase === 'card' && !s.flipped && s.current && flipsWithSpace(s.current.view)) {
           e.preventDefault();
-          session.flip('flip');
+          if (session.flip('flip', 'key')) focusAfter.current = 'ratings';
         }
       } else if (e.key >= '1' && e.key <= '4') {
         if (s.phase === 'card' && s.flipped) {
           e.preventDefault();
-          session.answer(Number(e.key) as RatingValue);
+          if (session.answer(Number(e.key) as RatingValue, 'key')) focusAfter.current = 'show';
         }
       } else if (e.key === 'z' || e.key === 'Z' || e.code === 'KeyZ') {
         if (s.canUndo) {
@@ -245,6 +246,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
     <LeechSheet
       cardId={leech?.cardId ?? null}
       startWith={leech?.startWith}
+      hideTerm={leech?.hideTerm}
       onOpenChange={(open) => {
         if (open) return;
         setLeech(null);
@@ -259,36 +261,28 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
     />
   );
 
-  if (state.phase === 'loading')
-    return (
-      <>
-        <CloseRow />
-        <StudySkeleton />
-      </>
-    );
+  if (state.phase === 'loading') return <StudySkeleton />;
 
   if (state.phase === 'done') {
     const answers = session.getAnswers();
     if (answers.length === 0)
       return (
-        <>
-          <CloseRow />
-          <StudyEmpty
-            studyMode={studyMode}
-            ahead={ahead}
-            deckName={deckName ?? null}
-            canUndo={state.canUndo}
-            onUndo={doUndo}
-          />
-        </>
+        <StudyEmpty
+          studyMode={studyMode}
+          ahead={ahead}
+          deckId={deckId}
+          deckNew={deckNew}
+          deckSeed={deckSeed}
+          deckName={deckName ?? null}
+          canUndo={state.canUndo}
+          onUndo={() => void doUndo()}
+        />
       );
     return (
       <>
-        <CloseRow />
-        {afterAgain && (
-          <div className="mx-auto w-full max-w-(--page-reading) px-4 pt-3 sm:px-6">{afterAgain}</div>
-        )}
         <SessionSummary
+          notice={afterAgain}
+          extra={ahead || !!deckId}
           answers={answers}
           start={start}
           settled={session.settled}
@@ -330,6 +324,8 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       <div className="flex h-14 items-center gap-2">
         <StudyClose />
         <ProgressBar
+          size="md"
+          className="ml-1.5"
           value={state.cardsDone}
           max={Math.max(1, total)}
           label={t('a11y.progress')}
@@ -341,7 +337,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         />
         <span
           aria-hidden="true"
-          className="tabular shrink-0 pl-1 text-meta font-semibold text-fg-muted"
+          className="shrink-0 pl-1.5 text-ui text-fg-muted"
           data-testid="study-progress"
         >
           {state.cardsDone} / {total}
@@ -366,12 +362,18 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
                 disabled: !state.canUndo,
                 onSelect: () => void doUndo(),
               },
+              { label: t('study.info.menu'), icon: 'info', onSelect: () => setInfoOpen(true) },
               { label: t('review.edit'), icon: 'pencil', onSelect: () => setEditOpen(true) },
               {
                 label: t('leech.menu'),
                 icon: 'layers',
                 onSelect: () =>
-                  current && setLeech({ cardId: current.view.card.id, startWith: 'paths' }),
+                  current &&
+                  setLeech({
+                    cardId: current.view.card.id,
+                    startWith: 'paths',
+                    hideTerm: !wordShows(current.view, state.flipped),
+                  }),
               },
               { label: t('review.suspend'), icon: 'pause', onSelect: () => void doSuspend() },
             ]}
@@ -402,29 +404,22 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       speech: speak,
       revealed: state.flipped,
       onReveal: (viaKeyboard, mode) => {
-        if (viaKeyboard) focusAfter.current = 'ratings';
-        session.flip(mode);
+        // Enter in the answer field is deliberate; Enter on "Cevabı göster" stays a tap.
+        const shown = session.flip(mode, mode === 'typed' && viaKeyboard ? 'key' : 'tap');
+        // A typed or picked answer: its field or button is gone, the result takes the focus.
+        if (shown && (viaKeyboard || mode === 'typed' || mode === 'choice')) focusAfter.current = 'ratings';
+        return shown;
       },
-      slow: isSlowAnswer(state.revealMs, current.view.card.card_type, slowAfter),
+      slow: isSlowAnswer(state.revealMs, current.view.card.card_type, state.answerMode ?? 'flip', pace),
+      knew: knewItRating(state.revealMs, current.view.card, state.answerMode ?? 'flip', pace),
       onAnswer: (rating, viaKeyboard) => {
-        if (viaKeyboard) focusAfter.current = 'show';
-        session.answer(rating);
+        if (session.answer(rating) && viaKeyboard) focusAfter.current = 'show';
       },
       ratingRef: ratingGroupRef,
       showRef: showAnswerRef,
       frame,
     };
-    const { card, note } = current.view;
-    const Kind =
-      note.term_type === 'contrast'
-        ? RecognitionStudy
-        : card.card_type === 'production' || card.card_type === 'image'
-          ? ProductionStudy
-          : card.card_type === 'cloze' && current.view.cloze
-            ? ClozeStudy
-            : card.card_type === 'dictation' && current.view.cloze
-              ? DictationStudy
-              : RecognitionStudy;
+    const { card } = current.view;
     content = (
       <div
         key={card.id + ':' + state.answered}
@@ -432,7 +427,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         data-flipped={state.flipped}
         className="contents"
       >
-        <Kind {...kp} />
+        <StudyKind {...kp} />
       </div>
     );
   }
@@ -444,8 +439,17 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         view={current?.view ?? null}
         open={editOpen}
         onOpenChange={setEditOpen}
+        revealed={state.flipped}
         onSaved={() => void session.refreshCurrent()}
       />
+      {current && (
+        <CardInfoDialog
+          view={current.view}
+          revealed={state.flipped}
+          open={infoOpen}
+          onOpenChange={setInfoOpen}
+        />
+      )}
       {leechSheet}
     </>
   );
@@ -454,197 +458,4 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
 /** The screen-reader title of a session without a study mode (never "Tekrar", the button). */
 function sessionTitle(t: TFunction, ahead: boolean): string {
   return ahead ? t('review.aheadBadge') : t('study.mode.mixed.name');
-}
-
-function CardPlaceholder() {
-  return (
-    <div
-      aria-busy="true"
-      className="flex min-h-[min(52dvh,26rem)] flex-1 flex-col items-center justify-center gap-4 rounded-card border border-border bg-surface-raised shadow-raised"
-    >
-      <Skeleton className="h-9 w-40" />
-      <Skeleton className="w-56" />
-    </div>
-  );
-}
-
-/**
- * "Oturumu bitir" (×): the study screen draws its own top row (route handle ownTopBar), so the
- * close button sits beside the progress as on the boards, with no second bar above it.
- */
-function StudyClose() {
-  const { t } = useTranslation();
-  return (
-    <Tooltip content={t('review.endSession')}>
-      <Link
-        to="/"
-        aria-label={t('review.endSession')}
-        data-testid="study-close"
-        className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors duration-(--duration-micro) hover:bg-hover hover:text-fg"
-      >
-        <Icon name="x" size={22} />
-      </Link>
-    </Tooltip>
-  );
-}
-
-/** The top row outside a running session (loading, nothing to study, the summary). */
-function CloseRow() {
-  return (
-    <div className="safe-top mx-auto flex h-14 w-full max-w-(--page-reading) items-center px-4 sm:px-6">
-      <StudyClose />
-    </div>
-  );
-}
-
-function StudySkeleton() {
-  const { t } = useTranslation();
-  return (
-    <div className="mx-auto flex w-full max-w-(--page-reading) flex-col px-4 pt-3 sm:px-6 sm:pt-5">
-      <h1 className="sr-only">{t('study.title')}</h1>
-      <p className="sr-only" role="status">
-        {t('common.loading')}
-      </p>
-      <div className="mb-4 flex h-11 items-center">
-        <Skeleton className="h-1 w-full" />
-      </div>
-      <CardPlaceholder />
-    </div>
-  );
-}
-
-/** Links to the other study modes that still have cards today. */
-export function OtherModes({ current }: { current?: StudyMode }) {
-  const { t } = useTranslation();
-  const study = useTodayStudy();
-  if (!study) return null;
-  const { counts } = study;
-  const left = modeLeft;
-  // Modes with cards studiable now (a mode whose steps come back later is not offered yet).
-  const others = study.modes.filter((m) => m !== current && modeLeft(counts[m]) > 0);
-  if (!others.length) return null;
-  return (
-    <Card className="flex w-full flex-col gap-2 text-left">
-      <h2 className="text-meta font-semibold text-fg-muted">{t('study.empty.others')}</h2>
-      {others.map((m) => (
-        <Link
-          key={m}
-          to={`/study?mode=${m}`}
-          className={buttonClasses({ variant: 'secondary', fullWidth: true })}
-          data-testid={`study-other-${m}`}
-        >
-          {t('study.empty.otherCount', { mode: modeText(t, m, 'name'), count: left(counts[m]) })}
-        </Link>
-      ))}
-    </Card>
-  );
-}
-
-function StudyEmpty({
-  studyMode,
-  ahead,
-  deckName,
-  canUndo,
-  onUndo,
-}: {
-  studyMode?: StudyMode;
-  ahead: boolean;
-  /** A deck-scoped session (Desteler → "Çalış"). */
-  deckName: string | null;
-  canUndo: boolean;
-  onUndo: () => void;
-}) {
-  const { t } = useTranslation();
-  const [wakeAt, setWakeAt] = useState<number | null>(null);
-  // v0.5.2: when the next learning step falls due while this screen is open (or the app comes
-  // back), the screen offers to go on ("Devam et") instead of staying on "9 dk sonra".
-  const tick = useStudyTick([wakeAt]);
-  const study = useTodayStudy();
-  const resumeCount = ahead || deckName || !study ? 0 : studyMode ? modeLeft(study.counts[studyMode]) : study.ready;
-  const info = useLiveQuery(async () => {
-    const [next, settings, anyNote] = await Promise.all([
-      // A mode's empty screen counts that mode's cards only ("Yarın 3 kart" in Dikte).
-      getNextDue(Date.now(), studyMode && !ahead ? STUDY_MODE_CARD_TYPES[studyMode] : undefined),
-      getSettings(),
-      db.notes.filter((n) => n.deleted_at === null).first(),
-    ]);
-    return { next, tz: cfgOf(settings).timezone, hasCards: !!anyNote, now: Date.now() };
-  }, [studyMode, ahead, tick]);
-  const later = info?.next.kind === 'later' ? info.next.at - DEFAULT_LEARN_AHEAD_MS : null;
-  if (later !== wakeAt) setWakeAt(later);
-  if (!info) return <StudySkeleton />;
-  const title = !info.hasCards
-    ? t('review.noCardsTitle')
-    : ahead
-      ? t('review.aheadEmptyTitle')
-      : deckName
-        ? t('study.empty.deck', { name: deckName })
-        : studyMode
-          ? emptyTitle(t, studyMode)
-          : t('review.emptyTitle');
-  const description = !info.hasCards
-    ? t('review.noCardsBody')
-    : studyMode === 'production'
-      ? t('study.empty.productionBody')
-      : nextDueText(t, info.next, info.now, info.tz);
-  return (
-    <div className="mx-auto w-full max-w-(--page-reading) px-4 pt-6 sm:px-6 md:pt-12">
-      <h1 className="sr-only">
-        {studyMode ? modeText(t, studyMode, 'name') : sessionTitle(t, ahead)}
-      </h1>
-      <EmptyState
-        tone="card"
-        icon={info.hasCards ? 'check' : 'cards'}
-        title={title}
-        description={description}
-        action={
-          <>
-            {info.hasCards ? (
-              <>
-                {resumeCount > 0 ? (
-                  <Link
-                    to={`/study?mode=${studyMode ?? 'mixed'}`}
-                    data-testid="study-resume"
-                    className={buttonClasses({ size: 'lg', className: 'min-w-60' })}
-                  >
-                    {t('study.empty.resume', { count: resumeCount })}
-                  </Link>
-                ) : (
-                  info.next.kind === 'later' &&
-                  !ahead && (
-                    <p className="text-meta text-fg-muted" data-testid="study-waiting">
-                      {t('study.empty.waitingHint')}
-                    </p>
-                  )
-                )}
-                {studyMode && !ahead && <OtherModes current={studyMode} />}
-                <Link
-                  to="/study/more"
-                  className={buttonClasses({
-                    variant: resumeCount > 0 ? 'secondary' : 'primary',
-                    size: 'lg',
-                    className: 'min-w-60',
-                  })}
-                >
-                  {t('review.moreStudy')}
-                </Link>
-                <Link to="/" className={buttonClasses({ variant: 'ghost', className: 'min-w-60' })}>
-                  {t('review.backHome')}
-                </Link>
-              </>
-            ) : (
-              <Link to="/add" className={buttonClasses({ size: 'lg', className: 'min-w-60' })}>
-                {t('review.addCards')}
-              </Link>
-            )}
-            {canUndo && (
-              <Button variant="ghost" leadingIcon="undo" onClick={onUndo}>
-                {t('review.undoLast')}
-              </Button>
-            )}
-          </>
-        }
-      />
-    </div>
-  );
 }

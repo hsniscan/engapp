@@ -39,6 +39,15 @@ describe('next due (summary and Bugün)', () => {
     expect(await getNextDue(NOW + 11 * MIN)).toEqual({ kind: 'date', day: '2026-12-26' });
   });
 
+  it('a removed picture card never announces work (ADR 0091)', async () => {
+    await db.cards.bulkAdd([
+      makeCard({ note_id: 'a', card_type: 'image', state: CardState.Relearning, due: NOW + 10 * MIN }),
+      makeCard({ note_id: 'b', card_type: 'image', state: CardState.New, due: NOW }),
+      makeCard({ note_id: 'c', card_type: 'image', state: CardState.Review, due: NOW + 3 * DAY }),
+    ]);
+    expect(await getNextDue(NOW)).toEqual({ kind: 'none' });
+  });
+
   it('a resting card does not hide the next real card', async () => {
     await db.cards.bulkAdd([
       makeCard({

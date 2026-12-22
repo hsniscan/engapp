@@ -43,7 +43,7 @@ describe('progress page', () => {
     const list = within(first).getByRole('list', { name: 'Neler, ne zaman açılır' });
     expect(within(list).getByText('Haftalık rapor')).toBeInTheDocument();
     expect(within(list).getByText('10 cevap sonra')).toBeInTheDocument();
-    expect(screen.getByRole('region', { name: 'Devamlılık' })).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: 'Seri' })).toBeInTheDocument();
     // No wall of zeros.
     expect(screen.queryByRole('region', { name: 'Öğrendiğin kelimeler' })).toBeNull();
     expect(screen.queryByTestId('hard-tile')).toBeNull();
@@ -66,7 +66,7 @@ describe('progress page', () => {
     const list = within(stages).getByRole('list', { name: 'Kelimelerin aşamalara göre dağılımı' });
     const items = within(list).getAllByRole('listitem');
     expect(items.map((li) => li.textContent?.split('(')[0]?.trim())).toEqual([
-      'Öğreniyor1',
+      'Öğreniyorsun1',
       'Pekişiyor1',
       'Öğrenildi1',
       'Kalıcı1',
@@ -82,12 +82,12 @@ describe('progress page', () => {
     const user = userEvent.setup();
     const { router } = renderRoute(<ProgressPage />, { path: '/progress' });
     expect(await screen.findByRole('heading', { level: 1, name: 'İlerleme' })).toBeInTheDocument();
-    expect(await screen.findByRole('region', { name: 'Devamlılık' })).toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: 'Seri' })).toBeInTheDocument();
     const hard = screen.getByTestId('hard-tile');
     expect(hard).toHaveTextContent('Zorlandıkların');
     // Nothing to practise: no link to an empty practice round.
     expect(hard.tagName).not.toBe('A');
-    expect(hard).toHaveTextContent('Şu an çalışılacak yok');
+    expect(hard).toHaveTextContent('Şu an çalışılacak kelime yok');
     expect(screen.getByText('Hatırlama')).toBeInTheDocument();
     expect(screen.getByText(/20 cevap daha verince/)).toBeInTheDocument();
     // No report yet: says when it comes instead of a link to an empty tab.

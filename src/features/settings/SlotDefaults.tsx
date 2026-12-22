@@ -2,7 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { pendingChangesCount } from '@/data';
-import { Button, Icon, buttonClasses } from '@/ui';
+import { Button, buttonClasses } from '@/ui';
 import { useUserId } from './useAppSettings';
 
 export function DefaultAccount() {
@@ -10,11 +10,8 @@ export function DefaultAccount() {
   const userId = useUserId();
   const guest = userId === null || userId === undefined;
   return (
-    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+    <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center">
       <div className="flex flex-1 items-center gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface-sunken text-fg-muted">
-          <Icon name="user" size={22} />
-        </span>
         <div className="flex min-w-0 flex-col">
           <p className="font-medium text-fg">
             {guest ? t('settings.account.guest') : t('settings.account.signedIn')}
@@ -39,7 +36,7 @@ export function DefaultSync() {
   const pending = useLiveQuery(() => pendingChangesCount(), []) ?? 0;
   const guest = !userId;
   return (
-    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:p-5">
+    <div className="flex flex-col gap-4 px-5 py-4 sm:flex-row sm:items-center">
       <div className="flex min-w-0 flex-1 flex-col">
         <p className="font-medium text-fg">
           {guest ? t('settings.sync.off') : t('sync.pending', { count: pending })}
@@ -48,7 +45,7 @@ export function DefaultSync() {
           {guest ? t('settings.sync.offHint') : t('settings.sync.lastNever')}
         </p>
       </div>
-      <Button variant="secondary" leadingIcon="refresh" disabled className="shrink-0">
+      <Button variant="secondary" disabled className="shrink-0">
         {t('sync.syncNow')}
       </Button>
     </div>

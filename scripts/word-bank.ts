@@ -8,7 +8,7 @@
  *   node scripts/word-bank.ts submit [--max 10000] [--dry-run]
  *       Stores the rows the lexicon covers, then sends the rest as one Message Batch after
  *       reserving its upper-bound cost on the monthly Claude budget (80 % of
- *       CLAUDE_MONTHLY_CREDIT_USD, shared with the picture jobs).
+ *       CLAUDE_MONTHLY_CREDIT_USD, shared with the graded library).
  *   node scripts/word-bank.ts collect
  *       Reads finished batches: settles the real cost, checks the answers, stores new meanings
  *       in the lexicon and the bank rows; rejected answers are asked again next run.
@@ -25,12 +25,12 @@
  *
  * Environment: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, ANTHROPIC_API_KEY (submit/collect;
  * missing: skipped with a notice), CLAUDE_WORDBANK_MODEL (else CLAUDE_CHECK_MODEL, else the
- * default Haiku from image-models.ts), CLAUDE_WORDBANK_REVIEW_MODEL (review; else the default
- * Sonnet from image-models.ts), CLAUDE_MONTHLY_CREDIT_USD. Secrets are read from the
+ * default Haiku from claude-models.ts), CLAUDE_WORDBANK_REVIEW_MODEL (review; else the default
+ * Sonnet from claude-models.ts), CLAUDE_MONTHLY_CREDIT_USD. Secrets are read from the
  * environment only and never printed.
  */
 import { parseArgs } from 'node:util';
-import { haveClaudeKey, log, serviceClient } from './lib/image-env.ts';
+import { haveClaudeKey, log, serviceClient } from './lib/claude-env.ts';
 import { runCollect, runPlan, runSubmit } from './lib/word-bank-jobs.ts';
 import { reviewDepsFromEnv, wordBankDepsFromEnv, wordBankModel } from './lib/word-bank-env.ts';
 import { runReviewCollect, runReviewSubmit } from './lib/word-bank-review.ts';

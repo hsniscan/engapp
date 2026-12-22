@@ -45,30 +45,33 @@ export function Toaster() {
             {icon && (
               <span
                 className={cn(
-                  'mt-0.5 flex size-5 items-center justify-center rounded-full bg-fg-inverse',
+                  'flex size-5 shrink-0 items-center justify-center rounded-full bg-fg-inverse',
                   toneColor[tone],
                 )}
               >
                 <Icon name={icon} size={16} strokeWidth={2} />
               </span>
             )}
-            <div className="flex min-w-0 flex-1 flex-col gap-0.5 py-0.5">
-              <RadixToast.Title className="text-ui font-medium">{item.title}</RadixToast.Title>
-              {item.description && (
-                <RadixToast.Description className="text-meta opacity-80">
-                  {item.description}
-                </RadixToast.Description>
+            {/* Large text: the action goes under the words when both do not fit on a line. */}
+            <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-3">
+              <div className="flex min-w-[min(100%,8rem)] flex-1 flex-col gap-0.5 py-0.5">
+                <RadixToast.Title className="text-ui font-medium wrap-break-word">{item.title}</RadixToast.Title>
+                {item.description && (
+                  <RadixToast.Description className="max-h-[40dvh] overflow-y-auto text-meta wrap-break-word opacity-80">
+                    {item.description}
+                  </RadixToast.Description>
+                )}
+              </div>
+              {item.action && (
+                <RadixToast.Action
+                  altText={item.action.altText ?? item.action.label}
+                  onClick={item.action.onClick}
+                  className="hit-44 -ml-3 min-h-9 rounded-full px-3 text-left text-ui font-semibold text-accent-on-inverse hover:bg-fg-inverse/10 focus-visible:outline-fg-inverse"
+                >
+                  {item.action.label}
+                </RadixToast.Action>
               )}
             </div>
-            {item.action && (
-              <RadixToast.Action
-                altText={item.action.altText ?? item.action.label}
-                onClick={item.action.onClick}
-                className="hit-44 h-9 shrink-0 rounded-sm px-3 text-ui font-semibold text-accent-on-inverse hover:bg-fg-inverse/10 focus-visible:outline-fg-inverse"
-              >
-                {item.action.label}
-              </RadixToast.Action>
-            )}
             <RadixToast.Close
               aria-label={t('a11y.dismiss')}
               className="hit-44 flex size-9 shrink-0 items-center justify-center rounded-full opacity-70 hover:opacity-100 focus-visible:outline-fg-inverse"
@@ -81,7 +84,8 @@ export function Toaster() {
       <RadixToast.Viewport
         className={cn(
           'fixed inset-x-0 z-50 mx-auto flex w-full max-w-md flex-col gap-2 px-4 outline-none',
-          'bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+12px)] md:right-6 md:bottom-6 md:left-auto md:mx-0 md:px-0',
+          // --toast-bottom: a screen with its own bottom bar (the study session) lifts toasts above it.
+          'bottom-[var(--toast-bottom,calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+12px))] md:right-6 md:bottom-[var(--toast-bottom,1.5rem)] md:left-auto md:mx-0 md:px-0',
         )}
       />
     </RadixToast.Provider>

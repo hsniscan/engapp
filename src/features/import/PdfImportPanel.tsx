@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { logError } from '@/data';
 import { chunkText } from '@/domain/chunking';
 import { CaptureActions } from '@/features/add/CaptureActions';
-import { Button, Icon, IconTile, ProgressBar, Spinner, TextField, cn } from '@/ui';
+import { Button, ProgressBar, TextField, cn } from '@/ui';
 import { ActiveJobs } from './JobCard';
 import { MAX_PDF_BYTES, PdfError, extractPdfText, type PdfErrorCode } from './pdf';
 import { MAX_IMPORT_CHARS } from './shared';
@@ -120,54 +120,30 @@ function PdfImportForm() {
           onDragLeave={() => setDragging(false)}
           onDrop={onDrop}
           className={cn(
-            'flex flex-col items-center rounded-card border border-dashed px-6 py-10 text-center transition-colors duration-(--duration-micro)',
-            dragging ? 'border-accent bg-accent-soft' : 'border-border-strong/60 bg-surface',
+            'flex flex-col items-start gap-5 rounded-card px-6 py-7 transition-colors duration-(--duration-micro)',
+            dragging ? 'bg-accent-soft' : 'bg-surface',
           )}
         >
-          <span
-            aria-hidden="true"
-            className="mb-4 flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent-text"
-          >
-            <Icon name="upload" size={24} />
-          </span>
-          <p className="hidden text-title font-semibold text-fg pointer-fine:block">
+          <p className="hidden text-body font-semibold text-fg pointer-fine:block">
             {t('importer.pdf.drop')}
           </p>
-          <p className="mt-1 mb-4 hidden text-meta text-fg-muted pointer-fine:block">
-            {t('importer.pdf.or')}
-          </p>
           {fileInput}
-          <Button size="lg" leadingIcon="file" onClick={() => inputRef.current?.click()}>
+          <Button size="lg" onClick={() => inputRef.current?.click()}>
             {t('importer.pdf.pick')}
           </Button>
-          <p className="mt-4 max-w-xs text-meta text-fg-muted">
-            {t('importer.pdf.hint', { mb: MB })}
-          </p>
+          <p className="max-w-prose text-ui text-fg-muted">{t('importer.pdf.hint', { mb: MB })}</p>
         </div>
         {state.phase === 'error' &&
           (state.code === 'no_text' ? (
-            <div
-              role="alert"
-              className="flex items-start gap-3 rounded-inner bg-surface-sunken px-4 py-3"
-            >
-              <Icon name="info" size={20} className="mt-0.5 shrink-0 text-fg-muted" />
-              <div className="flex flex-col gap-0.5">
-                <p className="text-ui font-medium text-fg">{t('importer.pdf.noText')}</p>
-                <p className="text-meta text-fg-muted">
-                  <span className="font-medium text-fg">{state.name}</span> —{' '}
-                  {t('importer.pdf.noTextBody')}
-                </p>
-              </div>
+            <div role="alert" className="flex flex-col gap-1 px-2">
+              <p className="text-body font-semibold text-fg">{t('importer.pdf.noText')}</p>
+              <p className="text-ui wrap-anywhere text-fg-muted">
+                {state.name}: {t('importer.pdf.noTextBody')}
+              </p>
             </div>
           ) : (
-            <p
-              role="alert"
-              className="flex items-start gap-2 rounded-inner bg-danger-soft px-4 py-3 text-meta text-danger-text"
-            >
-              <Icon name="alert" size={18} className="mt-px shrink-0" />
-              <span>
-                <span className="font-semibold">{state.name}:</span> {errorText(state.code)}
-              </span>
+            <p role="alert" className="px-2 text-ui wrap-anywhere text-danger-text">
+              {state.name}: {errorText(state.code)}
             </p>
           ))}
       </div>
@@ -176,14 +152,8 @@ function PdfImportForm() {
 
   if (state.phase === 'reading') {
     return (
-      <div
-        role="status"
-        className="flex flex-col gap-3 rounded-card border border-border bg-surface px-5 py-6"
-      >
-        <div className="flex items-center gap-3">
-          <Spinner size={20} />
-          <p className="min-w-0 flex-1 truncate text-ui font-medium text-fg">{state.name}</p>
-        </div>
+      <div role="status" className="flex flex-col gap-3 px-2">
+        <p className="truncate text-lead font-semibold text-fg">{state.name}</p>
         <ProgressBar
           value={state.done}
           max={Math.max(1, state.total)}
@@ -195,7 +165,7 @@ function PdfImportForm() {
               : t('importer.pdf.readingStart')
           }
         />
-        <p className="tabular text-meta text-fg-muted">
+        <p className="tabular text-ui text-fg-muted">
           {state.total
             ? t('importer.pdf.reading', { done: state.done, total: state.total })
             : t('importer.pdf.readingStart')}
@@ -206,11 +176,10 @@ function PdfImportForm() {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex flex-wrap items-start gap-x-3 gap-y-1 rounded-card border border-border bg-surface px-4 py-4 sm:px-5">
-        <IconTile icon="file" tone="accent" />
+      <div className="flex flex-wrap items-start gap-x-3 gap-y-1 px-2">
         <div className="flex min-w-40 flex-1 basis-40 flex-col gap-0.5">
-          <p className="truncate text-ui font-medium text-fg">{state.name}</p>
-          <p className="tabular text-meta text-fg-muted">
+          <p className="truncate text-lead font-semibold text-fg">{state.name}</p>
+          <p className="tabular text-ui text-fg-muted">
             {t('importer.pdf.summary', {
               pages: state.pages,
               chars: state.text.length.toLocaleString('tr'),
@@ -223,7 +192,7 @@ function PdfImportForm() {
           variant="ghost"
           size="sm"
           onClick={() => inputRef.current?.click()}
-          className="shrink-0 max-sm:ms-10"
+          className="-mx-4 shrink-0"
         >
           {t('importer.pdf.change')}
         </Button>

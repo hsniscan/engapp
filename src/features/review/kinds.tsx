@@ -3,10 +3,10 @@
 import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
-import { Rating, type AnswerMode, type RatingValue } from '@/domain/types';
-import { Button } from '@/ui';
+import { type AnswerMode, type RatingValue } from '@/domain/types';
 import type { SpeakProps } from './CardFaces';
 import { RatingBar } from './RatingBar';
+import { ShowAnswer } from './ShowAnswer';
 import { BackRegion, RecognitionBack, RecognitionFront } from './StudyCards';
 
 export interface KindProps {
@@ -14,13 +14,19 @@ export interface KindProps {
   speech: SpeakProps;
   /** The answer side is showing (session state "flipped"). */
   revealed: boolean;
-  /** Show the answer side; `mode`: picked from choices, typed and checked, or flipped (default). */
-  onReveal: (viaKeyboard: boolean, mode?: AnswerMode) => void;
+  /**
+   * Show the answer side; `mode`: picked from choices, typed and checked, or flipped (default).
+   * False when it was a stray tap: the front stays as it is. `viaKeyboard` with 'typed' is Enter
+   * in the answer field, which is never a stray tap.
+   */
+  onReveal: (viaKeyboard: boolean, mode?: AnswerMode) => boolean;
   /**
    * v0.5.3 B6 (ADR 0071): the answer side came very late for this user and this format
    * (domain/pace.ts): a right answer then suggests Zor.
    */
   slow: boolean;
+  /** What "Bildim" stores: Zor, İyi or Kolay from the answer's pace (ADR 0092). */
+  knew: RatingValue;
   onAnswer: (rating: RatingValue, viaKeyboard: boolean) => void;
   ratingRef: Ref<HTMLDivElement>;
   showRef: Ref<HTMLButtonElement>;
@@ -28,7 +34,7 @@ export interface KindProps {
   frame: (body: ReactNode, footer: ReactNode, scrollLabel?: string) => ReactNode;
 }
 
-/** Kelime çalışma: the word, then its meaning, then the four buttons. */
+/** Kelime çalışma: the word, then its meaning, then "Bilemedim" / "Bildim". */
 export function RecognitionStudy({
   view,
   speech,
@@ -38,11 +44,10 @@ export function RecognitionStudy({
   ratingRef,
   showRef,
   frame,
-  slow,
+  knew,
 }: KindProps) {
   const { t } = useTranslation();
   if (revealed) {
-    // B6: a self-rated card has no check; a very slow flip only marks Zor (no "Devam").
     return frame(
       <BackRegion>
         <p className="sr-only" role="status">
@@ -52,30 +57,18 @@ export function RecognitionStudy({
       </BackRegion>,
       <RatingBar
         ref={ratingRef}
-        view={view}
+        knew={knew}
         onAnswer={onAnswer}
-        suggested={slow ? Rating.Hard : null}
-        primary={false}
       />,
       t('study.scrollCard'),
     );
   }
   return frame(
     <RecognitionFront view={view} speech={speech} onFlip={() => onReveal(false)} />,
-    <div className="flex flex-col items-center gap-2">
-      <Button
-        ref={showRef}
-        variant="secondary"
-        size="lg"
-        fullWidth
-        onClick={(e) => onReveal(e.detail === 0)}
-      >
-        {t('review.showAnswer')}
-      </Button>
-      <p className="text-meta text-fg-muted">
-        <span className="pointer-fine:hidden">{t('study.tapCard')}</span>
-        <span className="hidden pointer-fine:inline">{t('study.spaceKey')}</span>
-      </p>
-    </div>,
+    <ShowAnswer
+      ref={showRef}
+      hint={t(view.note.term_type === 'contrast' ? 'study.askSelf' : 'study.askMeaning')}
+      onShow={(viaKeyboard) => onReveal(viaKeyboard)}
+    />,
   );
 }

@@ -24,8 +24,8 @@ import {
   reserveUsd,
   roundUsd,
   tokenBound,
-} from '../../supabase/functions/_shared/image-models.ts';
-import type { CalledMessage } from '../../supabase/functions/_shared/image-pipeline.ts';
+} from '../../supabase/functions/_shared/claude-models.ts';
+import type { CalledMessage } from '../../supabase/functions/_shared/claude-message.ts';
 import {
   GRADED_CHECK_VERSION,
   GRADED_PROMPT_VERSION,
@@ -45,7 +45,7 @@ import {
   type TextBudget,
 } from '../../supabase/functions/_shared/text-budget.ts';
 import { ttsObjectPath, ttsRequest } from '../../supabase/functions/_shared/tts-contract.ts';
-import type { BatchApi, BatchResult, Log } from './image-jobs.ts';
+import type { BatchApi, BatchResult, Log } from './batch-api.ts';
 import { planMissing, type ExistingSlot, type PlanTargets } from './graded-plan.ts';
 import {
   buildCheckRequest,

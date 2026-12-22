@@ -1,18 +1,21 @@
 import type { ElementType, ReactNode } from 'react';
 import { cn } from './cn';
 
+/** The look of a section title, for a heading that cannot use SectionHeader itself. */
+export const sectionTitleClass = 'text-body font-semibold text-fg';
+
 export interface EyebrowProps {
   children: ReactNode;
   className?: string;
   as?: ElementType;
 }
 
-/** The one small label above a title or a group (12 px, semibold, tracked caps, muted). */
+/** The one small label above a title or a group (13 px, sentence case, muted). */
 export function Eyebrow({ children, className, as: Comp = 'p' }: EyebrowProps) {
   return (
     <Comp
       className={cn(
-        'text-caption font-semibold tracking-[0.08em] text-fg-muted uppercase',
+        'text-meta text-fg-muted',
         className,
       )}
     >
@@ -33,7 +36,10 @@ export interface SectionHeaderProps {
   className?: string;
 }
 
-/** Title of a section inside a page: 20 px semibold sans, optional eyebrow/description/action. */
+/**
+ * Title of a section inside a page or a sheet: 16 px semibold sans, as in the "Oku" sample. The
+ * serif is for page, sheet and dialog titles only (ADR 0092).
+ */
 export function SectionHeader({
   title,
   as: H = 'h2',
@@ -44,15 +50,16 @@ export function SectionHeader({
   className,
 }: SectionHeaderProps) {
   return (
-    <div className={cn('mb-3 flex items-center justify-between gap-3', className)}>
-      <div className="flex min-w-0 flex-col gap-1">
+    <div className={cn('mb-3 flex flex-wrap items-center justify-between gap-x-3 px-2', className)}>
+      {/* With large text the action goes under the title instead of squeezing it. */}
+      <div className="flex min-w-0 flex-[1_1_7rem] flex-col gap-1">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <H id={id} className="text-title font-semibold text-fg">
+        <H id={id} className={sectionTitleClass}>
           {title}
         </H>
         {description && <p className="text-meta text-fg-muted">{description}</p>}
       </div>
-      {action && <div className="-mr-2 flex shrink-0 items-center">{action}</div>}
+      {action && <div className="flex shrink-0 items-center">{action}</div>}
     </div>
   );
 }

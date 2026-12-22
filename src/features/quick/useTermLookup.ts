@@ -49,8 +49,11 @@ export interface TermLookup {
   addError: string | null;
 }
 
-/** The lookup and "Karta ekle" for one term ('' = nothing to look up yet). */
-export function useTermLookup(term: string): TermLookup {
+/**
+ * The lookup and "Karta ekle" for one term ('' = nothing to look up yet). `ask: false` keeps to
+ * what this device knows: no download and no AI while the user may still be typing.
+ */
+export function useTermLookup(term: string, { ask = true }: { ask?: boolean } = {}): TermLookup {
   const { t } = useTranslation();
   const auth = useAuth();
   const online = useOnline();
@@ -72,7 +75,7 @@ export function useTermLookup(term: string): TermLookup {
   const mine = answer?.term === term ? answer : null;
   const aiSenses = mine?.senses ?? null;
   const nothingHere =
-    !!term && local !== undefined && local.origin === 'none' && local.mine.length === 0;
+    ask && !!term && local !== undefined && local.origin === 'none' && local.mine.length === 0;
   // A Turkish word ("çalışmak") that nothing on the device knows is not sent to the AI and
   // never asks a guest to sign in: the field wants the English word (ekle.md #9).
   const turkish = nothingHere && looksTurkishTerm(term);

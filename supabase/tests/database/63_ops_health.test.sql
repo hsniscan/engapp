@@ -3,7 +3,7 @@
 -- closed to clients.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(8);
 
 set local role service_role;
 select ok((select count(*) from public.ops_health() where check_name in ('text_budget', 'image_budget', 'db_size')) = 3,
@@ -19,6 +19,16 @@ select is((select status from public.ops_health() where check_name = 'text_budge
 select public.job_heartbeat('db-backup', 'ok', '{}'::jsonb);
 select is((select status from public.ops_health() where check_name = 'job_db-backup'), 'ok',
   'a fresh backup heartbeat is ok');
+-- The picture job is gone (decision 0091): 20261221000100 deletes its heartbeat, because any row
+-- that stays in job_runs is reported for ever.
+select is((select count(*)::int from public.ops_health() where check_name = 'job_images'), 0,
+  'the removed picture job is not reported');
+reset role;
+insert into public.job_runs (job, status, last_run_at, last_ok_at)
+  values ('old-job', 'ok', now() - interval '40 days', now() - interval '40 days');
+set local role service_role;
+select is((select status from public.ops_health() where check_name = 'job_old-job'), 'warn',
+  'a row of a job that stopped running warns until it is deleted');
 
 reset role;
 set local role authenticated;

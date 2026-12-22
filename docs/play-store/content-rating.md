@@ -45,7 +45,7 @@ tier for children's data, teacher-approved programme rules), which Engapp does n
 ## AI-generated content
 
 Engapp generates content with AI (meanings, example sentences, memory hints, theme groups, the
-weekly report comment, and in v0.4 word images). Play's AI-generated content policy asks for:
+weekly report comment). Play's AI-generated content policy asks for:
 
 - **No prohibited content:** prompts ask only for dictionary-style output on the word given; the
   output is validated against a schema on the server before it is stored (`supabase/functions/_shared/*`).

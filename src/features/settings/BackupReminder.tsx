@@ -63,7 +63,6 @@ export function BackupReminder() {
   return (
     <HomeNote
       titleId="backup-reminder-title"
-      icon="file"
       data-testid="backup-reminder"
       title={last ? t('backup.reminderTitle', { when: relativeDays(last) }) : t('backup.reminderNever')}
       onClose={() => {
@@ -74,7 +73,6 @@ export function BackupReminder() {
         <Button
           size="sm"
           variant="tonal"
-          leadingIcon="file"
           loading={busy}
           onClick={async () => {
             setBusy(true);

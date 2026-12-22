@@ -6,6 +6,7 @@ import type { Page } from '@playwright/test';
 import { buildBackup } from '../../src/domain/backup.ts';
 import { applyRating, createScheduler, emptyFsrs } from '../../src/domain/fsrs.ts';
 import { encodeHlc } from '../../src/domain/hlc.ts';
+import { TAP_GUARD_MS } from '../../src/domain/tapGuard.ts';
 import type { Card, Note, RatingValue, ReviewLog, Sense } from '../../src/domain/types.ts';
 import { dumpTables, expect, test } from './support/app.ts';
 import { buildSeedBackup } from './support/seed.ts';
@@ -148,9 +149,12 @@ test('the 6th lapse is flagged in the session with at least 3 paths; only the us
 
   await page.goto('/review');
   // Forget "bank" for the 6th time.
-  await page.getByRole('button', { name: 'Cevabı göster', disabled: false }).click();
+  const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
+  await expect(show).toBeVisible();
+  await page.waitForTimeout(TAP_GUARD_MS); // a tap right after the card appears is ignored
+  await show.click();
   await expect(page.locator('[data-card-type]')).toContainText('bank');
-  await expect(page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Hatırladın mı?' })).toBeVisible();
   await page.locator('body').press('1');
 
   const flag = page.getByTestId('leech-flag');
@@ -197,10 +201,11 @@ test('the 6th lapse is flagged in the session with at least 3 paths; only the us
 
   // The card rests 30 days: Bugün does not promise it "10 dk sonra" (review 2026-11-26 #3).
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Bugünlük tamam', level: 2 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Bugünlük tamam', level: 1 })).toBeVisible();
   await expect(page.getByRole('status').filter({ hasText: /^Sıradaki çalışma: / })).toBeVisible();
-  await expect(page.getByText(/Sıradaki kart .* sonra|Yarın \d+ kart planlı/)).toHaveCount(0);
+  await expect(page.getByText(/Sıradaki kart .* sonra|Yarın \d+ kelime var/)).toHaveCount(0);
 
-  // A guest never talks to the backend.
-  expect(backend.calls).toEqual([]);
+  // A guest sends nothing of theirs to the server; the only call allowed is the public word
+  // bank read the background prefetch makes when the app is idle (v0.5.3 A2, ADR 0072).
+  expect(backend.calls.filter((c) => c.name !== '/rest/v1/word_bank')).toEqual([]);
 });

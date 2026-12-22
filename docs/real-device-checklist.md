@@ -71,25 +71,16 @@ Google hesabı** hazır olsun (son bölümde silinecek; kendi hesabını kullanm
 | [ ] | Bir bağlantıyı paylaş | Yalnızca sayfanın başlığı görünür | |
 | [ ] | Uygulama kapalıyken paylaş | Yine doğru ekran açılır | |
 
-## 7. Görseller internetsiz
-
-| ✓ | Ne yap | Ne olmalı | Not |
-|---|---|---|---|
-| [ ] | İnternet açıkken görselli bir kartın arka yüzünü aç | Görsel anlamın yanında görünür | |
-| [ ] | Uçak modunda aynı kartı aç | Görsel yine görünür | |
-| [ ] | Kelimenin ayrıntısında Görsel → "Görseli gizle" | Görsel kartlarında görünmez; "Görseli göster" geri getirir | |
-
-## 8. Koyu tema
+## 7. Koyu tema
 
 | ✓ | Ne yap | Ne olmalı | Not |
 |---|---|---|---|
 | [ ] | Ayarlar → Görünüm → Tema → Koyu | Bütün ekranlar koyu; okunmayan yazı yok | |
-| [ ] | Görselli bir karta bak | Görsel koyu zeminde de net | |
 | [ ] | Telefonun üst çubuğu (saat, pil) | Tema rengine uyar, yazılar okunur | |
 | [ ] | Tema → Sistem, telefonu koyu moda al | Uygulama da koyu olur | |
 | [ ] | Telefonun geri tuşu her ekranda | Bir önceki ekrana döner; ana sayfada uygulama arka plana geçer. Simgeye dokununca hemen kaldığın yerde açılır (açılış ekranı yok) | |
 
-## 9. Hesap silme (yalnızca deneme hesabıyla)
+## 8. Hesap silme (yalnızca deneme hesabıyla)
 
 | ✓ | Ne yap | Ne olmalı | Not |
 |---|---|---|---|
@@ -98,7 +89,7 @@ Google hesabı** hazır olsun (son bölümde silinecek; kendi hesabını kullanm
 | [ ] | Deneme hesabıyla tekrar gir | Boş başlar: eski kelimeler yok | |
 | [ ] | Kendi hesabınla tekrar gir | Kendi kartların yerinde | |
 
-## 10. Fotoğraftan metin (v0.5, ölçüt 4)
+## 9. Fotoğraftan metin (v0.5, ölçüt 4)
 
 | ✓ | Ne yap | Ne olmalı | Not |
 |---|---|---|---|
@@ -112,7 +103,7 @@ Not: belleği az olan telefonlarda sistem, kamera açıkken Engapp'i kapatabilir
 fotoğraf kaybolur (Android WebView'in bilinen sınırı). Bu olursa "Galeriden seç" ile aynı
 fotoğrafı seç.
 
-## 11. Ana ekran widget'ı (v0.5)
+## 10. Ana ekran widget'ı (v0.5)
 
 | ✓ | Ne yap | Ne olmalı | Not |
 |---|---|---|---|
@@ -125,7 +116,7 @@ fotoğrafı seç.
 | [ ] | Telefonu koyu moda al | Widget'lar koyu olur; yazılar okunur | |
 | [ ] | Uygulamayı açmadan gece yarısını (gün başlangıç saatini) geçir, sabah bak | Yeni günün sayısı ve kelimesi görünür (en fazla 30 dakika gecikmeyle) | |
 
-## 12. Bildirimden cevap (v0.5)
+## 11. Bildirimden cevap (v0.5)
 
 | ✓ | Ne yap | Ne olmalı | Not |
 |---|---|---|---|
@@ -138,7 +129,7 @@ fotoğrafı seç.
 | [ ] | Telefonu yeniden başlat (hatırlatma saati gelmeden) | Hatırlatma yine zamanında gelir | |
 | [ ] | "Bildirimden cevap ver"i kapat, yeni bir hatırlatma bekle | Düz hatırlatma gelir, kelime sorulmaz | |
 
-## 13. Android 16
+## 12. Android 16
 
 | ✓ | Ne yap | Ne olmalı | Not |
 |---|---|---|---|
@@ -146,7 +137,7 @@ fotoğrafı seç.
 | [ ] | Ekranın kenarından geri kaydır (geri hareketi) | Açık pencereyi kapatır, yoksa bir önceki ekrana döner; ana sayfada çıkar | |
 | [ ] | Tablet ya da katlanır telefonda yan çevir | Ekran bozulmadan döner | |
 
-## 14. R2 ses (v0.5, ölçüt 12)
+## 13. R2 ses (v0.5, ölçüt 12)
 
 Sesler Cloudflare'e taşındıktan sonra ([setup-backend.md](setup-backend.md), bölüm 19.7) bir kez.
 

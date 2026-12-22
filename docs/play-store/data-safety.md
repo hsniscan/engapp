@@ -105,9 +105,6 @@ If the project moves to the paid Gemini tier (Google does not use paid-tier prom
 products), these three rows can change to "Shared: No"; update the privacy policy at the same
 time.
 
-Not shared: the word images (v0.4 İP3) send only shared dictionary data (lemma, part of speech,
-Turkish gloss, drawing hint) to Anthropic, never anything from a user's account.
-
 ## 3. Other answers on the same page
 
 - **Is data collection required?** No: guest mode works without an account. Each type above is

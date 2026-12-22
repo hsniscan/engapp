@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { dayMinutesGoal, targetLevel } from '@/domain/goals';
+import { dayMinutesGoal } from '@/domain/goals';
 import { settingsSchema } from '@/domain/schemas';
-import { greetingKey, homeDate } from './greeting';
+import { homeDate } from './greeting';
 import { weekDots } from './todayQueries';
 
 describe('home header', () => {
   const at = (iso: string) => Date.parse(iso);
-  it('greets by the hour in the user’s time zone', () => {
-    expect(greetingKey(at('2026-10-25T06:00:00Z'), 'Europe/Istanbul')).toBe('today.greetMorning');
-    expect(greetingKey(at('2026-10-25T10:00:00Z'), 'Europe/Istanbul')).toBe('today.greetDay');
-    expect(greetingKey(at('2026-10-25T16:00:00Z'), 'Europe/Istanbul')).toBe('today.greetEvening');
-    expect(greetingKey(at('2026-10-25T21:30:00Z'), 'Europe/Istanbul')).toBe('today.greetNight');
-  });
   it('writes the date as on the board', () => {
     expect(homeDate(at('2026-10-25T16:00:00Z'), 'Europe/Istanbul')).toBe('Pazar, 25 Ekim');
   });
@@ -45,12 +39,7 @@ describe('week dots', () => {
   });
 });
 
-describe('level goal', () => {
-  it('aims for the next level unless a target is set', () => {
-    expect(targetLevel(null, 'B1')).toBe('B2');
-    expect(targetLevel({ target_level: 'C1' }, 'B1')).toBe('C1');
-    expect(targetLevel(undefined, 'C2')).toBe('C2');
-  });
+describe('daily goal', () => {
   it('accepts only a valid daily minutes goal', () => {
     expect(dayMinutesGoal({ day_minutes: 15 })).toBe(15);
     expect(dayMinutesGoal({ day_minutes: 0 })).toBeNull();

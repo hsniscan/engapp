@@ -26,8 +26,6 @@ import {
   Button,
   Card,
   Checkbox,
-  Eyebrow,
-  Icon,
   ProgressBar,
   Select,
   Spinner,
@@ -88,12 +86,12 @@ export function AnkiImportPage() {
       <div className="flex flex-col gap-6">
         {state.phase === 'pick' && <PickStep error={state.error} onFile={(f) => void read(f)} />}
         {state.phase === 'reading' && (
-          <Card role="status" className="flex items-center gap-3">
+          <div role="status" className="flex items-center gap-3 px-2">
             <Spinner size={20} />
             <p className="min-w-0 flex-1 truncate text-ui font-medium text-fg">
               {t('anki.reading', { name: state.name })}
             </p>
-          </Card>
+          </div>
         )}
         {state.phase === 'review' && (
           <ReviewStep
@@ -104,11 +102,8 @@ export function AnkiImportPage() {
           />
         )}
         {state.phase === 'importing' && (
-          <Card role="status" className="flex flex-col gap-3">
-            <div className="flex items-center gap-3">
-              <Spinner size={20} />
-              <p className="min-w-0 flex-1 truncate text-ui font-medium text-fg">{state.name}</p>
-            </div>
+          <div role="status" className="flex flex-col gap-3 px-2">
+            <p className="truncate text-lead font-semibold text-fg">{state.name}</p>
             <ProgressBar
               value={state.done}
               max={Math.max(1, state.total)}
@@ -118,7 +113,7 @@ export function AnkiImportPage() {
             <p className="tabular text-meta text-fg-muted">
               {t('anki.importing', { done: n(state.done), total: n(state.total) })}
             </p>
-          </Card>
+          </div>
         )}
         {state.phase === 'done' && (
           <DoneStep
@@ -168,21 +163,12 @@ function PickStep({
         onDragLeave={() => setDragging(false)}
         onDrop={onDrop}
         className={cn(
-          'flex flex-col items-center rounded-card border border-dashed px-6 py-10 text-center transition-colors duration-(--duration-micro)',
-          dragging ? 'border-accent bg-accent-soft' : 'border-border-strong/60 bg-surface',
+          'flex flex-col items-start gap-5 rounded-card px-6 py-7 transition-colors duration-(--duration-micro)',
+          dragging ? 'bg-accent-soft' : 'bg-surface',
         )}
       >
-        <span
-          aria-hidden="true"
-          className="mb-4 flex size-14 items-center justify-center rounded-full bg-accent-soft text-accent-text"
-        >
-          <Icon name="layers" size={24} />
-        </span>
-        <p className="hidden text-title font-semibold text-fg pointer-fine:block">
+        <p className="hidden text-body font-semibold text-fg pointer-fine:block">
           {t('anki.pick.drop')}
-        </p>
-        <p className="mt-1 mb-4 hidden text-meta text-fg-muted pointer-fine:block">
-          {t('anki.pick.or')}
         </p>
         <input
           ref={inputRef}
@@ -195,21 +181,14 @@ function PickStep({
           data-testid="anki-file"
           onChange={(e) => pick(e.target.files)}
         />
-        <Button size="lg" leadingIcon="file" onClick={() => inputRef.current?.click()}>
+        <Button size="lg" wrap onClick={() => inputRef.current?.click()}>
           {t('anki.pick.button')}
         </Button>
-        <p className="mt-4 max-w-xs text-meta text-fg-muted">{t('anki.pick.hint', { mb: MB })}</p>
+        <p className="max-w-prose text-ui text-fg-muted">{t('anki.pick.hint', { mb: MB })}</p>
       </div>
       {error && (
-        <p
-          role="alert"
-          className="flex items-start gap-2 rounded-inner bg-danger-soft px-4 py-3 text-meta text-danger-text"
-        >
-          <Icon name="alert" size={18} className="mt-px shrink-0" />
-          <span className="min-w-0 break-words">
-            <span className="font-semibold">{error.name}:</span>{' '}
-            {t(`anki.errors.${error.code}`, { mb: MB })}
-          </span>
+        <p role="alert" className="px-2 text-ui wrap-anywhere text-danger-text">
+          {error.name}: {t(`anki.errors.${error.code}`, { mb: MB })}
         </p>
       )}
     </div>
@@ -260,10 +239,10 @@ function ReviewStep({
   };
 
   return (
-    <div className="flex flex-col gap-5">
-      <Card className="flex flex-col gap-1">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-1 px-2">
         <p className="min-w-0 truncate text-meta text-fg-muted">{name}</p>
-        <p className="text-title font-semibold text-fg" data-testid="anki-summary">
+        <p className="text-lead font-semibold text-fg" data-testid="anki-summary">
           {t('anki.summary', {
             notes: n(summary.notes),
             cards: n(summary.cards),
@@ -275,22 +254,16 @@ function ReviewStep({
             {t('anki.media', { count: summary.mediaFiles, n: n(summary.mediaFiles) })}
           </p>
         )}
-      </Card>
+      </div>
 
-      <div
-        role="note"
-        className="flex items-start gap-3 rounded-inner bg-warn-soft px-4 py-3 text-warn-text"
-      >
-        <Icon name="info" size={20} className="mt-0.5 shrink-0" />
-        <div className="flex flex-col gap-0.5">
-          <p className="text-ui font-semibold">{t('anki.fsrs.title')}</p>
-          <p className="text-meta">{t('anki.fsrs.body')}</p>
-        </div>
+      <div role="note" className="flex flex-col gap-1 px-2">
+        <p className="text-body font-semibold text-fg">{t('anki.fsrs.title')}</p>
+        <p className="text-ui text-fg-muted">{t('anki.fsrs.body')}</p>
       </div>
 
       <section aria-labelledby="anki-mapping" className="flex flex-col gap-4">
-        <div className="flex flex-col gap-1">
-          <h2 id="anki-mapping" className="text-title font-semibold text-fg">
+        <div className="flex flex-col gap-1 px-2">
+          <h2 id="anki-mapping" className="text-body font-semibold text-fg">
             {t('anki.mapping.title')}
           </h2>
           <p className="text-ui text-fg-muted">{t('anki.mapping.intro')}</p>
@@ -315,18 +288,18 @@ function ReviewStep({
           />
         ))}
         {cloze > 0 && (
-          <p className="text-meta text-fg-muted">
+          <p className="px-2 text-ui text-fg-muted">
             {t('anki.mapping.cloze', { count: cloze, n: n(cloze) })}
           </p>
         )}
       </section>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+        <Button size="lg" wrap disabled={!ok} onClick={submit}>
+          {t('anki.submit', { count: total, n: n(total) })}
+        </Button>
         <Button variant="ghost" onClick={onCancel}>
           {t('anki.cancel')}
-        </Button>
-        <Button size="lg" disabled={!ok} onClick={submit}>
-          {t('anki.submit', { count: total, n: n(total) })}
         </Button>
       </div>
     </div>
@@ -362,7 +335,7 @@ function NoteTypeMapping({
   return (
     <Card className="flex flex-col gap-4">
       <div className="flex flex-col gap-0.5">
-        <h3 className="text-ui font-semibold break-words text-fg">{nt.name}</h3>
+        <h3 className="text-lead font-semibold break-words text-fg">{nt.name}</h3>
         <p className="text-meta text-fg-muted">
           {t('anki.mapping.notes', { count: nt.noteCount, n: n(nt.noteCount) })}
         </p>
@@ -406,27 +379,18 @@ function NoteTypeMapping({
           )}
           {previews.length > 0 && (
             <div className="flex flex-col gap-2">
-              <Eyebrow as="h4">{t('anki.mapping.preview')}</Eyebrow>
-              <ul
-                className="flex flex-col divide-y divide-border overflow-hidden rounded-inner border border-border"
-                data-testid="anki-preview"
-              >
+              <h4 className="text-ui text-fg-muted">{t('anki.mapping.preview')}</h4>
+              <ul className="flex flex-col divide-y divide-border" data-testid="anki-preview">
                 {previews.map((p, i) => (
-                  <li key={i} className="flex flex-col gap-0.5 px-4 py-3">
-                    <p className="break-words">
-                      <Term className="font-semibold text-fg">
-                        {p.term || t('anki.mapping.empty')}
-                      </Term>
-                      <span className="text-fg-muted"> — </span>
+                  <li key={i} className="flex flex-col gap-0.5 py-3">
+                    <p className="flex flex-wrap items-baseline gap-x-2 wrap-anywhere">
+                      <Term>{p.term || t('anki.mapping.empty')}</Term>
                       <span className="text-ui text-fg">
                         {p.meaning || t('anki.mapping.empty')}
                       </span>
                     </p>
                     {p.sentence && (
-                      <p
-                        lang="en"
-                        className="font-serif text-meta break-words text-fg-muted italic"
-                      >
+                      <p lang="en" className="font-serif text-ui break-words text-fg-muted">
                         {p.sentence}
                       </p>
                     )}
@@ -476,20 +440,17 @@ function DoneStep({
     ['media', counts.media],
   ];
   return (
-    <div className="flex flex-col gap-5">
-      <Card className="flex flex-col gap-3" role="status">
-        <h2 className="flex items-center gap-2 text-title font-semibold text-fg">
-          <Icon name="check" size={22} className="text-success-text" />
-          {t('anki.done.title')}
-        </h2>
-        <ul className="flex flex-col gap-1 text-ui text-fg" data-testid="anki-result">
+    <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-3 px-2" role="status">
+        <h2 className="text-body font-semibold text-fg">{t('anki.done.title')}</h2>
+        <ul className="flex flex-col gap-1 text-body text-fg" data-testid="anki-result">
           {lines
             .filter(([key, v]) => v > 0 || key === 'created')
             .map(([key, v]) => (
               <li key={key}>{t(`anki.done.${key}`, { count: v, n: n(v) })}</li>
             ))}
         </ul>
-        <div className="flex flex-wrap gap-3 pt-1">
+        <div className="-mx-2 flex flex-wrap gap-2 pt-4">
           <Link to="/library" className={buttonClasses({ variant: 'primary' })}>
             {t('anki.done.toLibrary')}
           </Link>
@@ -497,7 +458,7 @@ function DoneStep({
             {t('anki.done.another')}
           </Button>
         </div>
-      </Card>
+      </div>
       <EnrichCard id={id} />
     </div>
   );
@@ -526,7 +487,7 @@ function EnrichCard({ id }: { id: string }) {
   };
   return (
     <Card className="flex flex-col gap-3" aria-labelledby="anki-enrich">
-      <h2 id="anki-enrich" className="text-title font-semibold text-fg">
+      <h2 id="anki-enrich" className="text-body font-semibold text-fg">
         {t('anki.enrich.title')}
       </h2>
       <p className="text-ui text-fg-muted">{t('anki.enrich.body')}</p>
@@ -537,7 +498,6 @@ function EnrichCard({ id }: { id: string }) {
             <Button
               variant="tonal"
               className="self-start"
-              leadingIcon="refresh"
               loading={busy}
               onClick={() => void start()}
             >
@@ -595,19 +555,19 @@ function PastImports({ hideId }: { hideId: string | null }) {
   if (rows.length === 0) return null;
   return (
     <section aria-labelledby="anki-history" className="flex flex-col gap-3">
-      <h2 id="anki-history" className="text-title font-semibold text-fg">
+      <h2 id="anki-history" className="px-2 text-body font-semibold text-fg">
         {t('anki.history.title')}
       </h2>
       <ul className="flex flex-col gap-3">
         {rows.map((r) => (
-          <li key={r.id}>
-            <Card className="flex flex-col gap-2">
-              <p className="min-w-0 text-ui font-medium break-words text-fg">{r.file_name}</p>
+          <li key={r.id} className="px-2">
+            <div className="flex flex-col gap-1">
+              <p className="min-w-0 text-body font-semibold wrap-anywhere text-fg">{r.file_name}</p>
               <p className="text-meta text-fg-muted">
                 {t('anki.history.words', { count: r.note_ids.length, n: n(r.note_ids.length) })}
               </p>
               {r.enrich.status !== 'off' && <EnrichStatus rec={r} />}
-            </Card>
+            </div>
           </li>
         ))}
       </ul>

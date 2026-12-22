@@ -36,7 +36,14 @@ describe('Settings → Örnek cümleler', () => {
     // Two left: they cannot be removed.
     expect(chip('İş')).toHaveAttribute('aria-disabled', 'true');
 
-    await user.click(screen.getByRole('switch', { name: /Türkçesini hemen göster/ }));
+    // On until the user turns it off (ADR 0094); nothing is written before that.
+    const showTr = screen.getByRole('switch', { name: /Türkçesini hemen göster/ });
+    expect(showTr).toBeChecked();
+    expect((await getSettings()).example_tr_visible ?? null).toBeNull();
+    await user.click(showTr);
+    await waitFor(async () => expect((await getSettings()).example_tr_visible).toBe(false), { timeout: 5000 });
+    await waitFor(() => expect(showTr).not.toBeChecked());
+    await user.click(showTr);
     await waitFor(async () => expect((await getSettings()).example_tr_visible).toBe(true), { timeout: 5000 });
   });
 

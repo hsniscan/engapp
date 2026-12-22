@@ -6,10 +6,9 @@ import * as RadixDialog from '@radix-ui/react-dialog';
 import { useTranslation } from 'react-i18next';
 import type { QuickAddResult, QuickMine, QuickPreview, QuickSense } from '@/data/quick';
 import { posLabel } from '@/features/cards/labels';
-import { CardPicture } from '@/features/images/CardPicture';
 import { SignInNeeded } from '@/features/add/SignInNeeded';
 import { ChoiceButton, Notice } from '@/features/add/ui';
-import { Badge, Button, cn, Eyebrow, Icon, IconButton, Skeleton } from '@/ui';
+import { Button, cn, Eyebrow, Icon, IconButton, Skeleton } from '@/ui';
 import type { QuickRoute } from './route';
 
 export type LookupState =
@@ -65,7 +64,7 @@ export function QuickSheet(props: QuickSheetProps) {
           onOpenAutoFocus={(e) => e.preventDefault()}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[88dvh] w-full max-w-xl flex-col',
-            'rounded-t-sheet border-t border-border bg-surface-raised text-fg shadow-overlay sm:border-x',
+            'rounded-t-sheet bg-surface-raised text-fg shadow-overlay',
             'pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=open]:animate-sheet-in',
             'focus-visible:outline-none',
           )}
@@ -74,13 +73,13 @@ export function QuickSheet(props: QuickSheetProps) {
             aria-hidden="true"
             className="mx-auto mt-3 mb-1 h-1 w-10 shrink-0 rounded-full bg-border-strong/40"
           />
-          <div className="flex items-center justify-between gap-3 px-5 pt-1">
+          <div className="flex items-center justify-between gap-3 px-6 pt-1">
             <Eyebrow as="span">Engapp</Eyebrow>
             <RadixDialog.Close asChild>
               <IconButton icon="x" label={t('quick.close')} tooltip={false} className="-mr-2" />
             </RadixDialog.Close>
           </div>
-          <div className="min-h-0 overflow-y-auto px-5 pt-1 pb-1">
+          <div className="min-h-0 overflow-y-auto px-4 pt-1 pb-1">
             {route === null ? (
               <Waiting />
             ) : route.kind === 'term' ? (
@@ -102,7 +101,7 @@ export function QuickSheet(props: QuickSheetProps) {
 function Waiting() {
   const { t } = useTranslation();
   return (
-    <div aria-busy="true" className="flex flex-col gap-3 pt-2 pb-4">
+    <div aria-busy="true" className="flex flex-col gap-3 px-2 pt-2 pb-4">
       <RadixDialog.Title className="sr-only">{t('quick.title')}</RadixDialog.Title>
       <p role="status" className="sr-only">
         {t('quick.waiting')}
@@ -116,11 +115,11 @@ function Waiting() {
 function Empty() {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-1.5 pt-2 pb-4">
-      <RadixDialog.Title className="text-title font-semibold text-fg">
+    <div className="flex flex-col gap-1.5 px-2 pt-2 pb-4">
+      <RadixDialog.Title className="font-serif text-sheet font-normal text-ink">
         {t('quick.emptyTitle')}
       </RadixDialog.Title>
-      <p className="text-ui text-fg-muted">{t('quick.emptyBody')}</p>
+      <p className="text-body text-fg-muted">{t('quick.emptyBody')}</p>
     </div>
   );
 }
@@ -147,28 +146,15 @@ function TermBody({
   if (saved) {
     const nothing = saved.added === 0;
     return (
-      <div role="status" data-testid="quick-saved" className="flex items-center gap-3.5 pt-3 pb-5">
-        <span
-          aria-hidden="true"
-          className={cn(
-            'flex size-12 shrink-0 items-center justify-center rounded-full',
-            nothing ? 'bg-surface-sunken text-fg-muted' : 'bg-accent-soft text-accent-text',
-          )}
-        >
-          <Icon name={nothing ? 'info' : 'check'} size={24} strokeWidth={2.2} />
-        </span>
-        <span className="flex min-w-0 flex-col">
-          <RadixDialog.Title className="text-lead font-semibold text-fg">
-            {nothing
-              ? t('quick.nothingNew', { term: saved.term })
-              : t('quick.saved', { term: saved.term })}
-          </RadixDialog.Title>
-          {!nothing && (
-            <span className="text-meta text-fg-muted">
-              {t('quick.savedCards', { count: saved.cards })}
-            </span>
-          )}
-        </span>
+      <div role="status" data-testid="quick-saved" className="flex flex-col gap-1 px-2 pt-1 pb-5">
+        <RadixDialog.Title className="font-serif text-sheet font-normal wrap-anywhere text-ink">
+          {nothing
+            ? t('quick.nothingNew', { term: saved.term })
+            : t('quick.saved', { term: saved.term })}
+        </RadixDialog.Title>
+        {!nothing && (
+          <p className="text-body text-fg-muted">{t('quick.savedCards', { count: saved.cards })}</p>
+        )}
       </div>
     );
   }
@@ -179,13 +165,13 @@ function TermBody({
 
   return (
     <div className="flex flex-col gap-4 pt-1 pb-1">
-      <div className="flex items-start gap-4">
+      <div className="flex items-start gap-4 px-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-1.5">
+          <div className="flex items-start gap-3">
             <RadixDialog.Title
               lang="en"
               data-testid="quick-term"
-              className="min-w-0 font-serif text-page font-semibold break-words text-fg"
+              className="min-w-0 flex-1 font-serif text-page font-normal wrap-anywhere text-ink"
             >
               {shown}
             </RadixDialog.Title>
@@ -195,32 +181,22 @@ function TermBody({
                 label={t('quick.listen', { term: shown })}
                 tooltip={false}
                 onClick={onSpeak}
-                className="shrink-0 text-accent-text"
+                variant="secondary"
+                className="shrink-0"
               />
             )}
           </div>
-          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-meta text-fg-muted">
+          <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-ui text-fg-muted">
             {preview?.ipa && (
               <span lang="en" className="font-serif">
                 /{preview.ipa.replace(/^\/|\/$/g, '')}/
               </span>
             )}
-            {preview?.cefr && <Badge tone="outline">{preview.cefr}</Badge>}
+            {preview?.cefr && <span>{preview.cefr}</span>}
             {differs && <span lang="en">{t('quick.selected', { selected: term })}</span>}
-            {preview?.owned && (
-              <Badge tone={preview.owned === 'carded' ? 'accent' : 'neutral'} dot>
-                {t(`quick.owned.${preview.owned}`)}
-              </Badge>
-            )}
+            {preview?.owned && <span>{t(`quick.owned.${preview.owned}`)}</span>}
           </div>
         </div>
-        {preview?.picture && (
-          <CardPicture
-            image={preview.picture}
-            showNew={false}
-            className="size-22 overflow-hidden rounded-inner bg-surface-sunken"
-          />
-        )}
       </div>
 
       {mine.length > 0 && <MineMeanings mine={mine} />}
@@ -259,9 +235,9 @@ function TermBody({
       {senses.length > 0 ? (
         <Button
           size="lg"
+          wrap
           fullWidth
           variant={senses.every((s) => s.owned) ? 'secondary' : 'primary'}
-          leadingIcon={senses.every((s) => s.owned) ? 'check' : 'plus'}
           loading={saving}
           disabled={loading || !picked?.size}
           onClick={onAdd}
@@ -275,9 +251,9 @@ function TermBody({
         onWriteOwn && (
           <Button
             size="lg"
+            wrap
             variant="secondary"
             fullWidth
-            leadingIcon="pencil"
             loading={busy === 'write'}
             onClick={onWriteOwn}
           >
@@ -295,13 +271,13 @@ export function MineMeanings({ mine }: { mine: readonly QuickMine[] }) {
   return (
     <section
       aria-label={t('quick.mine')}
-      className="flex flex-col gap-1 rounded-inner bg-accent-soft px-4 py-3"
+      className="flex flex-col gap-1 rounded-inner bg-surface px-5 py-4"
       data-testid="quick-mine"
     >
-      <span className="text-meta font-semibold text-accent-text">{t('quick.mine')}</span>
+      <span className="text-ui text-fg-muted">{t('quick.mine')}</span>
       <ul className="flex flex-col gap-0.5">
         {mine.map((m, i) => (
-          <li key={i} className="text-lead font-medium text-fg">
+          <li key={i} className="text-lead font-semibold text-fg">
             {m.meaning_tr}
           </li>
         ))}
@@ -323,7 +299,7 @@ export function SenseChoices({
   const { t } = useTranslation();
   return (
     <section aria-label={t('quick.meanings')} className="flex flex-col gap-2">
-      {senses.length > 1 && <p className="text-meta text-fg-muted">{t('quick.pickHint')}</p>}
+      {senses.length > 1 && <p className="px-2 text-ui text-fg-muted">{t('quick.pickHint')}</p>}
       <ul className="flex flex-col gap-2">
         {senses.map((s) => {
           const on = picked?.has(s.key) ?? false;
@@ -338,28 +314,30 @@ export function SenseChoices({
                 data-testid="quick-sense"
                 data-owned={s.owned ? 'true' : undefined}
                 className={cn(
-                  'flex min-h-14 w-full items-start gap-3 rounded-inner border px-4 py-3 text-left',
+                  'flex min-h-14 w-full items-start gap-3 rounded-inner px-5 py-3.5 text-left',
                   'transition-colors duration-(--duration-micro)',
                   s.owned
-                    ? 'cursor-default border-border bg-surface-sunken'
+                    ? 'cursor-default'
                     : on
-                      ? 'border-accent bg-accent-soft'
-                      : 'border-border bg-surface hover:border-border-strong/60 hover:bg-surface-hover',
+                      ? 'bg-accent-soft'
+                      : 'bg-field hover:bg-field-hover',
                 )}
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full border',
-                    on ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong',
+                    'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full',
+                    on ? 'bg-accent text-accent-fg' : !s.owned && 'border border-border-strong',
                   )}
                 >
                   {on && <Icon name="check" size={14} strokeWidth={2.4} />}
                 </span>
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                   <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                    <span className="text-lead font-medium text-fg">{s.meaning_tr}</span>
-                    {s.owned && <Badge tone="neutral">{t('quick.ownedSense')}</Badge>}
+                    <span className="text-lead font-semibold text-fg">{s.meaning_tr}</span>
+                    {s.owned && (
+                      <span className="text-meta text-fg-muted">{t('quick.ownedSense')}</span>
+                    )}
                   </span>
                   {(s.pos || s.gloss_en) && (
                     <span className="text-meta text-fg-muted">
@@ -369,7 +347,7 @@ export function SenseChoices({
                     </span>
                   )}
                   {s.example_en && (
-                    <span lang="en" className="font-serif text-meta text-fg-muted italic">
+                    <span lang="en" className="font-serif text-ui text-fg-muted">
                       {s.example_en}
                     </span>
                   )}
@@ -395,24 +373,23 @@ function TextBody({
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4 pt-1 pb-1">
-      <div className="flex flex-col gap-1">
-        <RadixDialog.Title className="text-title font-semibold text-fg">
+      <div className="flex flex-col gap-1 px-2">
+        <RadixDialog.Title className="font-serif text-sheet font-normal text-ink">
           {t('quick.textTitle')}
         </RadixDialog.Title>
-        <span className="text-meta text-fg-muted">{t('quick.textWords', { count: words })}</span>
+        <span className="text-ui text-fg-muted">{t('quick.textWords', { count: words })}</span>
       </div>
       <blockquote
         lang="en"
         data-testid="quick-text"
-        className="line-clamp-5 border-l-2 border-accent pl-4 font-serif text-lead whitespace-pre-line text-fg"
+        className="mx-2 line-clamp-5 font-serif text-lead wrap-anywhere whitespace-pre-line text-fg"
       >
         {text}
       </blockquote>
       {error && <Notice tone="danger">{error}</Notice>}
-      <div className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4">
         <ChoiceButton
           primary
-          icon="file"
           title={t('quick.openReader')}
           hint={t('quick.openReaderHint')}
           loading={busy === 'reader'}
@@ -421,7 +398,6 @@ function TextBody({
           testId="quick-reader"
         />
         <ChoiceButton
-          icon="search"
           title={t('quick.extract')}
           hint={extractNeedsSignIn ? t('capture.extractSignIn') : t('quick.extractHint')}
           loading={busy === 'extract'}
@@ -438,14 +414,14 @@ function LinkBody({ url, onOpenLink, busy, error }: QuickSheetProps & { url: str
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-4 pt-1 pb-1">
-      <RadixDialog.Title className="text-title font-semibold text-fg">
+      <RadixDialog.Title className="px-2 font-serif text-sheet font-normal text-ink">
         {t('quick.linkTitle')}
       </RadixDialog.Title>
-      <p className="text-meta break-all text-fg-muted" data-testid="quick-url">
+      <p className="px-2 text-ui break-all text-fg-muted" data-testid="quick-url">
         {url}
       </p>
       {error && <Notice tone="danger">{error}</Notice>}
-      <Button size="lg" fullWidth loading={busy === 'link'} onClick={onOpenLink}>
+      <Button size="lg" wrap fullWidth loading={busy === 'link'} onClick={onOpenLink}>
         {t('quick.openLink')}
       </Button>
     </div>

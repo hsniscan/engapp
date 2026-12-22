@@ -25,7 +25,7 @@ import { useAuth } from '@/features/auth/session';
 import { isNativeApp } from '@/native/platform';
 import type { SharedImageState } from '@/native/share';
 import { AddFlowPage, Notice } from '@/features/add/ui';
-import { Button, Card, EmptyState, Icon, ProgressBar, Spinner, cn, toast } from '@/ui';
+import { Button, EmptyState, ProgressBar, Spinner, cn, toast } from '@/ui';
 import { NotAnImageError, prepareImage } from './image';
 import { OcrReview } from './OcrReview';
 import { defaultRecognizer } from './recognizer';
@@ -200,22 +200,21 @@ export function OcrPage({
   if (state.kind === 'working')
     return (
       <AddFlowPage title={t('ocr.title')}>
-        <Card role="status" className="flex flex-col items-center gap-4 py-10 text-center">
+        <div role="status" className="flex flex-col items-start gap-5 px-2">
           {state.progress === null && <Spinner size={24} />}
-          <p className="text-ui text-fg">{native ? t('ocr.working') : t('ocr.workingWeb')}</p>
+          <p className="text-lead text-fg">{native ? t('ocr.working') : t('ocr.workingWeb')}</p>
           {state.progress !== null && (
             <ProgressBar
               value={Math.round(state.progress * 100)}
               label={t('ocr.progress')}
               valueText={`%${Math.round(state.progress * 100)}`}
               size="md"
-              className="max-w-xs"
             />
           )}
-          <Button variant="ghost" onClick={reset}>
+          <Button variant="secondary" onClick={reset}>
             {t('common.cancel')}
           </Button>
-        </Card>
+        </div>
       </AddFlowPage>
     );
 
@@ -223,15 +222,9 @@ export function OcrPage({
     return (
       <AddFlowPage title={t('ocr.title')}>
         <EmptyState
-          tone="card"
-          icon="image"
           title={t('ocr.emptyTitle')}
           description={t('ocr.emptyBody')}
-          action={
-            <Button leadingIcon="camera" onClick={reset}>
-              {t('ocr.retake')}
-            </Button>
-          }
+          action={<Button onClick={reset}>{t('ocr.retake')}</Button>}
         />
       </AddFlowPage>
     );
@@ -249,7 +242,6 @@ export function OcrPage({
           <Button
             size="lg"
             fullWidth
-            leadingIcon="camera"
             onClick={() => cameraRef.current?.click()}
             data-testid="ocr-camera"
           >
@@ -260,28 +252,16 @@ export function OcrPage({
           size="lg"
           fullWidth
           variant={showCamera ? 'secondary' : 'primary'}
-          leadingIcon="image"
           onClick={() => galleryRef.current?.click()}
           data-testid="ocr-gallery"
         >
           {t('ocr.gallery')}
         </Button>
       </div>
-      <ul className="flex flex-col gap-3 text-meta text-fg-muted">
-        <li className="flex items-start gap-2">
-          <Icon name="check" size={18} className="mt-px shrink-0 text-success-text" />
-          <span>{native ? t('ocr.privacy') : t('ocr.privacyWeb')}</span>
-        </li>
-        <li className="flex items-start gap-2">
-          <Icon name="info" size={18} className="mt-px shrink-0" />
-          <span>{t('ocr.tips')}</span>
-        </li>
-        {!native && (
-          <li className="flex items-start gap-2" data-testid="ocr-web-note">
-            <Icon name="info" size={18} className="mt-px shrink-0" />
-            <span>{t('ocr.webSlow')}</span>
-          </li>
-        )}
+      <ul className="flex flex-col gap-2 px-2 text-ui text-fg-muted">
+        <li>{native ? t('ocr.privacy') : t('ocr.privacyWeb')}</li>
+        <li>{t('ocr.tips')}</li>
+        {!native && <li data-testid="ocr-web-note">{t('ocr.webSlow')}</li>}
       </ul>
     </AddFlowPage>
   );

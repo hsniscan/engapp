@@ -153,6 +153,7 @@ export function NativeNotifySection({
             <SettingsRow stack>
               <SegmentedControl<NotifyMode>
                 legend={t('settings.notify.when')}
+                rowLabel
                 options={[
                   { value: 'auto', label: t('settings.notify.auto') },
                   { value: 'fixed', label: t('settings.notify.fixed') },
@@ -202,7 +203,7 @@ function WidgetExplainer() {
   return (
     <SettingsRow stack>
       <div
-        className="flex flex-col gap-2 rounded-control bg-surface-sunken px-4 py-3"
+        className="flex flex-col gap-1"
         data-testid="widget-explainer"
       >
         <p className="font-medium text-fg">{t('widget.explain.title')}</p>

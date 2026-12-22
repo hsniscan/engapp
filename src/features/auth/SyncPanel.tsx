@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { syncNow } from '@/sync';
 import { useSyncStatus } from '@/sync/status';
-import { Button, Icon, toast } from '@/ui';
+import { Button, toast } from '@/ui';
 import { useAuth } from './session';
 import { heldHint, syncTitle } from './syncText';
 import { formatSince } from './time';
@@ -44,7 +44,7 @@ export function SyncPanel() {
   };
 
   return (
-    <div className="flex flex-col gap-4 px-4 py-3.5">
+    <div className="flex flex-col gap-4 px-5 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="text-ui font-medium text-fg" data-testid="sync-title">
@@ -55,8 +55,7 @@ export function SyncPanel() {
         {account && (
           <Button
             variant="secondary"
-            leadingIcon="refresh"
-            className="shrink-0"
+            className="shrink-0 max-sm:self-start"
             loading={running || s.state === 'syncing'}
             onClick={() => void run()}
           >
@@ -68,29 +67,26 @@ export function SyncPanel() {
         <p
           role="status"
           data-testid="sync-held"
-          className="flex items-start gap-2 rounded-control bg-warn-soft px-3 py-2.5 text-meta text-warn-text"
+          className="rounded-control bg-warn-soft px-4 py-3 text-ui text-warn-text"
         >
-          <Icon name="info" size={18} className="mt-px shrink-0" />
-          <span>{heldHint(t, s.held)}</span>
+          {heldHint(t, s.held)}
         </p>
       )}
       {quota ? (
         <p
           role="status"
-          className="flex items-start gap-2 rounded-control bg-warn-soft px-3 py-2.5 text-meta text-warn-text"
+          className="rounded-control bg-warn-soft px-4 py-3 text-ui text-warn-text"
         >
-          <Icon name="info" size={18} className="mt-px shrink-0" />
-          <span>{t('syncPanel.quotaHint')}</span>
+          {t('syncPanel.quotaHint')}
         </p>
       ) : (
         account &&
         s.stuck > 0 && (
           <p
             role="alert"
-            className="flex items-start gap-2 rounded-control bg-danger-soft px-3 py-2.5 text-meta text-danger-text"
+            className="rounded-control bg-danger-soft px-4 py-3 text-ui text-danger-text"
           >
-            <Icon name="alert" size={18} className="mt-px shrink-0" />
-            <span>{t('syncPanel.stuck', { count: s.stuck })}</span>
+            {t('syncPanel.stuck', { count: s.stuck })}
           </p>
         )
       )}

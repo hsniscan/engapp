@@ -5,11 +5,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TextKind } from '@/domain/texts';
 import { CaptureActions } from '@/features/add/CaptureActions';
-import { Card } from '@/ui';
 import { wordCount } from './useArticle';
 
 export interface TextResultProps {
-  kind: Extract<TextKind, 'article' | 'subtitle'>;
+  kind: Extract<TextKind, 'article' | 'subtitle' | 'paste'>;
   title: string;
   /** "Lena Ortiz · The Riverside Gazette", the file name, ... */
   meta?: string | null;
@@ -23,16 +22,16 @@ export function TextResult({ kind, title, meta, paragraphs, sourceUrl, notes }: 
   const body = paragraphs.join('\n\n');
   return (
     <div className="flex flex-col gap-5" data-testid="text-result">
-      <Card className="flex flex-col gap-3">
+      <div className="flex flex-col gap-4 px-2">
         <div className="flex flex-col gap-1">
           <p
             lang="en"
-            className="font-serif text-title font-semibold text-fg"
+            className="font-serif text-sheet font-normal wrap-anywhere text-ink"
             data-testid="text-result-title"
           >
             {title}
           </p>
-          <p className="text-meta text-fg-muted">
+          <p className="text-ui wrap-anywhere text-fg-muted">
             {[meta, t('article.words', { count: wordCount(paragraphs) })]
               .filter(Boolean)
               .join(' · ')}
@@ -40,14 +39,14 @@ export function TextResult({ kind, title, meta, paragraphs, sourceUrl, notes }: 
         </div>
         <div
           lang="en"
-          className="flex max-h-56 flex-col gap-2 overflow-hidden font-serif text-lead text-fg [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
+          className="flex max-h-56 flex-col gap-3 overflow-hidden font-serif text-lead text-fg [mask-image:linear-gradient(to_bottom,black_70%,transparent)]"
           data-testid="text-result-body"
         >
           {paragraphs.slice(0, 4).map((p, i) => (
             <p key={i}>{p}</p>
           ))}
         </div>
-      </Card>
+      </div>
       {notes}
       <CaptureActions
         input={() => ({ kind, title, body, sourceUrl })}

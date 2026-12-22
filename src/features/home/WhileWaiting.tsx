@@ -14,7 +14,7 @@ import { parseNotify } from '@/domain/notify';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import { ListGroup, ListRow, SectionHeader, toast } from '@/ui';
 
-export const READ_HREF = '/kesfet?f=okuma';
+export const READ_HREF = '/oku';
 export const NOTIFY_SETTINGS_HREF = '/settings/bildirim';
 
 export function WhileWaiting({
@@ -92,15 +92,12 @@ export function WhileWaiting({
             onClick={() => {
               if (!busy) void addNew();
             }}
-            leadingIcon="plus"
-            leadingTone="accent"
             title={t('waiting.newTitle', { count: extra })}
             description={t('waiting.newBody')}
           />
         )}
         <ListRow
           to={READ_HREF}
-          leadingIcon="book"
           title={t('waiting.readTitle')}
           description={t('waiting.readBody')}
         />
@@ -109,7 +106,6 @@ export function WhileWaiting({
             onClick={() => {
               if (!busy) void ping();
             }}
-            leadingIcon="bell"
             title={t('waiting.pingAction', { count: minutes ?? 0 })}
             description={t('waiting.pingHint')}
           />
@@ -117,7 +113,6 @@ export function WhileWaiting({
         {!native && settings && !webOn && offer === 'yes' && (
           <ListRow
             to={NOTIFY_SETTINGS_HREF}
-            leadingIcon="bell"
             title={t('waiting.reminderTitle')}
             description={t('waiting.reminderBody')}
           />

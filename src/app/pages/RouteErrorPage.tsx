@@ -26,16 +26,16 @@ export function RouteErrorPage() {
   return (
     <PageFrame width="reading" title={t(chunk ? 'routeError.chunkTitle' : 'routeError.title')} hideTitle>
       <EmptyState
-        icon="alert"
+        pageTitle
         tone="error"
         title={t(chunk ? 'routeError.chunkTitle' : 'routeError.title')}
         description={t(chunk ? 'routeError.chunkBody' : 'routeError.body')}
         action={
           <>
-            <Button onClick={() => window.location.reload()} leadingIcon="refresh">
+            <Button size="lg" onClick={() => window.location.reload()}>
               {t('routeError.reload')}
             </Button>
-            <Link to="/" reloadDocument className={buttonClasses({ variant: 'ghost' })}>
+            <Link to="/" reloadDocument className={buttonClasses({ variant: 'ghost', size: 'lg' })}>
               {t('nav.backHome')}
             </Link>
           </>

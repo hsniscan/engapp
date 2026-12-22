@@ -269,6 +269,15 @@ describe('suggestions', () => {
     expect((await suggestedGradedTexts('dengeli', 5)).map((x) => x.title)).toEqual(['Easy']);
   });
 
+  it('offers the closest harder texts, marked as such, when every text is over the level', async () => {
+    await db.graded_catalog.bulkDelete([ID(1), ID(2), ID(3), ID(4)]);
+    await applyGradedCatalogPage([row(6, { title: 'Harder still' }, 70, 30)]);
+    const s = await suggestedGradedTexts('dengeli', 5);
+    expect(s.map((x) => x.title)).toEqual(['Too hard', 'Harder still']);
+    // The labels say "biraz zorlayıcı" from this.
+    expect(s.every((x) => x.fit === 1)).toBe(true);
+  });
+
   it('respects the limit', async () => {
     expect(await suggestedGradedTexts('dengeli', 1)).toHaveLength(1);
     expect(await suggestedGradedTexts('dengeli', 0)).toEqual([]);

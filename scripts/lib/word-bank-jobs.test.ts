@@ -4,9 +4,9 @@
 import { readFileSync } from 'node:fs';
 import type Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
-import { callCostUsd } from '../../supabase/functions/_shared/image-models.ts';
+import { callCostUsd } from '../../supabase/functions/_shared/claude-models.ts';
 import { isSameMeaningTr } from '../../supabase/functions/_shared/text.ts';
-import type { BatchApi, BatchResult } from './image-jobs.ts';
+import type { BatchApi, BatchResult } from './batch-api.ts';
 import {
   customIdOf,
   runCollect,
@@ -710,7 +710,7 @@ describe('word bank model', () => {
   it('comes from the environment, else the check model default (never hard-coded)', async () => {
     const { wordBankModel } = await import('./word-bank-env.ts');
     const { DEFAULT_CHECK_MODEL } =
-      await import('../../supabase/functions/_shared/image-models.ts');
+      await import('../../supabase/functions/_shared/claude-models.ts');
     expect(wordBankModel(() => undefined)).toBe(DEFAULT_CHECK_MODEL);
     expect(wordBankModel((k) => (k === 'CLAUDE_CHECK_MODEL' ? 'check-x' : undefined))).toBe(
       'check-x',

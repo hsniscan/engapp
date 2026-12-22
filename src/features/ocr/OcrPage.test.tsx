@@ -155,7 +155,7 @@ describe('Fotoğraftan metin', () => {
     });
   });
 
-  it('"Bu metindeki kelimeleri çıkar" saves the text, then opens its extraction (v0.5.1)', async () => {
+  it('"Metindeki yeni kelimeleri bul" saves the text, then opens its extraction (v0.5.1)', async () => {
     signedIn();
     const router = renderPage(recognizerOf(BOOK));
     await pickPhoto();

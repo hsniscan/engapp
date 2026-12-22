@@ -22,15 +22,15 @@ import {
   reserveUsd,
   roundUsd,
   tokenBound,
-} from '../../supabase/functions/_shared/image-models.ts';
-import type { CalledMessage } from '../../supabase/functions/_shared/image-pipeline.ts';
+} from '../../supabase/functions/_shared/claude-models.ts';
+import type { CalledMessage } from '../../supabase/functions/_shared/claude-message.ts';
 import {
   glossKey,
   isCleanLexiconText,
   isDuplicateSense,
 } from '../../supabase/functions/_shared/text.ts';
 import type { WordBankSense } from '../../supabase/functions/_shared/wordbank-contract.ts';
-import type { BatchApi, BatchResult, Log } from './image-jobs.ts';
+import type { BatchApi, BatchResult, Log } from './batch-api.ts';
 import { lexiconCefrSource, type LexiconItem } from './word-bank-jobs.ts';
 import { exampleProblem } from './word-bank-prompt.ts';
 import {

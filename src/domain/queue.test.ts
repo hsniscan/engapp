@@ -240,13 +240,13 @@ describe('buildQueue study modes', () => {
     const cards = [
       typed(review('rec', NOW - MIN, 'a'), 'recognition'),
       typed(review('prod', NOW - MIN, 'b'), 'production'),
-      typed(review('img', NOW - MIN, 'c'), 'image'),
+      typed(review('dic', NOW - MIN, 'c'), 'dictation'),
       typed(review('clz', NOW - MIN, 'd'), 'cloze'),
     ];
     const ids = (types: Card['card_type'][]) =>
       buildQueue(cards, ctx({ cardTypes: types })).items.map((i) => i.card_id).sort();
     expect(ids(['recognition'])).toEqual(['rec']);
-    expect(ids(['production', 'image'])).toEqual(['img', 'prod']);
+    expect(ids(['production', 'dictation'])).toEqual(['dic', 'prod']);
     expect(ids(['cloze'])).toEqual(['clz']);
   });
 
@@ -259,7 +259,7 @@ describe('buildQueue study modes', () => {
     const q = buildQueue(
       cards,
       ctx({
-        cardTypes: ['production', 'image'],
+        cardTypes: ['production', 'dictation'],
         reviewedTodayNoteIds: new Set(['n1', 'n2']),
         recognitionReviewedTodayNoteIds: new Set(['n1', 'n2']),
       }),
@@ -292,7 +292,7 @@ describe('one card per word per day, hardest first (B1, ADR 0071)', () => {
     // optional format that is only due.
     expect([...siblingHolds(cards, base())].sort()).toEqual(['clo', 'pro']);
     expect(buildQueue(cards, base({ cardTypes: ['recognition'] })).items.map((i) => i.card_id)).toEqual(['rec']);
-    for (const types of [['production', 'image'], ['cloze']] as const) {
+    for (const types of [['production'], ['cloze']] as const) {
       expect(buildQueue(cards, base({ cardTypes: types })).items).toEqual([]);
     }
     expect(buildQueue(cards, base({ cardTypes: ['dictation'] })).items.map((i) => i.card_id)).toEqual(['dic']);
@@ -346,14 +346,26 @@ describe('one card per word per day, hardest first (B1, ADR 0071)', () => {
   });
 
   it('is deterministic between two cards of the same rank (lower id first)', () => {
-    const cards = [typed('b-img', 'image', NOW - MIN), typed('a-pro', 'production', NOW - MIN)];
-    expect([...siblingHolds(cards, base())]).toEqual(['b-img']);
+    const cards = [typed('b-pro', 'production', NOW - MIN), typed('a-pro', 'production', NOW - MIN)];
+    expect([...siblingHolds(cards, base())]).toEqual(['b-pro']);
   });
 
   it('ranks dictation > production > cloze > recognition', () => {
     expect(FORMAT_RANK.dictation).toBeGreaterThan(FORMAT_RANK.production);
     expect(FORMAT_RANK.production).toBeGreaterThan(FORMAT_RANK.cloze);
     expect(FORMAT_RANK.cloze).toBeGreaterThan(FORMAT_RANK.recognition);
+  });
+});
+
+describe('removed picture cards (decision 0091)', () => {
+  const picture = { ...review('pic', NOW - MIN, 'n'), card_type: 'image' as const };
+
+  it('are never studiable, queued, or a reason to hold a sibling', () => {
+    expect(isStudiable(picture)).toBe(false);
+    expect(buildQueue([picture], ctx()).items).toEqual([]);
+    expect(isDayComplete([picture], ctx())).toBe(true);
+    const cloze = { ...review('clo', NOW - MIN, 'n'), card_type: 'cloze' as const };
+    expect(siblingHolds([picture, cloze], ctx({ dayStart: DAY_END - 86_400_000 })).size).toBe(0);
   });
 });
 

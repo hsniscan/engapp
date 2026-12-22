@@ -1,5 +1,5 @@
 // One progress wording for a text on every screen (v0.5.2, B14): "Başlanmadı", "Başladın",
-// "%40 okundu", "Bitti" (Metinlerim, Keşfet "Devam et", the feed's text rows).
+// "%40 okundu", "Bitti" (Metinlerim, the continue card of Oku).
 import type { TFunction } from 'i18next';
 import { readingProgress, type ReaderText } from '@/domain/texts';
 

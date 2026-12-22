@@ -1,18 +1,21 @@
-// The Add sheet ("Ne eklemek istersin?") is a modal, not a route: the (+) of the tab bar opens
-// it, and any screen may too (an empty Bugün, Kelimelerim's "İçe aktar", Metinlerim's "Metin
+// The Add sheet ("Ekle") is a modal, not a route: the (+) of the tab bar opens
+// it, and any screen may too (an empty Bugün, Kelimeler's "İçe aktar", Metinlerim's "Metin
 // ekle"). One instance lives in the root layout; this tiny store is how the rest of the app
-// asks it to open, optionally at one of its four groups (v0.5.1, decision 0056).
+// asks it to open, optionally for one purpose (decision 0092).
 import { useSyncExternalStore } from 'react';
 import { LIMITS } from '@/domain/limits';
 
-/** The sheet's groups, top to bottom. */
+/**
+ * What the sheet is opened for: 'word' and 'text' start in the one field; 'compose' and
+ * 'import' open "Diğer yollar", where writing a text and the imports are.
+ */
 export type AddSheetSection = 'word' | 'text' | 'compose' | 'import';
 
 export const ADD_SHEET_SECTIONS: readonly AddSheetSection[] = ['word', 'text', 'compose', 'import'];
 
 interface SheetState {
   open: boolean;
-  /** The group to bring into view (and, for 'word', focus); null: the top. */
+  /** What it was opened for; null: the sheet as it is. */
   section: AddSheetSection | null;
 }
 
@@ -33,9 +36,9 @@ export function setAddSheetOpen(next: boolean): void {
   );
 }
 
-/** Opens the sheet; with a section, scrolled to that group ('word' also focuses the input). */
+/** Opens the sheet; with a section, ready for that purpose. */
 export function openAddSheet(section?: AddSheetSection): void;
-/** As a click handler (`onClick={openAddSheet}`): the event is ignored, the sheet opens at the top. */
+/** As a click handler (`onClick={openAddSheet}`): the event is ignored. */
 export function openAddSheet(event: { type: string }): void;
 export function openAddSheet(section?: unknown): void {
   const s = ADD_SHEET_SECTIONS.find((x) => x === section) ?? null;
@@ -62,6 +65,19 @@ export function useAddSheetState(): SheetState {
 
 export function useAddSheetOpen(): boolean {
   return useAddSheetState().open;
+}
+
+/** Where the sheet sends a pasted text: "Metin ekle", with the text already in its box. */
+export const PASTE_HREF = '/add?tab=paste';
+/** Where a pasted list of words with meanings goes on. */
+export const LIST_HREF = '/import/csv';
+
+/** The router state that carries it (a text can be far too long for an address). */
+export const pastedTextState = (text: string) => ({ pastedText: text });
+
+export function readPastedText(state: unknown): string {
+  const text = (state as { pastedText?: unknown } | null)?.pastedText;
+  return typeof text === 'string' ? text : '';
 }
 
 /** A meaning the lookup found, carried into the full form by "Elle düzenle" (review 2026-11-26 #7). */

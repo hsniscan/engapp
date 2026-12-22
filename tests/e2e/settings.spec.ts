@@ -11,33 +11,33 @@ test('daily new-card limit in Ayarlar changes the "Yeni" count on the home scree
 }) => {
   for (const w of MORE) await addWord(page, w);
   await page.goto('/');
-  // "N tekrar · M yeni · yaklaşık K dk" in the hero.
-  const newCount = page.getByTestId('today-hero').getByText(/ tekrar · \d+ yeni/);
-  const newOf = async () => Number(/· (\d+) yeni/.exec((await newCount.textContent()) ?? '')![1]);
+  // "N tekrar, M yeni" (only what there is) in the hero, the minutes on the next line.
+  const newCount = page.getByTestId('today-split');
+  const newOf = async () => Number(/(\d+) yeni/.exec((await newCount.textContent()) ?? '')![1]);
   await expect(newCount).toBeVisible();
   const initial = await newOf();
   expect(initial).toBeGreaterThan(2);
 
   await page.goto('/settings/calisma');
-  const slider = page.getByRole('slider', { name: 'Günlük yeni kart' });
+  const slider = page.getByRole('slider', { name: 'Günlük yeni kelime' });
   await expect(slider).toHaveAttribute('aria-valuenow', '10');
   await slider.focus();
   for (let i = 0; i < 8; i++) await slider.press('ArrowLeft');
   await expect(slider).toHaveAttribute('aria-valuenow', '2');
-  await expect(page.getByText('2 kart', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 kelime', { exact: true })).toBeVisible();
   await page.waitForTimeout(600); // the slider saves 400 ms after the last change
 
   await page.getByRole('link', { name: 'Bugün', exact: true }).first().click();
-  await expect(newCount).toContainText('· 2 yeni');
+  await expect(newCount).toContainText(/(^|, )2 yeni/);
 
   // 0 = no new cards today.
   await page.goto('/settings/calisma');
-  await page.getByRole('slider', { name: 'Günlük yeni kart' }).focus();
+  await page.getByRole('slider', { name: 'Günlük yeni kelime' }).focus();
   await page.keyboard.press('Home');
-  await expect(page.getByText('Yeni kart yok', { exact: true })).toBeVisible();
+  await expect(page.getByText('Yeni kelime yok', { exact: true })).toBeVisible();
   await page.waitForTimeout(600);
   await page.goto('/');
-  await expect(page.getByTestId('today-hero-done')).toContainText('Bugün kart yok');
+  await expect(page.getByTestId('today-hero-done')).toContainText('Bugün kelime yok');
 });
 
 test('theme switch persists across a reload (stored before first paint, no flash)', async ({

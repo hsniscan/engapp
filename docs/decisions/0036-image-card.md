@@ -1,5 +1,7 @@
 # 0036 — Picture recall cards ("Görselden hatırlama")
 
+> **Superseded (2026-12-21):** pictures were removed, see [0091](0091-remove-pictures.md).
+
 ## Context
 
 v0.4 İP8, acceptance criterion 8: a new card type shows the approved picture of a sense and

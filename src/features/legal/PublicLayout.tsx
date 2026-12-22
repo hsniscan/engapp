@@ -28,12 +28,12 @@ export function PublicLayout({
 
   return (
     <div className="flex min-h-dvh flex-col bg-canvas text-fg">
-      <header className="safe-top border-b border-border">
-        <div className="mx-auto flex w-full max-w-(--page-reading) items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <a href="/" className="rounded-control">
+      <header className="safe-top">
+        <div className="mx-auto flex w-full max-w-(--page-reading) flex-wrap items-center justify-between gap-x-4 px-4 py-3 sm:px-6">
+          <a href="/" className="flex min-h-11 items-center rounded-control">
             <Logo size={28} />
           </a>
-          <a href="/" className={buttonClasses({ variant: 'ghost', size: 'sm' })}>
+          <a href="/" className={buttonClasses({ variant: 'ghost', size: 'sm', wrap: true, className: '-mx-3.5' })}>
             {t('legal.toApp')}
           </a>
         </div>
@@ -41,10 +41,10 @@ export function PublicLayout({
       <main id="main" className="mx-auto w-full max-w-(--page-reading) flex-1 px-4 pt-8 pb-14 sm:px-6 md:pt-12">
         {children}
       </main>
-      <footer className="border-t border-border">
+      <footer>
         <nav
           aria-label={t('legal.footerNav')}
-          className="mx-auto flex w-full max-w-(--page-reading) flex-wrap gap-x-6 px-4 py-3 text-meta sm:px-6"
+          className="mx-auto flex w-full max-w-(--page-reading) flex-wrap gap-x-6 px-4 pt-3 pb-8 text-ui sm:px-6"
         >
           <Link to="/gizlilik" className="inline-flex min-h-11 items-center text-fg-muted hover:text-fg">
             {t('legal.privacyLink')}

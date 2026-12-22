@@ -12,7 +12,7 @@ import {
   practiceHref,
   quickPracticeSource,
 } from '@/features/extra/links';
-import { Button, buttonClasses, IconTile, ListGroup, ListRow, SectionHeader, toast } from '@/ui';
+import { Button, buttonClasses, ListGroup, ListRow, SectionHeader, toast } from '@/ui';
 
 export const AHEAD_HREF = '/study?mode=ahead';
 
@@ -54,17 +54,14 @@ export function MoreStudy({ more }: { more: MoreStudyOverview }) {
       />
       <ListGroup>
         {steps.length > 0 && (
-          <div className="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <IconTile icon="plus" tone="accent" />
-              <span className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-ui font-medium text-fg">{t('today.moreNewTitle')}</span>
-                <span className="text-meta text-fg-muted">
-                  {t('today.moreNewBody', { count: mode ? more.newWaitingByMode[mode] : 0 })}
-                </span>
+          <div className="flex flex-col gap-3 px-5 py-3 sm:flex-row sm:items-center">
+            <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+              <span className="text-body font-medium text-fg">{t('today.moreNewTitle')}</span>
+              <span className="text-meta text-fg-muted">
+                {t('today.moreNewBody', { count: mode ? more.newWaitingByMode[mode] : 0 })}
               </span>
-            </div>
-            <div className="flex shrink-0 gap-2 pl-13 sm:pl-0">
+            </span>
+            <div className="flex shrink-0 gap-2">
               {steps.map((n, i) => (
                 <Button
                   key={n}
@@ -84,7 +81,6 @@ export function MoreStudy({ more }: { more: MoreStudyOverview }) {
         {source && (
           <ListRow
             to={practiceHref({ source, size: 10, tag: null })}
-            leadingIcon="loop"
             title={t('more.practiceTitle')}
             description={t('today.morePracticeBody')}
           />
@@ -92,9 +88,8 @@ export function MoreStudy({ more }: { more: MoreStudyOverview }) {
         {more.aheadCount > 0 && (
           <ListRow
             to={AHEAD_HREF}
-            leadingIcon="calendar"
             title={t('today.moreAheadTitle')}
-            description={t('today.moreAheadBody', { count: more.aheadCount })}
+            description={t('today.moreAheadBody')}
           />
         )}
       </ListGroup>

@@ -30,9 +30,15 @@
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
+  --color-field: var(--field);
+  --color-skeleton: var(--skeleton);
+  --color-track: var(--track);
+  --color-tab-current: var(--tab-current);
+  --color-field-hover: color-mix(in oklab, var(--field) 94%, var(--fg));
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-fg: var(--fg);
+  --color-ink: var(--ink);
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
   --color-fg-inverse: var(--fg-inverse);
@@ -54,25 +60,16 @@
   --color-danger-fg: var(--danger-fg);
   --color-danger-text: var(--danger-text);
   --color-danger-soft: var(--danger-soft);
-  --color-rating-again: var(--rating-again);
-  --color-rating-again-text: var(--rating-again-text);
-  --color-rating-again-soft: var(--rating-again-soft);
-  --color-rating-hard: var(--rating-hard);
-  --color-rating-hard-text: var(--rating-hard-text);
-  --color-rating-hard-soft: var(--rating-hard-soft);
-  --color-rating-good: var(--rating-good);
-  --color-rating-good-text: var(--rating-good-text);
-  --color-rating-good-soft: var(--rating-good-soft);
-  --color-rating-easy: var(--rating-easy);
-  --color-rating-easy-text: var(--rating-easy-text);
-  --color-rating-easy-soft: var(--rating-easy-soft);
   --color-heat-empty: var(--heat-empty);
   --color-heat-active: var(--heat-active);
   --color-heat-completed: var(--heat-completed);
   --color-chart-bar: var(--chart-bar);
   --color-chart-bar-muted: var(--chart-bar-muted);
   --color-scrim: var(--scrim);
-  --color-hero-ring: var(--hero-ring);
+  --color-hero: var(--hero);
+  --color-hero-raised: var(--hero-raised);
+  --color-hero-fg: var(--hero-fg);
+  --color-hero-line: var(--hero-line);
   --color-hero-muted: var(--hero-muted);
   --color-hero-action: var(--hero-action);
   --color-hero-action-fg: var(--hero-action-fg);
@@ -84,7 +81,7 @@
   --color-stage-mastered: var(--stage-mastered);
   /* Interaction overlays: ink at low alpha, so they read on any surface in both themes */
   --color-hover: color-mix(in oklab, var(--fg) 6%, transparent);
-  --color-selected: color-mix(in oklab, var(--fg) 9%, transparent);
+  --color-selected: color-mix(in oklab, var(--accent-soft) 94%, var(--fg));
   --color-surface-hover: color-mix(in oklab, var(--surface) 95%, var(--fg));
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -98,6 +95,8 @@
   --shadow-e2: 0 1px 2px var(--shadow-color), 0 6px 16px -6px var(--shadow-color-strong);
   --shadow-e3: 0 2px 6px var(--shadow-color), 0 18px 40px -14px var(--shadow-color-strong);
   --shadow-e4: 0 4px 10px var(--shadow-color), 0 32px 64px -20px var(--shadow-color-strong);
+  /* Bottom sheets throw their shadow upwards. */
+  --shadow-sheet: 0 -14px 44px var(--shadow-color-strong);
   --shadow-xs: var(--shadow-e1);
   --shadow-sm: var(--shadow-e1);
   --shadow: var(--shadow-e2);
@@ -110,15 +109,15 @@
 }
 
 @theme {
-  /* Instrument Sans = the app's voice; Literata = the English being learned (ADR 0065). */
+  /* Instrument Sans = the app's voice; Newsreader = headlines and the English being learned (ADR 0092). */
   --font-sans:
     'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif;
-  --font-serif: 'Literata', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
+  --font-serif: 'Newsreader Variable', 'Iowan Old Style', Georgia, 'Times New Roman', serif;
   --font-mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   /*
    * Type scale (named roles; Tailwind's xs…9xl stay available for legacy code).
-   * caption 12 · meta 13 · ui 15 · body 16 · lead 17 · title 20 · heading 24 · page 28 · display 40 · numeral 48
+   * caption 12 · meta 13 · ui 15 · body 16 · lead 17 · title 20 · word 23 · heading 26 · sheet 32 · page 40 · display 56 · numeral 48
    */
   --text-caption: 0.75rem;
   --text-caption--line-height: 1rem;
@@ -133,21 +132,30 @@
   --text-title: 1.25rem;
   --text-title--line-height: 1.625rem;
   --text-title--letter-spacing: -0.01em;
-  --text-heading: 1.5rem;
-  --text-heading--line-height: 1.875rem;
+  /* An English word in a list row; the heading of a section (serif). */
+  --text-word: 1.4375rem;
+  --text-word--line-height: 1.75rem;
+  --text-word--letter-spacing: -0.01em;
+  --text-heading: 1.625rem;
+  --text-heading--line-height: 2rem;
   --text-heading--letter-spacing: -0.015em;
-  --text-page: 1.75rem;
-  --text-page--line-height: 2.125rem;
+  /* Title of a sheet or a text (serif). */
+  --text-sheet: 2rem;
+  --text-sheet--line-height: 2.375rem;
+  --text-sheet--letter-spacing: -0.015em;
+  /* At large text sizes on a phone a title stops growing before it fills the row. */
+  --text-page: min(2.5rem, 12.5vw);
+  --text-page--line-height: 1.1;
   --text-page--letter-spacing: -0.02em;
-  --text-page-lg: 2rem;
-  --text-page-lg--line-height: 2.375rem;
+  --text-page-lg: 3rem;
+  --text-page-lg--line-height: 3.25rem;
   --text-page-lg--letter-spacing: -0.02em;
-  /* Reader body (Literata): 19 px on a 1.75 line, ~66 characters a line at 40rem. */
-  --text-reading: 1.1875rem;
-  --text-reading--line-height: 1.75;
-  --text-display: 2.5rem;
-  --text-display--line-height: 1.1;
-  --text-display--letter-spacing: -0.015em;
+  /* Reader body (Newsreader): 19 px on a 1.75 line, ~66 characters a line at 40rem. */
+  --text-reading: 1.3125rem;
+  --text-reading--line-height: 1.667;
+  --text-display: 3.5rem;
+  --text-display--line-height: 1.08;
+  --text-display--letter-spacing: -0.025em;
   --text-numeral: 3rem;
   --text-numeral--line-height: 1;
   --text-numeral--letter-spacing: -0.03em;
@@ -155,21 +163,21 @@
   /*
    * Radii: ONE scale. Tailwind's own names (rounded-sm … rounded-3xl, bare `rounded`) are
    * redefined onto it so no radius class can compile to nothing. Semantic names on top:
-   * control 12 (buttons, inputs, segmented) · inner 16 (tiles inside cards) · card 20 · sheet 28.
+   * control 22 (inputs, menu rows; buttons are pills) · inner 20 (tiles inside cards) · card 28 · sheet 36.
    */
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius: 8px;
-  --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 20px;
-  --radius-2xl: 24px;
-  --radius-3xl: 28px;
-  --radius-4xl: 32px;
-  --radius-control: 12px;
-  --radius-inner: 16px;
-  --radius-card: 20px;
-  --radius-sheet: 28px;
+  --radius-md: 16px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+  --radius-2xl: 32px;
+  --radius-3xl: 36px;
+  --radius-4xl: 40px;
+  --radius-control: 22px;
+  --radius-inner: 20px;
+  --radius-card: 28px;
+  --radius-sheet: 36px;
   --radius-full: 9999px;
 
   /* Motion tiers (keep in sync with src/ui/tokens/motion.ts) */
@@ -239,15 +247,19 @@
   --duration-large: 520ms;
   /* 64 px at the default text size; grows with large text (160 %) so the tab labels stay inside
      the bar, capped so it never eats the screen (review 2026-11-26 #10). */
-  --nav-height: clamp(64px, 4rem, 88px);
-  /* v0.5.2: the (+) sits inside the tab bar (no raised FAB); kept for callers that add it. */
-  --nav-fab-rise: 0px;
+  --nav-height: clamp(64px, 4rem, 80px);
+  /* The floating pill's gap to the screen edge. */
+  --nav-fab-rise: 1rem;
   /* One content width for every tab (PageFrame), one for reading/forms. */
   --page-wide: 64rem;
   --page-reading: 40rem;
 }
 
 @layer base {
+  /* The field draws its own × (ui/TextField). */
+  input[type='search']::-webkit-search-cancel-button {
+    display: none;
+  }
   html {
     background-color: var(--canvas);
     color: var(--fg);

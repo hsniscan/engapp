@@ -12,9 +12,8 @@ import { AdvancedSection } from './AdvancedSection';
 import { AppSection } from './AppSection';
 import { DataSection, ImportSection } from './DataSection';
 import { ExamplesSettingsSection } from './ExamplesSettings';
-import type { IconName } from '@/ui';
 import { AccountGroup, SyncGroup } from './AccountGroups';
-import { AppearanceSection, StudySection, VoiceSection } from './StudySections';
+import { AppearanceSection, StudyAdvancedSection, StudySection, VoiceSection } from './StudySections';
 
 export const SETTINGS_PAGES = [
   'calisma',
@@ -34,7 +33,7 @@ export type SettingsPageId = (typeof SETTINGS_PAGES)[number];
 export const isSettingsPage = (s: string | undefined): s is SettingsPageId =>
   !!s && (SETTINGS_PAGES as readonly string[]).includes(s);
 
-/** Index groups, in board order (design 4.16): every group has a caps label. */
+/** Index groups, in board order (design 4.16): every group has a title. */
 export const SETTINGS_GROUPS: {
   key: 'learning' | 'cards' | 'account' | 'app';
   pages: SettingsPageId[];
@@ -45,29 +44,15 @@ export const SETTINGS_GROUPS: {
   { key: 'app', pages: ['hakkinda', 'gelismis'] },
 ];
 
-/** The row icon of each page: one icon set (src/ui), all on a neutral tile. */
-export const PAGE_ICON: Record<SettingsPageId, IconName> = {
-  calisma: 'loop',
-  yuk: 'clock',
-  bildirim: 'bell',
-  seviye: 'chart',
-  kartlar: 'layers',
-  gorunum: 'sun',
-  hesap: 'user',
-  veri: 'database',
-  hakkinda: 'info',
-  gelismis: 'code',
-  'ilgi-alanlari': 'heart',
-};
-
 /**
- * What each sub-page shows. `solo`: one group, so its heading would only repeat the page title.
+ * What each sub-page shows. `solo`: one group, so its heading would only repeat the page title;
+ * 'first': the same for the first group of several ("Yedek ve veri" › "Veri").
  */
 export const PAGE_CONTENT: Record<
   SettingsPageId,
-  { parts: ComponentType[]; solo?: boolean; noSavedNote?: boolean }
+  { parts: ComponentType[]; solo?: boolean | 'first'; noSavedNote?: boolean }
 > = {
-  calisma: { parts: [StudySection, ReadingSettingsSection] },
+  calisma: { parts: [StudySection, ReadingSettingsSection, StudyAdvancedSection] },
   yuk: { parts: [LoadSettingsSection], solo: true },
   bildirim: { parts: [NotifySection], solo: true },
   seviye: { parts: [LevelSettingsSection], solo: true },
@@ -77,8 +62,8 @@ export const PAGE_CONTENT: Record<
   gorunum: { parts: [AppearanceSection], solo: true },
   // "Değişiklikler hemen kaydedilir…" only where a synced setting lives (review d3).
   hesap: { parts: [AccountGroup, SyncGroup], noSavedNote: true },
-  veri: { parts: [DataSection, ImportSection], noSavedNote: true },
-  hakkinda: { parts: [AboutSection, AppSection], noSavedNote: true },
+  veri: { parts: [DataSection, ImportSection], solo: 'first', noSavedNote: true },
+  hakkinda: { parts: [AboutSection, AppSection], solo: 'first', noSavedNote: true },
   gelismis: { parts: [AdvancedSection], solo: true, noSavedNote: true },
   'ilgi-alanlari': { parts: [InterestsBody], noSavedNote: true },
 };

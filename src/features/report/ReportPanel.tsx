@@ -21,8 +21,9 @@ import { newLimitAction } from '@/domain/progressView';
 import { useAuth } from '@/features/auth/session';
 import { practiceHref } from '@/features/extra/links';
 import { formatDayMonth, formatNumber, formatPercent } from '@/features/stats/format';
-import { groupLabel } from '@/features/stats/groupLabel';
-import { Button, buttonClasses, Card, Skeleton, toast } from '@/ui';
+import { weakestGroupLabel } from '@/features/stats/groupLabel';
+import { KeySection, QuietDetails } from '@/features/stats/KeySection';
+import { Button, buttonClasses, cn, EmptyState, Skeleton, toast } from '@/ui';
 import { kickReports } from './queue';
 
 /**
@@ -47,23 +48,27 @@ export function ReportPanel({ onOpen = kickReports }: { onOpen?: () => void }) {
 
   if (!view) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-5">
+      <div aria-busy="true" className="px-2">
         <span className="sr-only">{t('report.loading')}</span>
-        <Card>
-          <Skeleton lines={5} />
-        </Card>
+        <Skeleton lines={5} />
       </div>
     );
   }
   if (!latest) {
     return (
-      <Card>
-        <p className="text-ui text-fg">{t('report.empty')}</p>
-      </Card>
+      <EmptyState
+        title={t('report.emptyTitle')}
+        description={t('report.empty')}
+        action={
+          <Link to="/study" className={buttonClasses()}>
+            {t('stats.unlock.start')}
+          </Link>
+        }
+      />
     );
   }
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex max-w-(--page-reading) flex-col gap-14">
       <ReportCard report={latest} sourceTitles={view.sourceTitles} />
       <PastReports reports={view.reports.slice(1)} />
     </div>
@@ -75,10 +80,8 @@ function weekRange(s: Pick<WeeklyReportSummary, 'week' | 'week_end'>, t: TFuncti
 }
 
 function groupText(t: TFunction, g: ReportGroupStat, sourceTitles: Record<string, string>): string {
-  return t('report.groupName', {
-    name: groupLabel(t, g, sourceTitles),
-    dimension: t(`progress.groups.dimensions.${g.dimension}`).toLocaleLowerCase('tr'),
-  });
+  // "Türkçeden İngilizceye sorulanlar", "C1 kelimeler": says what it is on its own.
+  return weakestGroupLabel(t, g, sourceTitles);
 }
 
 function ReportCard({
@@ -94,11 +97,6 @@ function ReportCard({
   const s = report.summary;
   const retention = shownRetention(s.retention);
   const numbers = [
-    {
-      key: 'active',
-      label: t('report.activeDays'),
-      value: t('report.activeDaysValue', { count: s.active_days }),
-    },
     { key: 'reviews', label: t('report.reviews'), value: formatNumber(s.reviews) },
     {
       key: 'minutes',
@@ -119,36 +117,31 @@ function ReportCard({
     },
   ];
   return (
-    <Card as="section" aria-labelledby="report-title" data-testid="weekly-report">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="report-title" className="text-title font-semibold">
-          {t('report.title')}
-        </h2>
-        <p className="text-meta text-fg-muted">{weekRange(s, t)}</p>
-      </div>
-
-      <dl
-        aria-label={t('report.numbersLabel')}
-        className="mt-5 grid grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-3"
-      >
+    <KeySection
+      id="report-title"
+      testId="weekly-report"
+      title={t('report.title')}
+      value={t('report.activeDaysValue', { count: s.active_days })}
+      unit={t('report.activeDays')}
+      note={weekRange(s, t)}
+    >
+      <dl aria-label={t('report.numbersLabel')} className="divide-y divide-border">
         {numbers.map((n) => (
-          <div key={n.key} className="flex min-w-0 flex-col">
-            <dt className="text-meta text-fg-muted">{n.label}</dt>
+          <div key={n.key} className="flex items-baseline justify-between gap-4 py-3">
+            <dt className="text-ui text-fg-muted">{n.label}</dt>
             <dd
-              className={
-                n.muted
-                  ? 'mt-1 text-title text-fg-muted'
-                  : 'tabular mt-1 text-heading font-semibold'
-              }
+              className={cn(
+                'tabular shrink-0 text-ui',
+                n.muted ? 'text-fg-muted' : 'font-semibold text-fg',
+              )}
             >
               {n.value}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-2 text-caption text-fg-muted">{t('report.retentionHint')}</p>
 
-      <div className="mt-5 flex flex-col gap-1.5 text-ui text-fg">
+      <div className="flex flex-col gap-1.5 text-ui text-fg">
         {s.strongest ? (
           <p>
             {t('report.strongest', {
@@ -173,8 +166,8 @@ function ReportCard({
       </div>
 
       {s.goals.length > 0 ? (
-        <div className="mt-5">
-          <h3 className="font-medium">{t('report.goalsTitle')}</h3>
+        <div>
+          <h3 className="text-body font-semibold text-fg">{t('report.goalsTitle')}</h3>
           <ul className="mt-1 flex flex-col gap-1 text-ui">
             {s.goals.map((g) => (
               <li key={g.key} className="tabular">
@@ -189,8 +182,8 @@ function ReportCard({
         </div>
       ) : null}
 
-      <div className="mt-5 rounded-card bg-surface-sunken p-4">
-        <h3 className="font-medium">{t('report.commentTitle')}</h3>
+      <div>
+        <h3 className="text-body font-semibold text-fg">{t('report.commentTitle')}</h3>
         {report.comment ? (
           <>
             <p className="mt-1 text-ui text-fg" data-testid="report-comment">
@@ -208,7 +201,11 @@ function ReportCard({
       </div>
 
       <FocusBlock summary={s} />
-    </Card>
+
+      <QuietDetails label={t('progress.howTitle')}>
+        <p>{t('report.retentionHint')}</p>
+      </QuietDetails>
+    </KeySection>
   );
 }
 
@@ -235,9 +232,7 @@ function FocusBlock({ summary: s }: { summary: WeeklyReportSummary }) {
   if (focus === 'lower_new_limit' && s.focus_value === null) focus = 'keep_going';
   const value = s.focus_value ?? 0;
 
-  const actionClass = buttonClasses({
-    className: 'h-auto! min-h-11 max-w-full py-2 text-center whitespace-normal!',
-  });
+  const actionClass = buttonClasses({ wrap: true });
   let action: React.ReactNode;
   const limitAction = focus === 'lower_new_limit' ? newLimitAction(limit, value) : null;
   if (focus === 'lower_new_limit') {
@@ -286,7 +281,7 @@ function FocusBlock({ summary: s }: { summary: WeeklyReportSummary }) {
   } else {
     const to =
       focus === 'mnemonic_hard'
-        ? `/library?note=${encodeURIComponent(ids[0]!)}`
+        ? `/decks?note=${encodeURIComponent(ids[0]!)}`
         : focus === 'add_words'
           ? '/add'
           : '/study?mode=word';
@@ -298,11 +293,11 @@ function FocusBlock({ summary: s }: { summary: WeeklyReportSummary }) {
   }
   return (
     <div
-      className="mt-5 flex flex-col items-start gap-3 border-t border-border pt-5"
+      className="flex flex-col items-start gap-2 rounded-card bg-surface p-6"
       data-testid="report-focus"
     >
-      <h3 className="font-medium">{t('report.focusTitle')}</h3>
-      <p className="text-ui text-fg">
+      <h3 className="text-body font-semibold text-fg">{t('report.focusTitle')}</h3>
+      <p className="mb-3 text-ui text-fg-muted">
         {t(`report.focus.${focus as 'come_back'}`, { value })}
       </p>
       {action}
@@ -310,31 +305,36 @@ function FocusBlock({ summary: s }: { summary: WeeklyReportSummary }) {
   );
 }
 
+/** "3 gün · 90 tekrar · 4 yeni kelime · %91": a part that is zero is left out. */
+function pastLine(t: TFunction, { summary }: ReportListItem): string {
+  const { active_days: days, reviews, new_learned: learned } = summary;
+  const retention = shownRetention(summary.retention);
+  return [
+    t('report.pastDays', { count: days }),
+    reviews > 0 ? t('report.pastReviews', { count: reviews, formatted: formatNumber(reviews) }) : null,
+    learned > 0 ? t('report.pastLearned', { count: learned }) : null,
+    retention !== null ? formatPercent(retention) : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
+
 function PastReports({ reports }: { reports: ReportListItem[] }) {
   const { t } = useTranslation();
+  if (reports.length === 0) return null;
   return (
-    <Card as="section" aria-labelledby="past-reports-title">
-      <h2 id="past-reports-title" className="text-title font-semibold">
+    <section aria-labelledby="past-reports-title" className="flex flex-col gap-2 px-2">
+      <h2 id="past-reports-title" className="text-body font-semibold text-fg">
         {t('report.pastTitle')}
       </h2>
-      {reports.length === 0 ? (
-        <p className="mt-3 text-meta text-fg-muted">{t('report.pastEmpty')}</p>
-      ) : (
-        <ul className="mt-3 flex flex-col divide-y divide-border">
+        <ul className="flex flex-col divide-y divide-border">
           {reports.map((r) => (
             <li key={r.week}>
               <details className="group py-3">
                 <summary className="flex cursor-pointer flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-control text-ui">
                   <span className="font-medium text-fg">{weekRange(r.summary, t)}</span>
                   <span className="tabular text-meta text-fg-muted">
-                    {t('report.pastSummary', {
-                      days: r.summary.active_days,
-                      reviews: formatNumber(r.summary.reviews),
-                      learned: r.summary.new_learned,
-                    })}
-                    {shownRetention(r.summary.retention) !== null
-                      ? ` · ${formatPercent(shownRetention(r.summary.retention)!)}`
-                      : ''}
+                    {pastLine(t, r)}
                   </span>
                 </summary>
                 {r.comment ? <p className="mt-2 text-meta text-fg">{r.comment}</p> : null}
@@ -342,7 +342,6 @@ function PastReports({ reports }: { reports: ReportListItem[] }) {
             </li>
           ))}
         </ul>
-      )}
-    </Card>
+    </section>
   );
 }

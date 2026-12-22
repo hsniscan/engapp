@@ -1,5 +1,7 @@
 # 0029 — Picture style B and the image-v1 prompt
 
+> **Superseded (2026-12-21):** pictures were removed, see [0091](0091-remove-pictures.md).
+
 **Context.** v0.4 İP1: concrete word meanings get a small picture on the card. The owner chose
 style **B** ("düz renk") out of three samples (A line drawing, B flat colour, C scene tile) on
 22 Oct 2026. The pictures are drawn by Claude as SVG, must read in the light and the dark theme,

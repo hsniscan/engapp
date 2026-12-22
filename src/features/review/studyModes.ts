@@ -8,10 +8,11 @@
 // and the numbers are recomputed when a step falls due, at the day change and on resume.
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, getStudyQueues, type StudyQueue } from '@/data';
+import { getSettings, getStudyQueues, type StudyQueue } from '@/data';
 import { dictationAvailable } from '@/data/dictation';
-import { DAILY_MODES, STUDY_MODE_CARD_TYPES, STUDY_MODES, type StudyMode } from '@/domain/studyMode';
-import { type ModeLeft, minutesFor, answersLeft, planToday, type TodayPlan } from '@/domain/studyPlan';
+import { DAILY_MODES, STUDY_MODES, type StudyMode } from '@/domain/studyMode';
+import { type ModeLeft, minutesFor, answersLeft, planToday, sessionShare, type SessionShare, type TodayPlan } from '@/domain/studyPlan';
+import { sessionCards } from '@/domain/studyOptions';
 import { DEFAULT_LEARN_AHEAD_MS } from '@/domain/queue';
 import type { Millis } from '@/domain/types';
 import { useStudyTick } from './studyClock';
@@ -75,6 +76,8 @@ export interface TodayStudy extends TodayPlan {
   dictation: boolean;
   /** Cards studiable now over the modes shown (`left` also holds the steps that wait). */
   ready: number;
+  /** What the study button brings: the word session, "Oturum uzunluğu" applied. */
+  session: SessionShare;
   /** Learning steps due later today over the modes shown. */
   later: number;
   /** First mode with cards studiable now (null: none now; see `later`). */
@@ -85,27 +88,14 @@ export interface TodayStudy extends TodayPlan {
   dayEnd: Millis;
   /** Cards answered today that are done for today (the ring counts cards, not answers). */
   doneCards: number;
-  /** Modes with no unlocked card at all yet (Üretim / Boşluk open at Pekişiyor). */
-  locked: StudyMode[];
-}
-
-/** Modes whose card types have no live, unlocked card yet (walks only until the first one). */
-async function lockedModes(modes: readonly StudyMode[]): Promise<StudyMode[]> {
-  const out: StudyMode[] = [];
-  for (const m of modes) {
-    if (m === 'word') continue;
-    const any = await db.cards
-      .where('card_type')
-      .anyOf([...STUDY_MODE_CARD_TYPES[m]])
-      .filter((c) => c.deleted_at === null && c.unlocked)
-      .first();
-    if (!any) out.push(m);
-  }
-  return out;
 }
 
 export async function getTodayStudy(now: Millis = Date.now()): Promise<TodayStudy> {
-  const [queues, dictation] = await Promise.all([getStudyQueues({}, now), dictationAvailable()]);
+  const [queues, dictation, settings] = await Promise.all([
+    getStudyQueues({}, now),
+    dictationAvailable(),
+    getSettings(now),
+  ]);
   const counts = Object.fromEntries(STUDY_MODES.map((m) => [m, countOf(queues[m])])) as Record<
     StudyMode,
     StudyModeCount
@@ -126,8 +116,6 @@ export async function getTodayStudy(now: Millis = Date.now()): Promise<TodayStud
     if (q.nextLearningDue !== null && (nextLearningDue === null || q.nextLearningDue < nextLearningDue))
       nextLearningDue = q.nextLearningDue;
   }
-  const idle = modes.filter((m) => modeLeftToday(counts[m]) === 0);
-  const locked = idle.length ? await lockedModes(idle) : [];
   return {
     ...plan,
     counts,
@@ -136,12 +124,16 @@ export async function getTodayStudy(now: Millis = Date.now()): Promise<TodayStud
     extraModes: modes.filter((m) => !DAILY_MODES.includes(m)),
     dictation: modes.includes('dictation'),
     ready: daily.reduce((n, m) => n + modeLeft(counts[m]), 0),
+    session: sessionShare(
+      queues.word.items.map((i) => i.kind),
+      sessionCards(settings),
+      secOf(queues.word),
+    ),
     later: daily.reduce((n, m) => n + counts[m].later, 0),
     nextReady: daily.find((m) => modeLeft(counts[m]) > 0) ?? null,
     nextLearningDue,
     dayEnd: queues.word.dayEnd,
     doneCards,
-    locked,
   };
 }
 

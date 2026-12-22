@@ -31,7 +31,7 @@ test.describe('PWA', () => {
     expect((manifest.shortcuts as { url: string }[]).map((s) => s.url)).toEqual([
       '/study',
       '/add',
-      '/kesfet?f=okuma',
+      '/oku',
     ]);
 
     await page.reload(); // controlled from now on
@@ -39,9 +39,12 @@ test.describe('PWA', () => {
 
     await context.setOffline(true);
     for (const [path, heading] of [
-      ['/library', 'Tüm kelimelerim'],
-      ['/decks', 'Kelimelerim'],
-      ['/kesfet', 'Keşfet'],
+      ['/library', 'Kelimeler'],
+      ['/decks', 'Kelimeler'],
+      ['/decks?tab=ready', 'Kelimeler'],
+      ['/decks?tab=bank', 'Kelimeler'],
+      ['/kesfet', 'Oku'],
+      ['/oku', 'Oku'],
       ['/add', 'Kelime ekle'],
       ['/progress', 'İlerleme'],
       ['/profile', 'Misafir'],
@@ -63,7 +66,7 @@ test.describe('PWA', () => {
     // Extra study works in airplane mode too: answer the card, then practice it.
     await page.locator('body').press('Space');
     await page.locator('body').press('4');
-    await expect(page.getByRole('heading', { name: 'Oturum tamamlandı' })).toBeVisible();
+    await expect(page.locator('#summary-title')).toBeVisible();
     await page.goto('/practice?source=recent&size=10');
     await expect(page.getByRole('button', { name: 'Cevabı göster' })).toBeEnabled();
     await context.setOffline(false);
@@ -87,7 +90,7 @@ test.describe('PWA', () => {
       // A new version: the registration gets a new worker script that installs and waits
       // (registerType prompt). Registered here as another URL, so the preview server can serve it.
       await page.evaluate(() => navigator.serviceWorker.register('/sw.js?next-deploy', { scope: '/' }));
-      const toastText = page.getByText('Yeni sürüm hazır — yenile', { exact: true });
+      const toastText = page.getByText('Yeni sürüm hazır', { exact: true });
       await expect(toastText).toBeVisible();
       // A controlled page keeps the new worker waiting; with no client the browser activates it
       // at once, and "Yenile" must still bring the page onto it (it used to do nothing).
@@ -120,10 +123,10 @@ test('a screen whose code cannot be downloaded shows a friendly error inside the
 }) => {
   await page.goto('/');
   await page.route(/\/assets\/DecksPage-.*\.js$/, (r) => r.abort('internetdisconnected'));
-  await page.getByRole('link', { name: 'Kelimelerim' }).first().click();
+  await page.getByRole('link', { name: 'Kelimeler', exact: true }).first().click();
   await expect(page.getByRole('heading', { name: 'Bu ekran yüklenemedi', level: 2 })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Ana gezinme' }).first()).toBeVisible();
   await page.unroute(/\/assets\/DecksPage-.*\.js$/);
   await page.getByRole('button', { name: 'Sayfayı yenile' }).click();
-  await expect(page.getByRole('heading', { name: 'Kelimelerim', level: 1 })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Kelimeler', level: 1, exact: true })).toBeVisible();
 });

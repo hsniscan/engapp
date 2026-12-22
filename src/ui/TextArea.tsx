@@ -34,7 +34,7 @@ export function TextArea({
           rows={rows}
           aria-describedby={describedBy}
           aria-invalid={invalid || undefined}
-          className={cn(controlClasses, 'min-h-24 resize-y px-3 py-2.5 leading-relaxed', className)}
+          className={cn(controlClasses, 'min-h-24 resize-y px-4.5 py-3 leading-relaxed', className)}
           {...rest}
         />
       )}

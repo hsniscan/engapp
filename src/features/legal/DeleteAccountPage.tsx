@@ -7,7 +7,7 @@ import { startAuth, useAuth } from '@/features/auth/session';
 import { DeleteDialog } from '@/features/account/DeleteDialog';
 import { contactEmail } from '@/legal/contact';
 import { signInWithGoogle } from '@/lib/supabase';
-import { Button, Card, Icon, Spinner } from '@/ui';
+import { Button, buttonClasses, Card, Spinner } from '@/ui';
 import { LegalText } from './LegalText';
 import { PublicLayout } from './PublicLayout';
 
@@ -54,16 +54,13 @@ export function DeleteAccountPage() {
     return (
       <PublicLayout t={t} lang="tr">
         <div role="status" className="flex flex-col items-start gap-4">
-          <span className="flex size-12 items-center justify-center rounded-full bg-success-soft text-success-text">
-            <Icon name="check" size={26} />
-          </span>
-          <h1 className="text-page font-semibold text-fg md:text-page-lg">
+          <h1 className="font-serif text-page text-balance text-ink">
             {account ? t('legal.deletePage.doneTitle') : t('legal.deletePage.deviceDoneTitle')}
           </h1>
-          <p className="max-w-prose text-lead text-fg">
+          <p className="max-w-prose text-body text-fg-muted">
             {account ? t('legal.deletePage.doneBody') : t('legal.deletePage.deviceDoneBody')}
           </p>
-          <a href="/" className="mt-2 inline-flex min-h-11 items-center font-medium text-accent-text underline underline-offset-2">
+          <a href="/" className={buttonClasses({ size: 'lg', className: 'mt-4' })}>
             {t('legal.toApp')}
           </a>
         </div>
@@ -76,10 +73,10 @@ export function DeleteAccountPage() {
     <PublicLayout t={t} lang="tr">
       <div className="flex flex-col gap-8">
         <header className="flex flex-col gap-3">
-          <h1 className="text-page font-semibold text-fg md:text-page-lg">
+          <h1 className="font-serif text-page text-balance text-ink">
             {t('legal.deletePage.title')}
           </h1>
-          <p className="text-lead text-fg">{t('legal.deletePage.lead')}</p>
+          <p className="text-body text-fg-muted">{t('legal.deletePage.lead')}</p>
           <p className="text-fg-muted">{t('legal.deletePage.inApp')}</p>
         </header>
 
@@ -112,10 +109,10 @@ export function DeleteAccountPage() {
                 </div>
               </div>
               <div className="flex flex-wrap gap-3">
-                <Button variant="secondary" className="text-danger-text" leadingIcon="trash" onClick={() => setOpen(true)}>
+                <Button variant="danger" wrap onClick={() => setOpen(true)}>
                   {t('legal.deletePage.deleteButton')}
                 </Button>
-                <Button variant="ghost" onClick={() => void auth.signOut().catch(() => undefined)}>
+                <Button variant="ghost" wrap onClick={() => void auth.signOut().catch(() => undefined)}>
                   {t('legal.deletePage.notYou')}
                 </Button>
               </div>
@@ -132,7 +129,7 @@ export function DeleteAccountPage() {
               <p className="text-fg">{t('legal.deletePage.signInLead')}</p>
               <Button
                 variant="secondary"
-                size="lg"
+                wrap
                 leadingIcon="google"
                 loading={redirecting}
                 onClick={() => void signIn()}
@@ -159,16 +156,16 @@ export function DeleteAccountPage() {
         </Card>
 
         <section className="flex flex-col gap-2">
-          <h2 className="text-title font-semibold text-fg">{t('legal.deletePage.whatTitle')}</h2>
-          <p className="text-fg">{t('legal.deletePage.what')}</p>
+          <h2 className="text-body font-semibold text-fg">{t('legal.deletePage.whatTitle')}</h2>
+          <p className="text-fg-muted">{t('legal.deletePage.what')}</p>
         </section>
         <section className="flex flex-col gap-2">
-          <h2 className="text-title font-semibold text-fg">{t('legal.deletePage.keptTitle')}</h2>
-          <p className="text-fg">{t('legal.deletePage.kept')}</p>
+          <h2 className="text-body font-semibold text-fg">{t('legal.deletePage.keptTitle')}</h2>
+          <p className="text-fg-muted">{t('legal.deletePage.kept')}</p>
         </section>
         <section className="flex flex-col gap-2">
-          <h2 className="text-title font-semibold text-fg">{t('legal.deletePage.guestTitle')}</h2>
-          <p className="text-fg">{t('legal.deletePage.guest')}</p>
+          <h2 className="text-body font-semibold text-fg">{t('legal.deletePage.guestTitle')}</h2>
+          <p className="text-fg-muted">{t('legal.deletePage.guest')}</p>
         </section>
       </div>
     </PublicLayout>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { HeatmapCell } from '@/domain/streak';
 import { cn } from '@/ui';
@@ -30,12 +30,6 @@ export function Heatmap({ weeks }: HeatmapProps) {
   const [active, setActive] = useState(todayIndex);
   const [hover, setHover] = useState<number | null>(null);
   const refs = useRef(new Map<number, HTMLDivElement>());
-  const scroller = useRef<HTMLDivElement>(null);
-  // On narrow screens the calendar scrolls; start at the most recent weeks.
-  useEffect(() => {
-    const el = scroller.current;
-    if (el) el.scrollLeft = el.scrollWidth;
-  }, []);
   const n = weeks.length;
 
   const shown = flat[hover ?? active];
@@ -79,11 +73,12 @@ export function Heatmap({ weeks }: HeatmapProps) {
 
   return (
     <div className="flex flex-col gap-3">
-      <div ref={scroller} className="-mx-2 overflow-x-auto px-2 pt-0.5 pb-2 [scrollbar-width:thin]">
-        <div className="w-full max-w-[46rem] min-w-[26rem]">
+      {/* The whole half year fits the width of a phone: scrolled to today, it cut the first month. */}
+      <div className="pt-0.5 pb-2">
+        <div className="w-full max-w-[46rem]">
           <div
             aria-hidden="true"
-            className="mb-1.5 grid gap-[3px] text-caption text-fg-muted"
+            className="mb-1.5 grid gap-[2px] sm:gap-[3px] text-caption text-fg-muted"
             style={COLS(n)}
           >
             <span />
@@ -98,10 +93,10 @@ export function Heatmap({ weeks }: HeatmapProps) {
             aria-label={t('stats.heatmapLabel')}
             aria-describedby="heatmap-help"
             onKeyDown={onKey}
-            className="flex flex-col gap-[3px]"
+            className="flex flex-col gap-[2px] sm:gap-[3px]"
           >
             {Array.from({ length: 7 }, (_, d) => (
-              <div role="row" key={d} className="grid gap-[3px]" style={COLS(n)}>
+              <div role="row" key={d} className="grid gap-[2px] sm:gap-[3px]" style={COLS(n)}>
                 <span role="rowheader" className="self-center text-caption text-fg-muted">
                   <span aria-hidden="true">
                     {d % 2 === 0 ? formatWeekdayShort(weeks[0]![d]!.date) : ''}

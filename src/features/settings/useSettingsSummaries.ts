@@ -16,8 +16,6 @@ export function useSettingsSummaries(): Partial<Record<SettingsPageId, string>> 
   const { settings: s } = useAppSettings();
   const auth = useAuth();
   const out: Partial<Record<SettingsPageId, string>> = {
-    hakkinda: t('settings.summary.about'),
-    gelismis: t('settings.summary.advanced'),
   };
   if (auth.status === 'signed_in') out.hesap = t('settings.summary.accountGoogle');
   else if (auth.status !== 'loading') out.hesap = t('settings.summary.accountGuest');

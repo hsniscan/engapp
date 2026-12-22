@@ -91,7 +91,7 @@ test('reader: closing after a tap keeps the start; a scrolled place is resumed',
   await page.getByRole('button', { name: 'Okuyucuyu kapat' }).click();
   await expect(page).not.toHaveURL(/\/oku\//);
   await page.waitForTimeout(300);
-  await page.goto('/decks?tab=reading');
+  await page.goto('/oku');
   const row = page.getByTestId('my-texts').getByRole('link', { name: /Long walk/ });
   // Opened for a moment, not scrolled: not started yet (decision 0089).
   await expect(row).toContainText('Başlanmadı');
@@ -109,10 +109,9 @@ test('reader: closing after a tap keeps the start; a scrolled place is resumed',
   await page.getByRole('button', { name: 'Okuyucuyu kapat' }).click();
   await expect(page).not.toHaveURL(/\/oku\//);
   await page.waitForTimeout(300);
-  await page.goto('/decks?tab=reading');
+  await page.goto('/oku');
   await expect(row).toContainText(/%(3|4|5|6)\d okundu/);
   await row.click();
-  await expect(page.getByText('Kaldığın yerden')).toBeVisible();
   await expect(page.getByTestId('reader-text').getByText('meander', { exact: true })).toBeInViewport();
 
   // Scroll further and reload: it reopens there, not at the place saved on the last leave
@@ -122,7 +121,6 @@ test('reader: closing after a tap keeps the start; a scrolled place is resumed',
   await page.mouse.wheel(0, 100);
   await page.waitForTimeout(2000);
   await page.reload();
-  await expect(page.getByText('Kaldığın yerden')).toBeVisible();
   await expect(page.getByTestId('reader-text').locator('[data-s]', { hasText: 'Paragraph 32.' })).toBeInViewport();
 
   if (process.env.SCREENSHOTS_DIR) {

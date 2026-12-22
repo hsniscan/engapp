@@ -27,20 +27,27 @@ async function restoreFile(page: Page, file: unknown) {
   });
 }
 
-/** The hero's split over every mode, "N tekrar · M yeni · yaklaşık K dk", as numbers. */
+/** The block's split, "N tekrar, M yeni" (a part that is zero is left out, ADR 0092). */
 async function todaySplit(page: Page): Promise<{ due: number; fresh: number }> {
   const split = page.getByTestId('today-split');
   await expect(split).toBeVisible();
-  const m = /(\d+) tekrar · (\d+) yeni/.exec((await split.textContent()) ?? '');
-  return { due: Number(m?.[1]), fresh: Number(m?.[2]) };
+  const text = (await split.textContent()) ?? '';
+  const due = /(\d+) tekrar/.exec(text)?.[1];
+  const fresh = /(\d+) yeni/.exec(text)?.[1];
+  // A text with neither is not a split: fail instead of reading two zeros.
+  return due || fresh ? { due: Number(due ?? 0), fresh: Number(fresh ?? 0) } : { due: NaN, fresh: NaN };
 }
 
-/** Cards waiting now in the extra modes under "Ekstra çalışma" (ADR 0079), "1 kart" each. */
+/** Cards waiting now in the extra modes under "Ekstra çalışma" on /study (ADR 0079). */
 async function extraStudyTotal(page: Page): Promise<number> {
+  await page.goto('/study');
+  await expect(page.getByTestId('study-mode-word')).toBeVisible();
+  await expect(page.getByTestId('study-mode-production')).toBeVisible();
   let total = 0;
-  for (const text of await page.locator('[data-testid^="extra-study-"]').allTextContents()) {
-    total += Number(/(\d+) kart/.exec(text)?.[1] ?? 0);
-  }
+  const rows = page.locator(
+    '[data-testid="study-mode-production"], [data-testid="study-mode-cloze"], [data-testid="study-mode-dictation"]',
+  );
+  for (const text of await rows.allTextContents()) total += Number(/(\d+)\s*kelime/.exec(text)?.[1] ?? 0);
   return total;
 }
 
@@ -68,6 +75,8 @@ test('5-day break: catch-up caps today at the daily capacity and pauses new card
   expect(cap).toBeGreaterThan(0);
   expect(backlog).toBeGreaterThan(cap);
   const { due, fresh } = await todaySplit(page);
+  // The block shows the session it opens: nothing of today is held back for a later round.
+  await expect(page.getByText(/sonraki turda/)).toHaveCount(0);
   expect(fresh).toBe(0);
   expect(due).toBeLessThanOrEqual(cap + 5); // + learning steps, never capped
   expect(due).toBeGreaterThan(0);
@@ -86,6 +95,7 @@ test('5-day break: catch-up caps today at the daily capacity and pauses new card
   expect(await dumpTables(page, ['cards', 'review_logs'])).toEqual(before);
   for (let i = 0; i < 3; i++) {
     await expect(front).toBeVisible();
+    await page.waitForTimeout(450); // a tap right after a new card is ignored (ADR 0092)
     if (await flip.isVisible()) await flip.click();
     else if (await dontKnow.isVisible()) await dontKnow.click();
     else if (await choices.first().isVisible()) await choices.first().click();
@@ -93,8 +103,10 @@ test('5-day break: catch-up caps today at the daily capacity and pauses new card
       await input.fill('zzzz');
       await input.press('Enter');
     }
-    await expect(page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' })).toBeVisible();
-    // Tekrar: never asks for a second tap, whatever the suggestion.
+    await expect(
+      page.getByRole('group', { name: /^(Hatırladın mı\?|Sonuç)$/ }),
+    ).toBeVisible();
+    // Key 1 is Tekrar, whatever the check says.
     await page.locator('body').press('1');
     await expect
       .poll(async () => (await dumpTables(page, ['review_logs'])).review_logs!.length)
@@ -126,9 +138,10 @@ test('vacation: no new cards, streak frozen, new cards ramp back 0 → ½ → fu
   // Day 1: one word studied (streak 1), six more waiting.
   await addWord(page, VOCAB[0]!);
   await page.goto('/review');
-  await page.getByRole('button', { name: 'Cevabı göster', disabled: false }).click();
+  await expect(page.getByRole('button', { name: 'Cevabı göster', disabled: false })).toBeVisible();
+  await page.locator('body').press('Space');
   await page.locator('body').press('4');
-  await expect(page.getByRole('heading', { name: 'Oturum tamamlandı' })).toBeVisible();
+  await expect(page.locator('#summary-title')).toBeVisible();
   for (const w of VOCAB.slice(1)) await addWord(page, w);
 
   // Vacation 3–5 November.
@@ -159,7 +172,7 @@ test('vacation: no new cards, streak frozen, new cards ramp back 0 → ½ → fu
   // Second day back: half the limit (5 of 10).
   await page.clock.setSystemTime(at('2026-11-07'));
   await page.goto('/');
-  await expect(page.getByTestId('load-ramp')).toContainText('bugün 5 yeni kart');
+  await expect(page.getByTestId('load-ramp')).toContainText('bugün 5 yeni kelime');
   // The first word is still due; its production card stays locked (Pekişiyor, decision 0041).
   await expect.poll(() => todaySplit(page)).toEqual({ due: 1, fresh: 5 });
 
@@ -185,9 +198,11 @@ test('stats: 30-day forecast with the capacity line and a text summary', async (
   await page.goto('/progress');
   const section = page.getByRole('region', { name: 'Önümüzdeki 30 gün' });
   await expect(section.getByRole('img', { name: /beklenen tekrar sayısı/ })).toBeVisible();
-  await expect(section.getByText(/günde ortalama \d+ tekrar bekleniyor/)).toBeVisible();
-  await expect(section.getByText(/Kapasite: günde \d+ kart/)).toBeVisible();
+  // The average is the section's key number, with its unit (ADR 0092).
+  await expect(section.locator('p').first()).toHaveText(/^\d+\s*tekrar, günde ortalama$/);
   await section.getByRole('button', { name: 'Günlere göre liste' }).click();
+  // The capacity in words comes with the list (on the chart too when the line is in its scale).
+  await expect(section.getByText(/Kapasite: günde \d+ kart/).first()).toBeVisible();
   await expect(
     section.getByRole('table', { name: 'Günlere göre liste' }).getByRole('row'),
   ).toHaveCount(31);

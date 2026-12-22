@@ -34,7 +34,7 @@ export function Switch({ label, description, className, ...rest }: SwitchProps) 
           'group relative inline-flex h-7 w-12 shrink-0 items-center rounded-full border border-border-strong/70 bg-surface-sunken',
           'transition-colors duration-(--duration-micro) ease-standard',
           'data-[state=checked]:border-accent data-[state=checked]:bg-accent disabled:opacity-45',
-          "after:absolute after:-inset-2 after:content-['']",
+          "after:absolute after:-inset-2.5 after:content-['']",
         )}
         {...rest}
       >

@@ -1,5 +1,7 @@
 # 0030 — Picture pipeline: sanitizer, checks, budget, batch and instant paths
 
+> **Superseded (2026-12-21):** pictures were removed, see [0091](0091-remove-pictures.md).
+
 > **v0.5.2:** the instant path (`ai-image`) was removed; pictures come only from the bulk jobs. See [0061](0061-remove-on-demand-ai-content.md).
 
 **Context.** v0.4 İP2 (plan Annex A.2–A.4, A.8): pictures for lexicon senses, drawn by Claude

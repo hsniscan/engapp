@@ -17,7 +17,7 @@ export interface IconButtonProps extends Omit<ComponentPropsWithRef<'button'>, '
 
 const variants = {
   ghost: 'text-fg-muted hover:bg-hover hover:text-fg',
-  secondary: 'border border-border bg-surface text-fg hover:border-border-strong',
+  secondary: 'bg-field text-accent-text hover:bg-field-hover',
   primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
   tonal: 'bg-accent-soft text-accent-text hover:bg-selected',
 } as const;

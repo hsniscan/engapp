@@ -34,6 +34,15 @@ beforeEach(async () => {
 });
 
 /** n Review cards overdue by 1–20 days, plus `fresh` new cards. */
+/** Removed picture cards (decision 0091) still on a linked device before its next sync. */
+async function seedPictureCards(): Promise<void> {
+  const state = { created_at: T - 90 * DAY, card_type: 'image' as const, unlocked: true };
+  await db.cards.bulkAdd([
+    makeCard({ ...state, id: 'pic-r', note_id: 'p1', state: CardState.Review, due: T - DAY, last_review: T - 3 * DAY, stability: 2, difficulty: 5, reps: 3 }),
+    makeCard({ ...state, id: 'pic-n', note_id: 'p2' }),
+  ]);
+}
+
 async function seed(n: number, fresh = 10): Promise<Card[]> {
   const cards: Card[] = [];
   for (let i = 0; i < n; i++) {
@@ -213,5 +222,19 @@ describe('forecast input and warning', () => {
     expect(await isLoadWarningSnoozed(T + 7 * DAY)).toBe(false);
     expect(dayKeyOf(T, dayConfig(await getSettings(T)))).toBe(today);
     expect(addDays(today, 7)).toBe('2026-10-28');
+  });
+});
+
+describe('removed picture cards (decision 0091)', () => {
+  it('are not in the load plan or the forecast', async () => {
+    await seed(3, 2);
+    const status = await getLoadStatus(T);
+    const input = await getWorkloadInput(T);
+    await seedPictureCards();
+    resetLoadCache();
+    expect(await getLoadStatus(T)).toEqual(status);
+    const after = await getWorkloadInput(T);
+    expect(after.cards).toEqual(input.cards);
+    expect(after.newAvailable).toBe(input.newAvailable);
   });
 });

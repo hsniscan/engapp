@@ -30,7 +30,7 @@
  */
 import { parseArgs } from 'node:util';
 import { heartbeat, summary } from './lib/heartbeat.ts';
-import { log } from './lib/image-env.ts';
+import { log } from './lib/claude-env.ts';
 import { monthStartIso } from './lib/graded-budget.ts';
 import { gradedDepsFromEnv } from './lib/graded-env.ts';
 import { runCollect, runPlan, runReport, runSubmit } from './lib/graded-jobs.ts';

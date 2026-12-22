@@ -76,7 +76,7 @@ export const privacyEn: LegalDocument = {
           p: '**Usage counters.** To enforce the daily AI and read-aloud limits, the number of calls per day is counted.',
         },
         {
-          p: '**Pictures.** The pictures you hid (and, from older app versions, your yes/no answers and the pictures you chose) are stored with your learning data. Pictures are drawn once, in bulk, for the shared dictionary; the app never asks for a picture on your behalf.',
+          p: '**Pictures.** The app no longer shows or makes pictures. Pictures you hid, your yes/no answers and the pictures you chose in older versions, if any, stay with your learning data until you delete your account.',
         },
         {
           p: "**Notifications.** If you turn on reminders: your browser's push service address and encryption keys, the device or browser name, and the days a reminder was sent.",
@@ -124,7 +124,6 @@ export const privacyEn: LegalDocument = {
             '**Supabase** (database, sign-in, server functions): your account and study data. The servers are in the European Union, in the Ireland region.',
             "**Cloudflare** (hosting of the website): processes technical connection data such as your IP address and browser details while serving the app's files. **Cloudflare R2** (file storage): the shared dictionary's audio files and the encrypted backups of the database.",
             '**Google**: sign-in with Google; your profile photo is loaded from Google\'s servers. **Google ML Kit** (only in the Android app, when you use "Text from a photo"): the usage and performance information described above; no photo and no text. **Google Gemini** (AI backup and reading aloud): when Claude\'s monthly budget is used up or Claude does not answer, the same AI requests listed below for Claude are processed by Gemini; a word or sentence to be read aloud that has no ready-made audio file also goes to Gemini.',
-            '**Anthropic Claude** (word pictures, drawn once in bulk for the shared dictionary): only a word from the shared dictionary, its part of speech and Turkish meaning, a short drawing hint, a fixed correction note when a picture is redrawn, and, for the check, the picture Claude drew. Nothing about your account, your cards or your sentences is sent.',
             "**Anthropic Claude** (AI): the text chunks you send to create cards, a word you add by hand, your words and their short English definitions for theme grouping, and only numbers for the weekly report comment. **Anthropic Claude** (Today's story): only the word list, level, difficulty and interests described above.",
             '**Browser push services** (Google, Mozilla, Apple, Microsoft): if you turned on web reminders, the encrypted reminder text (such as "12 cards are ready for review today").',
           ],
@@ -142,7 +141,7 @@ export const privacyEn: LegalDocument = {
       heading: 'The shared dictionary',
       blocks: [
         {
-          p: 'Word meanings, example sentences, word pictures and the audio of dictionary words are shared by all users. This shared content is not linked to any person: who caused an entry to be added is not recorded, and it contains none of your sentences or personal information. That is why the shared dictionary stays as it is when you delete your account.',
+          p: 'Word meanings, example sentences and the audio of dictionary words are shared by all users. This shared content is not linked to any person: who caused an entry to be added is not recorded, and it contains none of your sentences or personal information. That is why the shared dictionary stays as it is when you delete your account.',
         },
       ],
     },

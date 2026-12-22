@@ -105,9 +105,7 @@ export const settingsPatchSchema = z
     muted_topics: z.array(z.string().min(1).max(40)).max(40),
     level_locked: z.boolean(),
     show_easy_candidates: z.boolean(),
-    // v0.4 İP3: the picture on the front of the card too.
-    show_image_front: z.boolean(),
-    // v0.4 İP8: picture cards (decision 0036).
+    // Picture cards are gone (decision 0091); only `false` is written, for older app versions.
     image_cards: z.boolean(),
     // v0.4: new-card order ("Yeni kelime sırası", docs/decisions/0039).
     new_card_order: z.enum(['smart', 'added']),

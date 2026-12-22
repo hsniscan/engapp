@@ -9,18 +9,27 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { getSettings, logError, setMeta } from '@/data';
 import { STAGE_RULE_NOTICE_KEY } from '@/data/db';
 import { useAuth } from '@/features/auth/session';
-import { nextOnboardingStep, ONBOARDING_STEPS, recommendsLevelDeck, type OnboardingStep } from '@/domain/onboarding';
+import {
+  nextOnboardingStep,
+  ONBOARDING_STEPS,
+  recommendsLevelDeck,
+  type OnboardingStep,
+} from '@/domain/onboarding';
 import { deckWords, suggestedKey, type SuggestedSpec } from '@/domain/suggestedDecks';
 import type { TopicKey } from '@/domain/topics';
 import { openAddSheet } from '@/features/add/addSheetStore';
-import { resumePendingDeckAdd, runDeckAdd, useDeckAddProgress } from '@/features/decks/deckAddRunner';
+import {
+  resumePendingDeckAdd,
+  runDeckAdd,
+  useDeckAddProgress,
+} from '@/features/decks/deckAddRunner';
 import { specTitle, useBankData, useWordBankDownload } from '@/features/decks/suggested';
 import { flags } from '@/features/settings/platform';
 import { OFFER_DISMISSED_KEY } from '@/features/leveltest/levelText';
 import { saveFirstInterests, skipInterests } from '@/features/profile/actions';
 import { TopicChips } from '@/features/profile/TopicChips';
 import { formatNumber } from '@/features/stats/format';
-import { Badge, Button, cn, Logo, ProgressBar, Skeleton, toast } from '@/ui';
+import { Button, cn, ProgressBar, Skeleton, toast } from '@/ui';
 import {
   finishOnboarding,
   ONBOARDING_ADDING_KEY,
@@ -46,30 +55,14 @@ export function Onboarding({ step }: { step: OnboardingStep }) {
     if (n) go(n);
   };
   return (
-    <div className="mx-auto flex w-full max-w-(--page-reading) flex-col gap-6 px-4 pt-6 pb-10 sm:px-6 md:pt-10">
-      <header className="flex flex-col gap-3">
-        <div className="flex items-center gap-3">
-          <Logo size={index === 0 ? 48 : 32} wordmark={false} />
-          <h1
-            className={cn(
-              'min-w-0 flex-1 font-semibold text-fg',
-              index === 0 ? 'text-title' : 'text-ui text-fg-muted',
-            )}
-          >
-            {t('onboarding.title')}
-          </h1>
-          {index > 0 && (
-            <span className="tabular text-meta text-fg-muted" data-testid="onboarding-step">
-              {t('onboarding.stepOf', { n: index, total: ONBOARDING_STEPS.length - 1 })}
-            </span>
-          )}
-        </div>
+    <div className="mx-auto flex w-full max-w-(--page-reading) flex-col gap-4 px-4 pt-10 pb-10 sm:px-6 md:pt-16">
+      <header className="flex min-h-6 flex-wrap items-baseline justify-between gap-x-4 px-2 text-ui text-fg-muted">
+        {/* One headline per screen: the step's question. The page name stays small above it. */}
+        <h1 className={cn(index > 0 && 'sr-only')}>{t('onboarding.title')}</h1>
         {index > 0 && (
-          <ProgressBar
-            value={index}
-            max={ONBOARDING_STEPS.length - 1}
-            label={t('onboarding.progressLabel')}
-          />
+          <span className="tabular" data-testid="onboarding-step">
+            {t('onboarding.stepOf', { n: index, total: ONBOARDING_STEPS.length - 1 })}
+          </span>
         )}
       </header>
       {step === 'welcome' && <Welcome onStart={next} />}
@@ -90,7 +83,7 @@ function ManualLink() {
         openAddSheet();
       }}
       aria-haspopup="dialog"
-      className="mx-auto inline-flex min-h-11 items-center rounded-control px-3 text-meta text-fg-muted underline decoration-1 underline-offset-2 hover:bg-hover hover:text-fg"
+      className="mx-auto mt-4 inline-flex min-h-11 items-center rounded-full px-4 text-center text-ui text-fg-muted hover:bg-hover hover:text-fg"
     >
       {t('onboarding.manual')}
     </button>
@@ -111,11 +104,14 @@ function StepCard({
   return (
     <section
       aria-labelledby={`${testId}-title`}
-      className="flex flex-col gap-6"
+      className="flex flex-col gap-8"
       data-testid={testId}
     >
-      <div className="flex flex-col gap-2">
-        <h2 id={`${testId}-title`} className="text-page font-semibold text-fg">
+      <div className="flex flex-col gap-3 px-2">
+        <h2
+          id={`${testId}-title`}
+          className="font-serif text-page font-normal text-ink wrap-break-word"
+        >
           {title}
         </h2>
         <p className="text-lead text-fg-muted">{body}</p>
@@ -140,22 +136,21 @@ function Welcome({ onStart }: { onStart: () => void }) {
         title={t('onboarding.welcome.title')}
         body={t('onboarding.welcome.body')}
       >
-        <ol className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface">
-          {steps.map((s, i) => (
-            <li key={s} className="flex min-h-14 items-center gap-3 px-4 py-3">
-              <span
-                aria-hidden="true"
-                className="tabular flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-meta font-semibold text-accent-text"
-              >
-                {i + 1}
-              </span>
-              <p className="text-ui text-fg">{s}</p>
-            </li>
-          ))}
-        </ol>
-        <p className="-mt-3 text-ui text-fg-muted" data-testid="onboarding-welcome-then">
-          {t('onboarding.welcome.step4')}
-        </p>
+        <div className="flex flex-col gap-4 px-2">
+          <ol className="flex flex-col gap-3">
+            {steps.map((s, i) => (
+              <li key={s} className="flex gap-4 text-body text-fg">
+                <span aria-hidden="true" className="tabular w-3 shrink-0 text-fg-muted">
+                  {i + 1}
+                </span>
+                <span className="min-w-0">{s}</span>
+              </li>
+            ))}
+          </ol>
+          <p className="text-body text-fg-muted" data-testid="onboarding-welcome-then">
+            {t('onboarding.welcome.step4')}
+          </p>
+        </div>
         <Button size="lg" fullWidth onClick={onStart}>
           {t('onboarding.welcome.start')}
         </Button>
@@ -165,7 +160,6 @@ function Welcome({ onStart }: { onStart: () => void }) {
     </>
   );
 }
-
 
 /**
  * "Zaten hesabım var · Giriş yap" (v0.5.2, B3): an existing user on a new phone signs in
@@ -189,9 +183,15 @@ function HaveAccount() {
     }
   };
   return (
-    <p className="flex flex-wrap items-center justify-center gap-x-1 text-meta text-fg-muted">
+    <p className="flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-ui text-fg-muted">
       {t('onboarding.welcome.haveAccount')}
-      <Button variant="ghost" size="sm" loading={busy} onClick={() => void signIn()} data-testid="onboarding-signin">
+      <Button
+        variant="secondary"
+        leadingIcon="google"
+        loading={busy}
+        onClick={() => void signIn()}
+        data-testid="onboarding-signin"
+      >
         {t('onboarding.welcome.signIn')}
       </Button>
     </p>
@@ -239,7 +239,6 @@ function LevelStep({ onSkip }: { onSkip: () => void }) {
   );
 }
 
-
 function InterestsStep({ onDone }: { onDone: () => void }) {
   const { t } = useTranslation();
   const [picked, setPicked] = useState<ReadonlySet<TopicKey>>(new Set());
@@ -259,7 +258,6 @@ function InterestsStep({ onDone }: { onDone: () => void }) {
       >
         <TopicChips
           labelledBy="onboarding-interests-title"
-          compact
           selected={picked}
           onToggle={(topic, on) =>
             setPicked((s) => {
@@ -270,24 +268,22 @@ function InterestsStep({ onDone }: { onDone: () => void }) {
             })
           }
         />
-        <div className="flex flex-col gap-2">
-          <Button size="lg" fullWidth disabled={busy} onClick={() => void save(false)}>
-            {picked.size
-              ? t('onboarding.interests.save', { count: picked.size })
-              : t('onboarding.interests.continue')}
-          </Button>
-          {picked.size === 0 && (
-            <Button variant="ghost" fullWidth disabled={busy} onClick={() => void save(true)}>
-              {t('onboarding.interests.skip')}
-            </Button>
-          )}
-        </div>
+        <Button
+          size="lg"
+          fullWidth
+          wrap
+          disabled={busy}
+          onClick={() => void save(picked.size === 0)}
+        >
+          {picked.size
+            ? t('onboarding.interests.save', { count: picked.size })
+            : t('onboarding.interests.skip')}
+        </Button>
       </StepCard>
       <ManualLink />
     </>
   );
 }
-
 
 function DeckStep() {
   const { t } = useTranslation();
@@ -381,12 +377,18 @@ function DeckStep() {
   } else if (decks.length === 0) {
     body = (
       <div className="flex flex-col gap-3" data-testid="onboarding-deck-offline">
-        <p className="text-ui text-fg">{t('onboarding.deck.offline')}</p>
-        <Button variant="secondary" onClick={retry}>
+        <p className="px-2 pb-3 text-body text-fg">{t('onboarding.deck.offline')}</p>
+        <Button size="lg" fullWidth onClick={retry}>
           {t('onboarding.deck.retry')}
         </Button>
         {/* Offline, a new user is not stuck here: the app (the library, adding by hand) works. */}
-        <Button variant="ghost" onClick={finishOnboarding} data-testid="onboarding-skip-offline">
+        <Button
+          variant="ghost"
+          fullWidth
+          wrap
+          onClick={finishOnboarding}
+          data-testid="onboarding-skip-offline"
+        >
           {t('onboarding.deck.skipOffline')}
         </Button>
       </div>
@@ -394,7 +396,7 @@ function DeckStep() {
   } else {
     body = (
       <>
-        <fieldset className="flex flex-col gap-2.5">
+        <fieldset className="flex flex-col gap-2">
           <legend className="sr-only">{t('onboarding.deck.title')}</legend>
           {decks.map(({ spec, words }, i) => {
             const key = suggestedKey(spec);
@@ -403,10 +405,8 @@ function DeckStep() {
               <label
                 key={key}
                 className={cn(
-                  'flex min-h-16 cursor-pointer items-center gap-3 rounded-card border px-4 py-3 transition-colors duration-(--duration-micro) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
-                  on
-                    ? 'border-accent bg-accent-soft'
-                    : 'border-border bg-surface hover:bg-surface-hover',
+                  'flex min-h-18 cursor-pointer items-center gap-4 rounded-inner px-5 py-3.5 transition-colors duration-(--duration-micro) has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
+                  on ? 'bg-accent-soft' : 'hover:bg-hover',
                 )}
               >
                 <input
@@ -419,9 +419,7 @@ function DeckStep() {
                   className="size-5 shrink-0 accent-(--color-accent)"
                 />
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-ui font-semibold text-fg">
-                    {specTitle(t, spec)}
-                  </span>
+                  <span className="text-lead font-semibold text-fg">{specTitle(t, spec)}</span>
                   <span className="text-meta text-fg-muted">
                     {t(
                       `onboarding.deck.hint.${i === 0 ? 'top500' : i === 1 ? 'top100' : measured ? 'verbs' : 'verbsLevel'}`,
@@ -431,22 +429,18 @@ function DeckStep() {
                         level: spec.kind === 'levelPos' ? spec.level : '',
                       },
                     )}
+                    {key === recommended && ` · ${t('onboarding.deck.recommended')}`}
                   </span>
                 </span>
-                {key === recommended && (
-                  <Badge tone={on ? 'outline' : 'accent'} className="shrink-0">
-                    {t('onboarding.deck.recommended')}
-                  </Badge>
-                )}
               </label>
             );
           })}
         </fieldset>
-        <p className="text-meta text-fg-muted">{t('onboarding.deck.pace')}</p>
+        <p className="px-2 text-ui text-fg-muted">{t('onboarding.deck.pace')}</p>
         {adding ? (
           <AddingProgress adding={adding} />
         ) : (
-          <Button size="lg" fullWidth onClick={() => void start()}>
+          <Button size="lg" fullWidth wrap onClick={() => void start()}>
             {t('onboarding.deck.start')}
           </Button>
         )}
@@ -472,7 +466,7 @@ function DeckStep() {
 function AddingProgress({ adding }: { adding: { done: number; total: number } }) {
   const { t } = useTranslation();
   return (
-    <div className="flex flex-col gap-2" role="status" data-testid="onboarding-deck-adding">
+    <div className="flex flex-col gap-2 px-2" role="status" data-testid="onboarding-deck-adding">
       <p className="tabular text-ui font-semibold text-fg">
         {adding.total > 0
           ? t('onboarding.deck.adding', {

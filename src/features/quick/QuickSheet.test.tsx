@@ -36,7 +36,6 @@ const PREVIEW: QuickPreview = {
   lexiconTermId: null,
   owned: null,
   mine: [],
-  picture: null,
 };
 
 // The page's data layer is mocked: the sheet is tested on fixed data.
@@ -165,7 +164,7 @@ describe('QuickSheet (presentational)', () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getByTestId('quick-extract')).toHaveTextContent(/bunun için giriş yap/);
+    expect(screen.getByTestId('quick-extract')).toHaveAccessibleDescription(/bunun için giriş yap/);
   });
 });
 
@@ -209,7 +208,7 @@ describe('QuickPage (web)', () => {
     });
   });
 
-  it('"Kelimeleri çıkar" hands the text to the share flow', async () => {
+  it('"Metindeki yeni kelimeleri bul" hands the text to the share flow', async () => {
     const text = 'The committee reluctantly postponed the decision.';
     const router = renderPage(`/quick?text=${encodeURIComponent(text)}`);
     fireEvent.click(await screen.findByTestId('quick-extract'));

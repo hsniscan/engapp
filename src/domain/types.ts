@@ -32,6 +32,12 @@ export const recognitionOnly = (t: NoteTermType): boolean => t === 'affix' || t 
  */
 export type CardType = 'recognition' | 'production' | 'cloze' | 'image' | 'dictation';
 
+/**
+ * A card of a removed type: picture cards (decision 0091). A linked device keeps them until its
+ * next sync (data/pictureCards.ts), so whatever counts or lists cards asks this.
+ */
+export const isRemovedCard = (c: { card_type: CardType }): boolean => c.card_type === 'image';
+
 /** FSRS card states (numeric values match ts-fsrs State enum). */
 export const CardState = { New: 0, Learning: 1, Review: 2, Relearning: 3 } as const;
 export type CardStateValue = (typeof CardState)[keyof typeof CardState];
@@ -373,7 +379,10 @@ export interface Settings extends SyncedRow {
   level_change: LevelChangeNote | null;
   fsrs_params: number[] | null; // null = ts-fsrs defaults
   last_backup_at: Millis | null;
-  /** Example sentences: Turkish translation always shown (default: hidden until tapped). */
+  /**
+   * Example sentences: false = the Turkish translation waits for a tap. Absent/null = never
+   * chosen: shown (domain/examples.ts showsExampleTr, ADR 0094).
+   */
   example_tr_visible?: boolean | null;
   /** Example contexts prepared in the background, in order (null/absent = defaults). */
   example_contexts?: string[] | null;
@@ -420,7 +429,7 @@ export interface Settings extends SyncedRow {
     day_minutes?: number | null;
     /** Redesign: the level the user aims for ("Hedef B2"); absent/null = the next level. */
     target_level?: CefrLevel | null;
-  } | null; /** v0.4 İP3: show the sense's picture on the front of the card too (absent/null = off). */
+  } | null; /** Legacy (pictures removed, decision 0091): kept so that the synced row round-trips. */
   show_image_front?: boolean | null;
   /**
    * v0.4 İP8: picture cards ("Görselden hatırlama", decision 0036). Absent/null = on; only a
@@ -456,7 +465,7 @@ export interface Settings extends SyncedRow {
 export interface StudyOptions {
   /**
    * Per-mode daily limit of first-time cards for Üretim, Boşluk doldurma and Dikte, inside
-   * the shared "Günlük yeni kart" budget. Absent/null = no own limit (the mode shares the budget).
+   * the shared "Günlük yeni kelime" budget. Absent/null = no own limit (the mode shares the budget).
    */
   mode_new_limits?: { production?: number | null; cloze?: number | null; dictation?: number | null } | null;
   /** Most cards in one study session ("Oturum uzunluğu"); absent/null = the whole mode. */

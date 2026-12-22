@@ -34,10 +34,10 @@ export function Slider({
   return (
     <div className={cn('flex flex-col gap-1', className)}>
       <div className="flex items-baseline justify-between gap-4">
-        <span id={`${id}-label`} className="text-sm font-medium text-fg">
+        <span id={`${id}-label`} className="text-ui font-medium text-fg">
           {label}
         </span>
-        <output htmlFor={id} className="tabular text-sm text-fg-muted">
+        <output htmlFor={id} className="tabular text-ui text-fg-muted">
           {format(current)}
         </output>
       </div>

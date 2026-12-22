@@ -9,6 +9,7 @@ import { db } from './db';
 import {
   getCardLapses,
   getLeechSheet,
+  lapsesByNote,
   leechAfterAnswer,
   listLeechCards,
   setCardRest,
@@ -215,5 +216,19 @@ describe('reset', () => {
     expect((await db.cards.get(production.id))!.unlocked).toBe(false);
     await answerCard({ card_id: copy.id, rating: Rating.Good, duration_ms: 1000 }, easy.card.due);
     expect((await db.cards.get(production.id))!.unlocked).toBe(true);
+  });
+});
+
+describe('removed picture cards (decision 0091)', () => {
+  it('are not listed as struggling words and do not rank a pair', async () => {
+    const { recognition } = await bank();
+    await forget(recognition.id, LEECH_LAPSES);
+    await db.cards.update(recognition.id, { rest_until: null });
+    expect(await listLeechCards()).toHaveLength(1);
+    expect((await lapsesByNote()).size).toBe(1);
+    // The same history on a card of the removed type (made by an older version).
+    await db.cards.update(recognition.id, { card_type: 'image' });
+    expect(await listLeechCards()).toEqual([]);
+    expect(await lapsesByNote()).toEqual(new Map());
   });
 });

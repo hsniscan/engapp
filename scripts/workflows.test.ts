@@ -84,12 +84,18 @@ describe('workflows', () => {
 
   it('let pg_cron start every important scheduled workflow, once per slot (decision 0076)', () => {
     const sql = readFileSync('supabase/migrations/20261106000600_ops_dispatch.sql', 'utf8');
-    const calls = [...sql.matchAll(/ops_dispatch\('([a-z0-9-]+\.yml)'(?:, '(\{[^']*\})')?\)/g)].map((m) => ({
+    // The picture jobs' two entries are unscheduled again by the picture removal (decision 0091).
+    const removal = readFileSync('supabase/migrations/20261221000100_picture_jobs_off.sql', 'utf8');
+    expect(removal).toContain("'engapp-gh-images-nightly'");
+    expect(removal).toContain("'engapp-gh-images-collect'");
+    // … and only the picture job's heartbeat goes, or ops_health() warns about it every night.
+    expect(removal.match(/^\s*delete from .*$/gm)).toEqual(["delete from public.job_runs where job = 'images';"]);
+    const calls = [...sql.matchAll(/ops_dispatch\('([a-z0-9-]+\.yml)'(?:, '(\{[^']*\})')?\)/g)].filter((m) => m[1] !== 'images.yml').map((m) => ({
       file: m[1]!,
       inputs: JSON.parse(m[2] ?? '{}') as Record<string, string>,
     }));
     const dispatched = new Set(calls.map((c) => c.file));
-    expect([...dispatched].sort()).toEqual(['db-backup.yml', 'graded.yml', 'images.yml', 'level-jobs.yml', 'ops-health.yml']);
+    expect([...dispatched].sort()).toEqual(['db-backup.yml', 'graded.yml', 'level-jobs.yml', 'ops-health.yml']);
     for (const { file, inputs } of calls) {
       const wf = read(file);
       // The dispatch adds trigger=cron: the workflow must declare it, or GitHub answers 422.

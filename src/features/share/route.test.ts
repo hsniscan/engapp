@@ -10,6 +10,7 @@ describe('routeShared: words → card preview', () => {
     ["don't mind", "don't mind"],
     ['(well-being)', 'well-being'],
     ['take\naback', 'take aback'],
+    ['-ness', '-ness'],
   ])('%j → term %j', (text, term) => {
     expect(routeShared({ text })).toEqual({ kind: 'term', term });
   });

@@ -60,14 +60,15 @@ export function LevelSettingsSection() {
               }))}
             />
           </SettingsRow>
-          <div className="px-4 py-2 sm:px-5">
+          <SettingsRow>
             <Switch
+              className="w-full"
               label={t('settings.level.lock')}
               description={t('settings.level.lockHint')}
               checked={settings.level_locked}
               onCheckedChange={(v) => void update({ level_locked: v })}
             />
-          </div>
+          </SettingsRow>
           <SettingsRow
             label={t('settings.level.test')}
             description={

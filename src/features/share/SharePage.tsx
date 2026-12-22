@@ -100,7 +100,7 @@ function TitleOnly({ title }: { title: string | null }) {
           </Link>
         )}
         <Link to="/" className={buttonClasses({ variant: 'ghost', size: 'lg' })}>
-          {t('share.toHome')}
+          {t('nav.backHome')}
         </Link>
       </div>
     </div>
@@ -121,7 +121,7 @@ function SharedLink({ url, title }: { url: string; title: string | null }) {
         {title && (
           <p
             lang="en"
-            className="font-serif text-title font-semibold text-fg"
+            className="font-serif text-heading text-ink"
             data-testid="shared-title"
           >
             {title}
@@ -176,12 +176,12 @@ export function SharePage() {
       return (
         <PageFrame width="reading" title={t('share.title')} hideTitle>
           <EmptyState
-            icon="info"
+            pageTitle
             title={t('share.emptyTitle')}
             description={t('share.emptyBody')}
             action={
               <Link to="/" className={buttonClasses({ variant: 'secondary' })}>
-                {t('share.toHome')}
+                {t('nav.backHome')}
               </Link>
             }
           />

@@ -30,7 +30,7 @@ export function ProgressBar({
       aria-valuenow={value}
       aria-valuetext={valueText}
       className={cn(
-        'w-full overflow-hidden rounded-full bg-surface-sunken',
+        'w-full overflow-hidden rounded-full bg-track',
         size === 'sm' ? 'h-1.5' : 'h-2.5',
         className,
       )}

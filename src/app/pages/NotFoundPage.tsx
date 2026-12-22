@@ -7,11 +7,11 @@ export function NotFoundPage() {
   return (
     <PageFrame width="reading" title={t('notFound.title')} hideTitle>
       <EmptyState
-        icon="search"
+        pageTitle
         title={t('notFound.title')}
         description={t('notFound.body')}
         action={
-          <Link to="/" className={buttonClasses({ variant: 'secondary' })}>
+          <Link to="/" className={buttonClasses({ size: 'lg' })}>
             {t('nav.backHome')}
           </Link>
         }

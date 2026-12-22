@@ -11,17 +11,7 @@ import {
 import { getText } from '@/data/texts';
 import { readerPath } from '@/domain/texts';
 import type { Id, Source } from '@/domain/types';
-import {
-  Button,
-  Card,
-  Icon,
-  IconTile,
-  ProgressBar,
-  SectionHeader,
-  Spinner,
-  buttonClasses,
-  cn,
-} from '@/ui';
+import { Button, Card, ProgressBar, SectionHeader, buttonClasses, cn } from '@/ui';
 import { importErrorMessage } from './errors';
 import { kickImportQueue } from './queue';
 import { useOnline } from '@/lib/online';
@@ -38,12 +28,11 @@ export function ReadTextLink({ textId, className }: { textId?: Id | null; classN
     <Link
       to={readerPath(textId)}
       className={cn(
-        'inline-flex min-h-11 items-center gap-1.5 self-start text-ui font-medium text-accent-text underline-offset-4 hover:underline',
+        'inline-flex min-h-11 items-center self-start text-ui font-semibold text-accent-text underline-offset-4 hover:underline',
         className,
       )}
       data-testid="read-text"
     >
-      <Icon name="file" size={18} />
       {t('capture.readText')}
     </Link>
   );
@@ -88,14 +77,6 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
                 ? t('importer.job.queued')
                 : t('importer.job.processing', { pct: Math.round(pct * 100) });
 
-  const icon = failed
-    ? 'alert'
-    : ready || done
-      ? 'check'
-      : waiting && !online
-        ? 'sync-offline'
-        : null;
-
   return (
     <Card
       className={cn('flex flex-col gap-3', className)}
@@ -103,27 +84,17 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
       data-testid="job-card"
     >
       <div className="flex items-start gap-3">
-        {icon ? (
-          <IconTile icon={icon} tone={failed ? 'danger' : ready || done ? 'accent' : 'neutral'} />
-        ) : working ? (
-          <span
-            aria-hidden="true"
-            className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-sunken text-fg-muted"
-          >
-            <Spinner size={20} />
-          </span>
-        ) : (
-          <IconTile icon={(job.kind as Source['kind']) === 'pdf' ? 'upload' : 'file'} />
-        )}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-ui font-semibold text-fg">{job.title}</p>
-          <p className={cn('text-meta', failed ? 'text-danger-text' : 'text-fg-muted')}>
+          <p className="truncate text-lead font-semibold text-fg">{job.title}</p>
+          <p className={cn('text-ui', failed ? 'text-danger-text' : 'text-fg-muted')}>
             {statusText}
           </p>
         </div>
-        <span className="tabular shrink-0 pt-0.5 text-meta text-fg-muted">
-          {t('importer.job.progress', { pct: Math.round(pct * 100) })}
-        </span>
+        {!ready && !done && (
+          <span className="tabular shrink-0 pt-0.5 text-ui text-fg-muted">
+            {t('importer.job.progress', { pct: Math.round(pct * 100) })}
+          </span>
+        )}
       </div>
 
       {!ready && !done && (
@@ -136,11 +107,10 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
         />
       )}
 
-      {failed && <p className="text-meta text-fg">{importErrorMessage(job.error_code)}</p>}
+      {failed && <p className="text-ui text-fg">{importErrorMessage(job.error_code)}</p>}
 
       {(job.chunk_cache_hits ?? 0) > 0 && (
-        <p className="flex items-center gap-1.5 text-meta text-fg-muted">
-          <Icon name="check" size={16} />
+        <p className="text-ui text-fg-muted">
           {t('importer.job.cacheHits', { count: job.chunk_cache_hits })}
         </p>
       )}
@@ -149,7 +119,7 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
 
       {ready && (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-meta text-fg-muted">
+          <p className="text-ui text-fg-muted">
             {candidates > 0
               ? t('importer.job.readyBody', { count: candidates })
               : t('importer.job.readyEmpty')}
@@ -163,7 +133,7 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
             {candidates > 0 && (
               <Link
                 to={`/import/${job.id}`}
-                className={buttonClasses({ className: 'w-full sm:w-auto' })}
+                className={buttonClasses({ variant: 'tonal', className: 'w-full sm:w-auto' })}
               >
                 {t('importer.job.open')}
               </Link>
@@ -174,9 +144,10 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
 
       {partial && (
         <div className="flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-meta text-fg-muted">{t('importer.job.partialBody')}</p>
+          <p className="text-ui text-fg-muted">{t('importer.job.partialBody')}</p>
           <Button
             variant="tonal"
+            wrap
             onClick={async () => {
               if (await previewPartialImportJob(job.id)) void navigate(`/import/${job.id}`);
             }}
@@ -187,7 +158,7 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
       )}
 
       {tomorrow && (
-        <div className="flex justify-end">
+        <div className="-ml-5">
           <Button variant="ghost" onClick={() => void deleteImportJob(job.id)}>
             {t('importer.job.discard')}
           </Button>
@@ -195,13 +166,12 @@ export function JobCard({ job, className }: { job: ImportJobRecord; className?: 
       )}
 
       {failed && (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-row-reverse flex-wrap items-center justify-end gap-2">
           <Button variant="ghost" onClick={() => void deleteImportJob(job.id)}>
             {t('importer.job.discard')}
           </Button>
           <Button
             variant="secondary"
-            leadingIcon="refresh"
             onClick={async () => {
               await retryImportJob(job.id);
               kickImportQueue();

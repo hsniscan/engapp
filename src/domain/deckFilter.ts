@@ -16,7 +16,7 @@ import { z } from 'zod';
 import { HARD_MIN_DIFFICULTY, HARD_MIN_LAPSES, HARD_WINDOW_MS } from './practice';
 import { cardStage, WORD_STAGES, type WordStage } from './stages';
 import { cleanTag, hasTag, sameTag, tagKey } from './tags';
-import { type Card, CardState, type CefrLevel, type Id, type Millis, type Note } from './types';
+import { type Card, CardState, type CefrLevel, type Id, type Millis, type Note, isRemovedCard } from './types';
 
 export const DECK_FILTER_VERSION = 1;
 
@@ -230,12 +230,13 @@ export function noteStage(facts: Pick<DeckNoteFacts, 'cards'>): WordStage | null
 /** "Zorlandıklarım" at note level: the practice 'hard' rule on any studied, unsuspended card. */
 export function isStruggling(facts: DeckNoteFacts, now: Millis): boolean {
   const since = now - HARD_WINDOW_MS;
-  const studied = facts.cards.some(
+  const cards = facts.cards.filter((c) => !isRemovedCard(c));
+  const studied = cards.some(
     (c) => c.deleted_at === null && !c.suspended && c.state !== CardState.New && c.reps > 0,
   );
   if (!studied) return false;
   if (
-    facts.cards.some(
+    cards.some(
       (c) =>
         c.deleted_at === null &&
         !c.suspended &&

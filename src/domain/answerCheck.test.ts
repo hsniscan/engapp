@@ -9,6 +9,7 @@ import {
   foldAnswer,
   matchesAny,
   normalizeAnswer,
+  raisedRating,
   suggestRating,
 } from './answerCheck';
 import { Rating } from './types';
@@ -309,5 +310,18 @@ describe('another real word is not "neredeyse" (v0.5.2, review B11)', () => {
     expect(checkAnswer('banks', 'bank', { otherWords: ['banks'] }).verdict).toBe('wrong');
     // The term itself in the list is never "another word".
     expect(checkAnswer('than', 'than').verdict).toBe('correct');
+  });
+});
+
+describe('raisedRating ("Aslında bildim" on "neredeyse")', () => {
+  it('raises one typing slip to what the answer would have been', () => {
+    expect(raisedRating('close', false)).toBe(Rating.Good);
+  });
+  it('has nothing to raise after a hint or a slow answer (Zor anyway)', () => {
+    expect(raisedRating('close', true)).toBeNull();
+    expect(raisedRating('close', false, { slow: true })).toBeNull();
+  });
+  it('is only for "neredeyse"', () => {
+    for (const v of ['correct', 'synonym', 'wrong', 'skipped'] as const) expect(raisedRating(v, false)).toBeNull();
   });
 });

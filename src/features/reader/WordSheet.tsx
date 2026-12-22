@@ -1,8 +1,9 @@
-// The sheet a tapped word opens (v0.5 İP1, plan "dokununca önce tahmin et"; Çam look v0.5.2,
-// docs/design.md §4.13). A non-modal bottom sheet, so the text stays tappable behind it: the
-// word, its stage and part of speech, the sentence it is in (with its Turkish for library
-// texts), then the meaning. With "Hep tahmin ettir" on, every word asks for a guess first; off
-// (the default) every word shows its meaning at the first tap (decisions 0054, 0089). Actions: "Kelimelerime ekle"
+// The sheet a tapped word opens (v0.5 İP1, plan "dokununca önce tahmin et"; sample "Okuyucu",
+// ADR 0092). A non-modal bottom sheet, so the text stays tappable behind it: the word, its
+// meaning, the speaker, "Biliyorum" and "Kartlarıma ekle"; the sentence (with its Turkish for
+// library texts), part of speech, other meanings and growing the selection are behind "Daha
+// fazla". With "Hep tahmin ettir" on, every word asks for a guess first; off (the default) every
+// word shows its meaning at the first tap (decisions 0054, 0089). Actions: "Kartlarıma ekle"
 // (the sentence becomes the card's source sentence) and "Biliyorum" (leaves the marks, with an
 // undo). Meanings come from this device first (the user's card, the text's own gloss, Kelime
 // Bankası, the cached shared lexicon: offline and instant); only when none of these has the
@@ -10,7 +11,7 @@
 // When no meaning is found, the user can type one here and keep reading (B13).
 import { fetchWordBank } from '@/features/wordbank/fetcher';
 import { useWordBankEpoch } from '@/features/wordbank/prefetch';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   addNoteWithSenses,
@@ -26,20 +27,16 @@ import type { WordStage } from '@/domain/stages';
 import type { Id } from '@/domain/types';
 import { useAuth } from '@/features/auth/session';
 import { locateTerm } from '@/features/cards/locateTerm';
-import { CardPicture } from '@/features/images';
 import { lookupLexicon } from '@/features/import/lexicon';
 import { playPronunciation, usePronunciationBusy } from '@/features/review/pronunciation';
 import type { VoicePref } from '@/features/review/useSpeech';
 import {
-  Badge,
   Button,
-  Card,
   cn,
+  DialogClose,
   Icon,
   IconButton,
   Sheet,
-  StagePill,
-  Term,
   TextField,
   toast,
 } from '@/ui';
@@ -137,7 +134,6 @@ function useWordLookup(pick: WordPick | null, glosses?: readonly TextGloss[]): L
             lexiconTermId: res.senses[0]?.lexicon_term_id ?? null,
             ipa: res.senses.find((s) => s.ipa)?.ipa ?? null,
             meanings,
-            picture: null,
           },
         });
       } catch (e) {
@@ -163,6 +159,8 @@ export function WordSheet({
   onListenHere,
 }: Props) {
   const { t } = useTranslation();
+  // "Daha fazla" stays open from word to word until the user closes it.
+  const [more, setMore] = useState(false);
   return (
     <Sheet
       open={pick !== null}
@@ -170,16 +168,21 @@ export function WordSheet({
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
-      title={pick ? <Term size="title">{pick.written}</Term> : ''}
-      description={
-        pick && pick.lemma !== pick.written.toLowerCase()
-          ? t('reader.word.lemma', { lemma: pick.lemma })
-          : undefined
+      title={
+        pick ? (
+          <span lang="en" className="block pr-14 text-page [overflow-wrap:anywhere]">
+            {pick.written}
+          </span>
+        ) : (
+          ''
+        )
       }
-      centerTitle
+      // Closed by tapping the word again, anywhere else, or Escape; a button for screen readers
+      // and the keyboard is the last thing in the sheet.
+      hideClose
       // On wide screens the sheet floats above the window's bottom edge with all its corners,
       // so it never looks cut off (2026-11-26 #11).
-      className="sm:bottom-4 sm:max-h-[calc(100dvh-6rem)] sm:rounded-sheet sm:border-b"
+      className="sm:bottom-4 sm:max-h-[calc(100dvh-6rem)] sm:rounded-sheet"
     >
       {pick && (
         <SheetBody
@@ -190,10 +193,22 @@ export function WordSheet({
           glosses={glosses}
           voice={voice}
           guessFirst={alwaysGuess}
+          more={more}
+          onMore={setMore}
           onExtend={onExtend}
           onListenHere={onListenHere}
           onDone={onClose}
         />
+      )}
+      {pick && (
+        <DialogClose asChild>
+          <button
+            type="button"
+            className="sr-only rounded-full focus-visible:not-sr-only focus-visible:mt-2 focus-visible:block focus-visible:min-h-11 focus-visible:w-full focus-visible:text-ui"
+          >
+            {t('reader.word.close')}
+          </button>
+        </DialogClose>
       )}
     </Sheet>
   );
@@ -204,6 +219,8 @@ function SheetBody({
   glosses,
   voice,
   guessFirst,
+  more,
+  onMore,
   onExtend,
   onListenHere,
   onDone,
@@ -212,6 +229,8 @@ function SheetBody({
   glosses?: readonly TextGloss[];
   voice: VoicePref;
   guessFirst: boolean;
+  more: boolean;
+  onMore: (more: boolean) => void;
   onExtend: Props['onExtend'];
   onListenHere?: () => void;
   onDone: () => void;
@@ -224,7 +243,7 @@ function SheetBody({
   const [adding, setAdding] = useState(false);
   const [addedId, setAddedId] = useState<Id | null>(null);
   const speaker = usePronunciationBusy();
-  const listId = useId();
+  const moreId = useId();
   const noteId = pick.noteId ?? addedId ?? (lookup.status === 'ready' ? lookup.info.noteId : null);
   const info = revealed && lookup.status === 'ready' ? lookup.info : null;
   const pos = info?.meanings[chosen]?.pos ?? info?.meanings[0]?.pos ?? null;
@@ -286,263 +305,254 @@ function SheetBody({
     );
   };
 
+  const known = () => (
+    <Button
+      type="button"
+      size="lg"
+      variant="tonal"
+      wrap
+      className="flex-1 px-4"
+      onClick={() => void markKnownWord()}
+      data-testid="reader-mark-known"
+    >
+      {t('reader.word.markKnown')}
+    </Button>
+  );
+  const others = info ? info.meanings.slice(0, 4).filter((_, i) => i !== chosen) : [];
+  const lemma = pick.lemma !== pick.written.toLowerCase() ? pick.lemma : null;
+  const facts = [
+    pick.stage && t(`reader.stage.${pick.stage}`),
+    pos && t(`reader.pos.${pos}`, { defaultValue: pos }),
+  ].filter(Boolean);
+
   return (
-    <div className="flex flex-col gap-4 pb-1">
-      {/* While guessing there are no chips yet: the row is just the speaker, pulled up under
-          the word instead of leaving a gap (2026-11-26 #11). */}
-      <div
-        className={cn(
-          'flex flex-wrap items-center justify-center gap-2',
-          pick.stage || pos || info?.ipa ? 'min-h-11' : '-mt-2',
+    <div className="-mt-4 flex flex-col gap-5 pl-1">
+      <IconButton
+        icon="speaker"
+        variant="secondary"
+        label={t('reader.word.listen')}
+        tooltip={false}
+        aria-busy={speaker.busy}
+        className={cn('top-9 right-5 sm:right-6', speaker.busy && 'motion-safe:animate-pulse')}
+        // Beside the word, as in the sample; the title leaves room for it.
+        style={{ position: 'absolute' }}
+        onClick={() =>
+          speaker.run(
+            // The form the user tapped ("went"), as the title shows it, not the lemma (B12).
+            () => void playPronunciation(pick.written, voice),
+          )
+        }
+      />
+
+      <div className="flex flex-col gap-1 pr-14" aria-live="polite">
+        {!revealed ? (
+          <p className="text-body text-fg-muted">{t('reader.word.guessHint')}</p>
+        ) : lookup.status === 'loading' ? (
+          <p className="text-body text-fg-muted">{t('reader.word.loading')}</p>
+        ) : lookup.status === 'none' ? (
+          <p className="text-body text-fg">{t(`reader.word.none.${lookup.reason}`)}</p>
+        ) : (
+          <div data-testid="reader-meanings" className="flex flex-col gap-1">
+            <p className="text-word font-semibold text-fg [overflow-wrap:anywhere]">
+              {(lookup.info.meanings[chosen] ?? lookup.info.meanings[0])?.meaning_tr}
+            </p>
+            {others.length > 0 && (
+              <p className="text-body text-fg-muted">
+                {others.map((m) => m.meaning_tr).join(' · ')}
+              </p>
+            )}
+          </div>
         )}
-      >
-        {pick.stage && <StagePill stage={pick.stage} />}
-        {pos && (
-          <Badge tone="outline">{t(`reader.pos.${pos}`, { defaultValue: pos })}</Badge>
+        {lemma && (
+          <p className="text-meta text-fg-muted">{t('reader.word.lemma', { lemma })}</p>
         )}
-        {info?.ipa && (
-          <span lang="en" className="font-serif text-ui text-fg-muted">
-            /{info.ipa.replace(/^\/|\/$/g, '')}/
-          </span>
+        {noteId && (
+          <div className="mt-2 flex flex-col gap-0.5">
+            <p className="text-ui font-medium text-fg">{t('reader.word.inCards')}</p>
+            <EncounterLine noteId={noteId} />
+          </div>
         )}
-        <IconButton
-          icon="speaker"
-          variant="tonal"
-          size="sm"
-          label={t('reader.word.listen')}
-          aria-busy={speaker.busy}
-          className={cn(speaker.busy && 'motion-safe:animate-pulse')}
-          onClick={() =>
-            speaker.run(
-              // The form the user tapped ("went"), as the title shows it, not the lemma (B12).
-              () => void playPronunciation(pick.written, voice),
+      </div>
+
+      {!revealed ? (
+        <div className="flex flex-wrap gap-2.5">
+          {!noteId && known()}
+          <Button
+            size="lg"
+            wrap
+            className="flex-[1.4] px-4"
+            onClick={() => setRevealed(true)}
+            data-testid="reader-reveal"
+          >
+            {t('reader.word.reveal')}
+          </Button>
+        </div>
+      ) : noteId ? null : lookup.status === 'none' ? (
+        <OwnMeaning
+          busy={adding}
+          known={known()}
+          onAdd={(meaning) =>
+            void save(
+              pick.phrase ? pick.lemma : pick.lemma || pick.written,
+              { meaning_tr: meaning, gloss_en: null, pos: null, lexicon_sense_id: null },
+              null,
             )
           }
         />
-      </div>
-
-      <Card tone="sunken" padding="sm" className="flex flex-col gap-1 px-4">
-        <p lang="en" className="font-serif text-lead text-fg">
-          <Highlighted sentence={pick.sentence} written={pick.written} />
-        </p>
-        {pick.translation &&
-          (showTr ? (
-            <p lang="tr" className="text-ui text-fg-muted" data-testid="reader-sentence-tr">
-              {pick.translation}
-            </p>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setShowTr(true)}
-              className="-mx-1 min-h-11 self-start rounded-control px-1 text-ui font-medium text-accent-text hover:underline"
-            >
-              {t('reader.word.showTranslation')}
-            </button>
-          ))}
-      </Card>
-
-      {(pick.canExtend.before || pick.canExtend.after || onListenHere) && (
-        <div className="-mx-2 -mt-2 flex flex-wrap gap-1">
-          {pick.canExtend.before && (
-            <Button variant="ghost" size="sm" onClick={() => onExtend('before')}>
-              {t('reader.word.extendBefore')}
-            </Button>
-          )}
-          {pick.canExtend.after && (
-            <Button variant="ghost" size="sm" onClick={() => onExtend('after')}>
-              {t('reader.word.extendAfter')}
-            </Button>
-          )}
-          {onListenHere && (
-            <Button
-              variant="ghost"
-              size="sm"
-              leadingIcon="speaker"
-              onClick={onListenHere}
-              data-testid="reader-listen-here"
-            >
-              {t('reader.word.listenHere')}
-            </Button>
-          )}
-        </div>
-      )}
-
-      {!revealed ? (
-        <div className="flex flex-col gap-3">
-          <p className="text-ui text-fg-muted">{t('reader.word.guessHint')}</p>
-          <Button size="lg" fullWidth onClick={() => setRevealed(true)} data-testid="reader-reveal">
-            {t('reader.word.reveal')}
-          </Button>
-          {!noteId && (
-            <Button
-              variant="ghost"
-              onClick={() => void markKnownWord()}
-              data-testid="reader-mark-known"
-            >
-              {t('reader.word.markKnown')}
-            </Button>
-          )}
-        </div>
-      ) : lookup.status === 'loading' ? (
-        <p className="text-ui text-fg-muted" aria-live="polite">
-          {t('reader.word.loading')}
-        </p>
-      ) : lookup.status === 'none' ? (
-        <div className="flex flex-col gap-3" aria-live="polite">
-          <p className="text-ui text-fg">{t(`reader.word.none.${lookup.reason}`)}</p>
-          {noteId ? (
-            <EncounterLine noteId={noteId} />
-          ) : (
-            <OwnMeaning
-              busy={adding}
-              onAdd={(meaning) =>
-                void save(
-                  pick.phrase ? pick.lemma : pick.lemma || pick.written,
-                  { meaning_tr: meaning, gloss_en: null, pos: null, lexicon_sense_id: null },
-                  null,
-                )
-              }
-              onKnown={() => void markKnownWord()}
-            />
-          )}
-        </div>
       ) : (
-        <div className="flex flex-col gap-4" aria-live="polite">
-          <h3 id={listId} className="sr-only">
-            {t('reader.word.meanings')}
-          </h3>
-          <Meanings
-            labelledBy={listId}
-            meanings={lookup.info.meanings}
-            selectable={!noteId && lookup.info.meanings.length > 1}
-            chosen={chosen}
-            onChoose={setChosen}
-          />
-          {lookup.online && <p className="text-meta text-fg-muted">{t('reader.word.fromOnline')}</p>}
-          {!noteId && (
-            <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <Button
-                size="lg"
-                leadingIcon="plus"
-                loading={adding}
-                onClick={add}
-                data-testid="reader-add-card"
-              >
-                {t('reader.word.addCard')}
-              </Button>
-              <Button
-                size="lg"
-                variant="secondary"
-                onClick={() => void markKnownWord()}
-                data-testid="reader-mark-known"
-              >
-                {t('reader.word.markKnown')}
-              </Button>
-            </div>
+        <div className="flex flex-wrap gap-2.5">
+          {known()}
+          <Button
+            size="lg"
+            wrap
+            className="flex-[1.4] px-4"
+            loading={adding}
+            disabled={lookup.status === 'loading'}
+            onClick={add}
+            data-testid="reader-add-card"
+          >
+            {t('reader.word.addCard')}
+          </Button>
+        </div>
+      )}
+
+      {more && (
+        <div id={moreId} className="flex flex-col gap-5 pt-1" data-testid="reader-word-details">
+          <div className="flex flex-col gap-1">
+            <p lang="en" className="font-serif text-title text-fg">
+              <Highlighted sentence={pick.sentence} written={pick.written} />
+            </p>
+            {pick.translation &&
+              (showTr ? (
+                <p lang="tr" className="text-ui text-fg-muted" data-testid="reader-sentence-tr">
+                  {pick.translation}
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowTr(true)}
+                  className="-mx-2 min-h-11 self-start rounded-full px-2 text-left text-ui font-medium text-accent-text hover:bg-hover"
+                >
+                  {t('reader.word.showTranslation')}
+                </button>
+              ))}
+          </div>
+          {(facts.length > 0 || info?.ipa || lookup.status === 'ready') && (
+            <p className="text-ui text-fg-muted empty:hidden">
+              {facts.join(' · ')}
+              {info?.ipa && (
+                <>
+                  {facts.length > 0 && ' · '}
+                  <span lang="en" className="font-serif">
+                    /{info.ipa.replace(/^\/|\/$/g, '')}/
+                  </span>
+                </>
+              )}
+            </p>
           )}
-          {/* The picture last, across the whole sheet (never over the meaning). */}
-          {lookup.info.picture && (
-            <CardPicture
-              image={lookup.info.picture}
-              showNew={false}
-              className="h-[min(15rem,32dvh)] w-full justify-center overflow-hidden rounded-inner bg-surface-sunken p-2"
-            />
+          {info && !noteId && info.meanings.length > 1 && (
+            <MeaningChoice meanings={info.meanings} chosen={chosen} onChoose={setChosen} />
           )}
-          {/* Where the word stands, last (under the picture). */}
-          {noteId && (
-            <div className="flex flex-col items-center gap-1 text-center">
-              <p className="flex items-center gap-2 text-ui font-medium text-success-text">
-                <Icon name="check" size={18} />
-                {t('reader.word.inCards')}
-              </p>
-              <EncounterLine noteId={noteId} />
+          {info && lookup.status === 'ready' && lookup.online && (
+            <p className="text-meta text-fg-muted">{t('reader.word.fromOnline')}</p>
+          )}
+          {(pick.canExtend.before || pick.canExtend.after || onListenHere) && (
+            <div className="flex flex-wrap gap-2">
+              {pick.canExtend.before && (
+                <Button variant="secondary" size="sm" onClick={() => onExtend('before')}>
+                  {t('reader.word.extendBefore')}
+                </Button>
+              )}
+              {pick.canExtend.after && (
+                <Button variant="secondary" size="sm" onClick={() => onExtend('after')}>
+                  {t('reader.word.extendAfter')}
+                </Button>
+              )}
+              {onListenHere && (
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={onListenHere}
+                  data-testid="reader-listen-here"
+                >
+                  {t('reader.word.listenHere')}
+                </Button>
+              )}
             </div>
           )}
         </div>
       )}
-      {revealed && lookup.status === 'loading' && noteId && <EncounterLine noteId={noteId} />}
+      <Button
+        variant="ghost"
+        size="sm"
+        className="-my-2 self-center text-fg-muted"
+        aria-expanded={more}
+        aria-controls={more ? moreId : undefined}
+        onClick={() => onMore(!more)}
+        data-testid="reader-word-more"
+      >
+        {more ? t('reader.word.less') : t('reader.word.more')}
+      </Button>
     </div>
   );
 }
 
-/** The meanings: the first big; with several and no card yet, the user picks the one to add. */
-function Meanings({
-  labelledBy,
+/** Which of several meanings goes on the card (the first one unless the user picks another). */
+function MeaningChoice({
   meanings,
-  selectable,
   chosen,
   onChoose,
 }: {
-  labelledBy: string;
   meanings: readonly ReaderMeaning[];
-  selectable: boolean;
   chosen: number;
   onChoose: (i: number) => void;
 }) {
   const { t } = useTranslation();
-  const shown = meanings.slice(0, 4);
-  if (!selectable)
-    return (
-      <ul
-        aria-labelledby={labelledBy}
-        className="flex flex-col items-center gap-1 py-1 text-center"
-        data-testid="reader-meanings"
-      >
-        {shown.map((m, i) => (
-          <li
-            key={`${m.lexicon_sense_id ?? ''}${i}`}
-            className={cn('text-fg', i === 0 ? 'text-page font-semibold text-accent-text' : 'text-lead')}
-          >
-            {m.meaning_tr}
-            {i > 0 && m.pos && (
-              <span className="ml-2 text-meta text-fg-muted">
-                {t(`reader.pos.${m.pos}`, { defaultValue: m.pos })}
+  const labelId = useId();
+  return (
+    <div className="flex flex-col gap-2">
+      <h3 id={labelId} className="text-ui font-medium text-fg">
+        {t('reader.word.choose')}
+      </h3>
+      <ul aria-labelledby={labelId} className="flex flex-col gap-1.5">
+        {meanings.slice(0, 4).map((m, i) => (
+          <li key={`${m.lexicon_sense_id ?? ''}${i}`}>
+            <button
+              type="button"
+              aria-pressed={chosen === i}
+              onClick={() => onChoose(i)}
+              className={cn(
+                'flex min-h-12 w-full items-center gap-3 rounded-control px-4 py-2 text-left transition-colors duration-(--duration-micro)',
+                chosen === i ? 'bg-accent-soft' : 'bg-field hover:bg-field-hover',
+              )}
+            >
+              <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+                <span className="text-body font-medium text-fg">{m.meaning_tr}</span>
+                {m.pos && (
+                  <span className="text-meta text-fg-muted">
+                    {t(`reader.pos.${m.pos}`, { defaultValue: m.pos })}
+                  </span>
+                )}
               </span>
-            )}
+              {chosen === i && <Icon name="check" size={18} className="shrink-0 text-accent-text" />}
+            </button>
           </li>
         ))}
       </ul>
-    );
-  return (
-    <ul aria-labelledby={labelledBy} className="flex flex-col gap-2" data-testid="reader-meanings">
-      {shown.map((m, i) => (
-        <li key={`${m.lexicon_sense_id ?? ''}${i}`}>
-          <button
-            type="button"
-            aria-pressed={chosen === i}
-            onClick={() => onChoose(i)}
-            className={cn(
-              'flex min-h-12 w-full items-center gap-3 rounded-control border px-3 py-2 text-left transition-colors duration-(--duration-micro)',
-              chosen === i
-                ? 'border-accent bg-accent-soft'
-                : 'border-border hover:bg-hover',
-            )}
-          >
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-              <span className="text-lead font-semibold text-fg">{m.meaning_tr}</span>
-              {m.pos && (
-                <span className="text-meta text-fg-muted">
-                  {t(`reader.pos.${m.pos}`, { defaultValue: m.pos })}
-                </span>
-              )}
-            </span>
-            {chosen === i && <Icon name="check" size={18} className="shrink-0 text-accent-text" />}
-          </button>
-        </li>
-      ))}
-    </ul>
+    </div>
   );
 }
 
 /** No meaning on this device: type one and add the card here, with the sentence (B13). */
 function OwnMeaning({
   busy,
+  known,
   onAdd,
-  onKnown,
 }: {
   busy: boolean;
+  /** The "Biliyorum" button, beside "Kartlarıma ekle". */
+  known: ReactNode;
   onAdd: (meaning: string) => void;
-  onKnown: () => void;
 }) {
   const { t } = useTranslation();
   const [meaning, setMeaning] = useState('');
@@ -564,18 +574,10 @@ function OwnMeaning({
         onChange={(e) => setMeaning(e.target.value)}
         data-testid="reader-own-meaning"
       />
-      <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-        <Button type="submit" size="lg" leadingIcon="plus" loading={busy} disabled={!value}>
+      <div className="flex flex-wrap gap-2.5">
+        {known}
+        <Button type="submit" size="lg" wrap className="flex-[1.4] px-4" loading={busy} disabled={!value}>
           {t('reader.word.addCard')}
-        </Button>
-        <Button
-          type="button"
-          size="lg"
-          variant="secondary"
-          onClick={onKnown}
-          data-testid="reader-mark-known"
-        >
-          {t('reader.word.markKnown')}
         </Button>
       </div>
     </form>

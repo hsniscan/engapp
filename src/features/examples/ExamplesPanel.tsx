@@ -38,7 +38,7 @@ function Marked({ text, span, term }: { text: string; span: [number, number] | n
   return (
     <>
       {text.slice(0, at[0])}
-      <mark className="rounded-[3px] bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">
+      <mark className="rounded-xs bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">
         {text.slice(at[0], at[1])}
       </mark>
       {text.slice(at[1])}
@@ -75,13 +75,13 @@ export function CardExamples(props: ExamplesProps) {
   return (
     // The back face is a polite live region: the section opts out so actions in it are not
     // announced as "the whole card changed" (it has its own status line).
-    <div aria-live="off" className="w-full max-w-md text-left" onClick={(e) => e.stopPropagation()}>
+    <div aria-live="off" className="w-full text-left" onClick={(e) => e.stopPropagation()}>
       <button
         type="button"
         aria-expanded={open}
         aria-controls={`${id}-body`}
         onClick={toggle}
-        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-1 text-[0.9375rem] font-medium text-fg-muted transition-colors duration-(--duration-micro) hover:text-fg"
+        className="flex min-h-11 w-full items-center justify-between gap-3 rounded-control px-1 text-ui font-medium text-fg-muted transition-colors duration-(--duration-micro) hover:text-fg"
       >
         <span>{t('examples.title')}</span>
         <Icon name={open ? 'chevron-up' : 'chevron-down'} size={18} />
@@ -111,7 +111,7 @@ export function ExamplesSection(props: ExamplesProps & { headingId?: string }) {
   const headingId = props.headingId ?? `${id}-h`;
   return (
     <section aria-labelledby={headingId} aria-live="off" className="flex flex-col gap-2">
-      <h3 id={headingId} className="text-ui font-semibold text-fg">
+      <h3 id={headingId} className="text-body font-semibold text-fg">
         {t('examples.title')}
       </h3>
       <ExamplesBody {...props} />
@@ -135,7 +135,7 @@ export function ExamplesBody({ term, senses, initialSenseId, speech }: ExamplesP
   return (
     <div className="flex flex-col gap-3">
       {linked.length > 1 && (
-        <div role="group" aria-label={t('examples.senseLabel')} className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label={t('examples.senseLabel')} className="flex flex-wrap gap-2">
           {linked.map((s) => {
             const n = senses.indexOf(s) + 1;
             const on = s.id === sense.id;
@@ -146,13 +146,11 @@ export function ExamplesBody({ term, senses, initialSenseId, speech }: ExamplesP
                 aria-pressed={on}
                 onClick={() => setSenseId(s.id)}
                 className={cn(
-                  'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm transition-colors duration-(--duration-micro)',
-                  on
-                    ? 'border-accent bg-accent-soft text-accent-text'
-                    : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
+                  'hit-44 inline-flex min-h-10 max-w-full items-center gap-1.5 rounded-full px-4 text-meta font-semibold transition-colors duration-(--duration-micro)',
+                  on ? 'bg-accent text-accent-fg' : 'bg-field text-fg hover:bg-field-hover',
                 )}
               >
-                <span className="tabular font-serif font-semibold">{n}.</span>
+                <span className="tabular">{n}.</span>
                 <span className="truncate">{s.meaning_tr_override ?? s.meaning_tr}</span>
               </button>
             );
@@ -186,7 +184,7 @@ function SenseExamplesPanel({
     [view],
   );
   const active = useMemo(() => (view ? pickContext(tabs, context) : null), [view, tabs, context]);
-  if (!view) return <p className="text-sm text-fg-muted">{t('common.loading')}</p>;
+  if (!view) return <p className="text-meta text-fg-muted">{t('common.loading')}</p>;
   if (!active) return <StatusLine note={{ kind: 'info', text: t('examples.none') }} />;
 
   const items = view.examples.byContext.get(active) ?? [];
@@ -201,23 +199,23 @@ function SenseExamplesPanel({
 
   return (
     <RadixTabs.Root value={active} onValueChange={choose} className="flex flex-col gap-3">
-      <div className="flex items-end gap-1 border-b border-border">
+      <div className="flex">
         <RadixTabs.List
           aria-label={t('examples.contextsLabel')}
-          className="-mb-px flex min-w-0 flex-1 overflow-x-auto [scrollbar-width:none]"
+          className="no-scrollbar -mx-1 flex min-w-0 flex-1 gap-2 overflow-x-auto px-1 py-1"
         >
           {tabs.map((c) => (
             <RadixTabs.Trigger
               key={c}
               value={c}
               className={cn(
-                'flex min-h-10 shrink-0 items-center gap-1.5 border-b-2 border-transparent px-2.5 text-sm font-medium whitespace-nowrap text-fg-muted',
-                'transition-colors duration-(--duration-micro) hover:text-fg data-[state=active]:border-fg data-[state=active]:text-fg',
-                'focus-visible:outline-offset-[-2px]',
+                'group flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-meta font-semibold whitespace-nowrap',
+                'bg-field text-fg transition-colors duration-(--duration-micro) hover:bg-field-hover data-[state=active]:bg-accent data-[state=active]:text-accent-fg',
+                'focus-visible:outline-offset-[-2px] data-[state=active]:focus-visible:outline-accent-fg',
               )}
             >
               {contextLabel(t, c)}
-              <span className="tabular text-xs font-normal text-fg-muted">
+              <span className="tabular font-normal text-fg-muted group-data-[state=active]:text-accent-fg">
                 {view.examples.byContext.get(c)?.length ?? 0}
               </span>
             </RadixTabs.Trigger>
@@ -259,7 +257,7 @@ function pickContext(tabs: readonly string[], chosen: string | null): string | n
 
 function StatusLine({ note }: { note: Note }) {
   return (
-    <p role="status" className={cn('text-sm empty:hidden', note?.kind === 'warn' ? 'text-warn-text' : 'text-fg-muted')}>
+    <p role="status" className={cn('text-meta empty:hidden', note?.kind === 'warn' ? 'text-warn-text' : 'text-fg-muted')}>
       {note?.text ?? ''}
     </p>
   );
@@ -311,7 +309,7 @@ function SentenceCard({
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-start gap-1">
-        <p lang="en" className="min-w-0 flex-1 font-serif text-[1.0625rem] leading-relaxed text-fg italic">
+        <p lang="en" className="min-w-0 flex-1 font-serif text-lead text-fg italic">
           <Marked text={item.text} span={item.span} term={term} />
         </p>
         {speech && (
@@ -321,7 +319,7 @@ function SentenceCard({
             label={speech.available ? t('examples.speak') : t('review.noVoice')}
             aria-disabled={!speech.available || undefined}
             aria-busy={speaking.busy || undefined}
-            className={cn('shrink-0', !speech.available && 'opacity-45', speaking.busy && 'animate-pulse')}
+            className={cn('shrink-0', !speech.available && 'opacity-45', speaking.busy && 'motion-safe:animate-pulse')}
             onClick={() => speech.available && speaking.run(() => speech.speak(item.text))}
           />
         )}
@@ -338,12 +336,12 @@ function SentenceCard({
 
       {item.tr || item.editId ? (
         showTr ? (
-          <p lang="tr" className="text-[0.9375rem] leading-relaxed text-fg-muted">
+          <p lang="tr" className="text-ui text-fg-muted">
             {item.tr ?? t('examples.noTr')}
             {!trVisible && (
               <>
                 {' '}
-                <button type="button" className="text-sm font-medium text-accent-text underline-offset-2 hover:underline" onClick={() => setShowTr(false)}>
+                <button type="button" className="text-meta font-medium text-accent-text underline-offset-2 hover:underline" onClick={() => setShowTr(false)}>
                   {t('examples.hideTr')}
                 </button>
               </>
@@ -353,7 +351,7 @@ function SentenceCard({
           <button
             type="button"
             onClick={() => setShowTr(true)}
-            className="self-start text-sm font-medium text-accent-text underline-offset-2 hover:underline"
+            className="hit-44 self-start text-ui font-medium text-accent-text underline-offset-4 hover:underline"
           >
             {t('examples.showTr')}
           </button>
@@ -401,7 +399,7 @@ function SentenceCard({
       {position.total > 1 && (
         <div className="flex items-center justify-center gap-1">
           <IconButton icon="chevron-left" size="sm" label={t('examples.previous')} onClick={() => onMove(-1)} />
-          <span className="tabular min-w-12 text-center text-sm text-fg-muted">
+          <span className="tabular min-w-12 text-center text-meta text-fg-muted">
             {t('examples.position', { n: position.n, total: position.total })}
           </span>
           <IconButton icon="chevron-right" size="sm" label={t('examples.next')} onClick={() => onMove(1)} />
@@ -505,13 +503,13 @@ function EditDialog({
           error={clean ? error : undefined}
         />
         {clean && !located && (
-          <p className="flex items-start gap-1.5 text-sm text-warn-text">
+          <p className="flex items-start gap-1.5 text-meta text-warn-text">
             <Icon name="info" size={16} className="mt-0.5 shrink-0" />
             <span>{t('examples.termMissing', { term })}</span>
           </p>
         )}
         {item.editId && (
-          <p className="text-sm text-fg-muted">
+          <p className="text-meta text-fg-muted">
             {t('examples.original')}:{' '}
             <span lang="en" className="font-serif italic">
               {item.original}

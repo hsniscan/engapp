@@ -4,30 +4,35 @@ import { useTranslation } from 'react-i18next';
 import { editSense, logError, type CardView } from '@/data';
 import { findSpan } from '@/domain/recognition';
 import { Button, Dialog, DialogClose, TextArea, TextField, toast } from '@/ui';
+import { wordShows } from './study';
 
 export interface EditSheetProps {
   view: CardView | null;
+  /** The answer shows: before it, neither the word nor its sentence is in the sheet. */
+  revealed: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSaved: () => void;
 }
 
 /** Inline edit of the shown sense: the Turkish meaning (as an override), the example sentence and its translation. */
-export function EditSheet({ view, open, onOpenChange, onSaved }: EditSheetProps) {
+export function EditSheet({ view, revealed, open, onOpenChange, onSaved }: EditSheetProps) {
   const { t } = useTranslation();
   const sense = view ? (view.sense ?? view.senses[0] ?? null) : null;
+  const named = !!view && wordShows(view, revealed);
   return (
     <Dialog
       open={open && !!sense}
       onOpenChange={onOpenChange}
       title={t('review.editTitle')}
-      description={view ? t('review.editDescription', { term: view.note.term }) : undefined}
+      description={named ? t('review.editDescription', { term: view.note.term }) : t('review.editHidden')}
     >
       {view && sense && (
         <EditForm
           key={sense.id + sense.updated_at}
           view={view}
           senseId={sense.id}
+          withSentence={named}
           onDone={() => {
             onOpenChange(false);
             onSaved();
@@ -41,10 +46,12 @@ export function EditSheet({ view, open, onOpenChange, onSaved }: EditSheetProps)
 function EditForm({
   view,
   senseId,
+  withSentence,
   onDone,
 }: {
   view: CardView;
   senseId: string;
+  withSentence: boolean;
   onDone: () => void;
 }) {
   const { t } = useTranslation();
@@ -107,24 +114,28 @@ function EditForm({
         }
         autoComplete="off"
       />
-      <TextArea
-        maxLength={LIMITS.source_sentence}
-        label={t('review.editSentence')}
-        hint={t('review.editSentenceHint')}
-        optional
-        lang="en"
-        rows={3}
-        value={sentence}
-        onChange={(e) => setSentence(e.target.value)}
-      />
-      <TextArea
-        label={t('cards.add.sentenceTr')}
-        optional
-        lang="tr"
-        rows={2}
-        value={sentenceTr}
-        onChange={(e) => setSentenceTr(e.target.value)}
-      />
+      {withSentence && (
+        <>
+          <TextArea
+            maxLength={LIMITS.source_sentence}
+            label={t('review.editSentence')}
+            hint={t('review.editSentenceHint')}
+            optional
+            lang="en"
+            rows={3}
+            value={sentence}
+            onChange={(e) => setSentence(e.target.value)}
+          />
+          <TextArea
+            label={t('cards.add.sentenceTr')}
+            optional
+            lang="tr"
+            rows={2}
+            value={sentenceTr}
+            onChange={(e) => setSentenceTr(e.target.value)}
+          />
+        </>
+      )}
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
         <DialogClose asChild>
           <Button variant="secondary">{t('common.cancel')}</Button>

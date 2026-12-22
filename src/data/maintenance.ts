@@ -54,6 +54,7 @@ import { rebuildDailyActivity } from './dailyActivity';
 import { ActionError } from './errors';
 import { groupLogs } from './history';
 import { getDeviceId, getMeta, META, setMeta } from './meta';
+import { retireGuestPictureCards } from './pictureCards';
 import { dayConfig, getSettings, schedulerFor, updateSettings } from './settings';
 import { type MutableRows, type MutableTable, type SyncWriter, writeTx } from './writer';
 
@@ -752,6 +753,9 @@ async function restoreBackupNow(
     if (mode === 'merge') await flagDuplicates(w, terms);
     res.recomputedCards = await recomputeCardsIn(w, 'all');
   });
+  // An old backup may bring picture cards back (decision 0091). On a linked device the next
+  // sync, which the restored rows start, removes them.
+  await retireGuestPictureCards(now);
   await rebuildDailyActivity(now);
   await compactGuestOutbox();
   return res;

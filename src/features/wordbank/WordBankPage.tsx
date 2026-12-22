@@ -1,8 +1,9 @@
-// Kelime Bankası (decision 0038), the second view of Kelimelerim (docs/design.md §4.8): every
-// leveled list word with its Turkish meanings and an example. Filters (level, part of speech,
-// order, hide what I know); the round plus on a row adds the word at once ("Geri al" in the
-// toast); open a word to read its examples, pick some of its meanings, or say "Biliyorum".
-// "Deste yap" opens the matching suggested deck.
+// Banka (decision 0038), the third view of Kelimeler (ADR 0092): every leveled list word with
+// its Turkish meanings and an example. The search text comes from the screen's one field; the
+// levels are pills, the rest (part of speech, order, hide what I know) waits in a sheet. The
+// plus on a row adds the word at once ("Geri al" in the toast); open a word to read its
+// examples, pick some of its meanings, or say "Biliyorum". "Deste yap" opens the matching
+// ready-made deck.
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, Navigate } from 'react-router';
@@ -28,28 +29,27 @@ import {
 } from '@/domain/wordBank';
 import {
   Button,
-  Card,
   Checkbox,
   Chip,
   ChipRow,
-  DropdownMenu,
+  Dialog,
+  DialogClose,
   EmptyState,
-  Eyebrow,
   Icon,
   IconButton,
   ListGroup,
+  Select,
   Skeleton,
   Switch,
   Term,
-  TextField,
   buttonClasses,
-  cn,
   toast,
 } from '@/ui';
 import { posLabel } from '@/features/cards/labels';
 import { BankMissing } from '@/features/decks/DeckCatalog';
 import { nf } from '@/features/decks/deckUi';
 import { ChipCount } from '@/features/decks/parts';
+import { cameFrom } from '@/features/settings/cameFrom';
 import { specHref, useBankData, useWordBankDownload } from '@/features/decks/suggested';
 
 const PAGE = 50;
@@ -67,7 +67,7 @@ const isContent = (pos: string): pos is ContentPos =>
 
 const capital = (s: string) => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 
-export function WordBankPanel() {
+export function WordBankPanel({ q: query }: { q: string }) {
   const { t } = useTranslation();
   const { download, retry, rows, complete } = useWordBankDownload();
   const data = useBankData();
@@ -75,7 +75,6 @@ export function WordBankPanel() {
   const [level, setLevel] = useState<CefrLevel | null | undefined>(undefined);
   const [pos, setPos] = useState<PosFilter>(null);
   const [sort, setSort] = useState<Sort>('freq');
-  const [query, setQuery] = useState('');
   const [hideOwned, setHideOwned] = useState(true);
   const [paging, setPaging] = useState({ key: '', shown: PAGE });
   const [busy, setBusy] = useState(false);
@@ -200,6 +199,7 @@ export function WordBankPanel() {
     searching ? null : (activeLevel ?? t('deckHub.bank.allLevels')),
     pos === null ? null : pos === OTHER ? t('deckHub.bank.posOther') : posLabel(t, pos),
   ].filter(Boolean);
+  const filterCount = (pos !== null ? 1 : 0) + (hideOwned ? 0 : 1);
   const posChips: [PosFilter, string, number][] = [
     [null, t('deckHub.bank.posAll'), posCounts.all!],
     ...CONTENT_POS.map((p): [PosFilter, string, number] => [
@@ -212,139 +212,142 @@ export function WordBankPanel() {
       : []),
   ];
 
+  const status =
+    complete !== false
+      ? null
+      : download === 'running'
+        ? t('deckHub.bank.downloading', { count: nf.format(rows ?? data.entries.length) })
+        : t('deckHub.bank.partial', { count: nf.format(data.entries.length) });
+
   return (
-    <div className="flex flex-col gap-6">
-      {download === 'running' && complete === false ? (
-        <Card tone="sunken" padding="sm" role="status" className="px-4 text-meta text-fg-muted">
-          {t('deckHub.bank.downloading', { count: nf.format(rows ?? data.entries.length) })}
-        </Card>
-      ) : (
-        complete === false &&
-        download !== 'running' && (
-          <Card
-            tone="sunken"
-            padding="sm"
-            role="status"
-            className="flex flex-wrap items-center gap-3 pl-4"
+    <div className="flex flex-col gap-5">
+      <ChipRow label={t('deckHub.bank.level')}>
+        {CEFR.map((l) => (
+          <Chip
+            key={l}
+            selected={!searching && activeLevel === l}
+            disabled={searching}
+            onClick={() => setLevel(activeLevel === l ? null : l)}
           >
-            <Icon name="alert" size={18} className="shrink-0 text-warn-text" />
-            <span className="min-w-0 flex-1 text-meta text-fg">
-              {t('deckHub.bank.partial', { count: nf.format(data.entries.length) })}
-            </span>
+            {l}
+          </Chip>
+        ))}
+        <Chip
+          selected={!searching && activeLevel === null}
+          disabled={searching}
+          onClick={() => setLevel(null)}
+        >
+          {t('deckHub.bank.allLevels')}
+        </Chip>
+      </ChipRow>
+
+      {status && (
+        <div role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 px-2">
+          <span className="min-w-0 flex-1 text-meta text-fg-muted">{status}</span>
+          {download !== 'running' && (
             <Button size="sm" variant="secondary" onClick={retry}>
               {t('common.retry')}
             </Button>
-          </Card>
-        )
+          )}
+        </div>
       )}
 
-      <div className="flex flex-col gap-3">
-        <TextField
-          label={t('deckHub.bank.search', { count: nf.format(data.entries.length) })}
-          hideLabel
-          placeholder={t('deckHub.bank.search', { count: nf.format(data.entries.length) })}
-          leadingIcon="search"
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          autoCapitalize="none"
-          autoCorrect="off"
-          spellCheck={false}
-        />
-        <ChipRow label={t('deckHub.bank.level')} className={cn(searching && 'opacity-60')}>
-          {CEFR.map((l) => (
-            <Chip
-              key={l}
-              selected={!searching && activeLevel === l}
-              onClick={() => setLevel(activeLevel === l ? null : l)}
-            >
-              {l}
-            </Chip>
-          ))}
-          <Chip selected={!searching && activeLevel === null} onClick={() => setLevel(null)}>
-            {t('deckHub.bank.allLevels')}
-          </Chip>
-        </ChipRow>
-        <ChipRow label={t('deckHub.bank.pos')}>
-          {posChips.map(([p, label, n]) => (
-            <Chip key={p ?? 'all'} selected={pos === p} onClick={() => setPos(p)}>
-              <ChipCount label={label} count={n} selected={pos === p} />
-            </Chip>
-          ))}
-        </ChipRow>
-        <div className="flex flex-wrap items-center justify-between gap-x-4">
-          <DropdownMenu
-            align="start"
-            label={t('deckHub.bank.sort')}
-            trigger={
-              <Button variant="ghost" size="sm" trailingIcon="chevron-down" className="-ml-2">
-                {t('deckHub.bank.sortLabel', {
-                  order: sort === 'freq' ? t('deckHub.bank.sortFreq') : t('deckHub.bank.sortAz'),
-                })}
-              </Button>
-            }
-            items={[
-              { label: t('deckHub.bank.sortFreq'), onSelect: () => setSort('freq') },
-              { label: t('deckHub.bank.sortAz'), onSelect: () => setSort('az') },
-            ]}
-          />
-          <Switch
-            label={t('deckHub.bank.hideOwned')}
-            checked={hideOwned}
-            onCheckedChange={setHideOwned}
-          />
-        </div>
-      </div>
-
       {!searching && (
-        <Card
+        <div
           data-testid="word-bank-quick"
-          padding="sm"
-          className="flex flex-wrap items-center justify-between gap-3 pl-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-card bg-surface py-4 pr-4 pl-5"
         >
-          <span className="min-w-0 flex-1 text-meta text-fg-muted">
+          <span className="min-w-40 flex-1 text-ui text-fg">
             {quickPick.length
               ? t('deckHub.bank.quick', { count: QUICK_ADD_COUNT })
               : t('wordBank.quickNone')}
           </span>
-          <Button
-            size="sm"
-            variant="tonal"
-            leadingIcon="plus"
-            onClick={() => void add(quickPick.map((entry) => ({ entry })))}
-            disabled={busy || quickPick.length === 0}
-          >
-            {t('wordBank.quickAction', { count: quickPick.length })}
-          </Button>
-        </Card>
+          {quickPick.length > 0 && (
+            <Button
+              size="sm"
+              variant="tonal"
+              onClick={() => void add(quickPick.map((entry) => ({ entry })))}
+              disabled={busy}
+            >
+              {t('wordBank.quickAction', { count: quickPick.length })}
+            </Button>
+          )}
+        </div>
       )}
 
-      <section aria-labelledby="wb-heading" className="flex flex-col gap-3">
-        <div className="flex min-h-11 items-center justify-between gap-3">
-          <Eyebrow as="h2">
-            <span id="wb-heading" aria-live="polite">
-              {headingParts.length
-                ? t('deckHub.bank.heading', {
-                    parts: headingParts.join(' · '),
-                    count: nf.format(items.length),
-                  })
-                : t('wordBank.countSearch', { count: items.length })}
-            </span>
-          </Eyebrow>
-          {deckSpec && (
-            <Link
-              to={specHref(deckSpec)}
-              className={buttonClasses({ variant: 'ghost', size: 'sm', className: '-mr-2' })}
+      <section aria-labelledby="wb-heading" className="flex flex-col gap-1">
+        <div className="flex min-h-11 items-center justify-between gap-3 pl-2">
+          <h2 id="wb-heading" aria-live="polite" className="text-ui text-fg-muted">
+            {headingParts.length
+              ? t('deckHub.bank.heading', {
+                  parts: headingParts.join(', '),
+                  count: nf.format(items.length),
+                })
+              : t('wordBank.countSearch', { count: items.length })}
+          </h2>
+          <div className="flex shrink-0 items-center">
+            {deckSpec && (
+              <Link
+                to={specHref(deckSpec)}
+                className={buttonClasses({ variant: 'ghost', size: 'sm' })}
+              >
+                {t('deckHub.bank.makeDeck')}
+              </Link>
+            )}
+            <Dialog
+              title={t('library.filter.title')}
+              trigger={
+                <IconButton
+                  icon="filter"
+                  variant={filterCount > 0 ? 'tonal' : 'ghost'}
+                  label={
+                    filterCount > 0
+                      ? `${t('library.filter.title')}, ${t('library.filter.activeSr', { count: filterCount })}`
+                      : t('library.filter.title')
+                  }
+                />
+              }
+              footer={
+                <DialogClose asChild>
+                  <Button>{t('common.done')}</Button>
+                </DialogClose>
+              }
             >
-              {t('deckHub.bank.makeDeck')}
-            </Link>
-          )}
+              <div className="flex flex-col gap-5">
+                <div
+                  role="group"
+                  aria-label={t('deckHub.bank.pos')}
+                  className="flex flex-wrap gap-2"
+                >
+                  {posChips.map(([p, label, n]) => (
+                    <Chip key={p ?? 'all'} selected={pos === p} onClick={() => setPos(p)}>
+                      <ChipCount label={label} count={n} selected={pos === p} />
+                    </Chip>
+                  ))}
+                </div>
+                <Select
+                  label={t('deckHub.bank.sort')}
+                  value={sort}
+                  onValueChange={(v) => setSort(v as Sort)}
+                  options={[
+                    { value: 'freq', label: t('deckHub.bank.sortFreq') },
+                    { value: 'az', label: t('deckHub.bank.sortAz') },
+                  ]}
+                />
+                <Switch
+                  label={t('deckHub.bank.hideOwned')}
+                  checked={hideOwned}
+                  onCheckedChange={setHideOwned}
+                />
+              </div>
+            </Dialog>
+          </div>
         </div>
 
         {items.length === 0 ? (
-          <EmptyState tone="placeholder" compact icon="search" title={t('wordBank.noMatch')} />
+          <EmptyState compact title={t('wordBank.noMatch')} />
         ) : (
-          <ListGroup aria-label={t('wordBank.listLabel')}>
+          <ListGroup plain aria-label={t('wordBank.listLabel')}>
             {items.slice(0, shown).map((item) => (
               <BankRow
                 key={item.entry.id}
@@ -358,7 +361,7 @@ export function WordBankPanel() {
           </ListGroup>
         )}
         {items.length > 0 && (
-          <div className="flex flex-col items-center gap-1">
+          <div className="flex flex-col items-center gap-1 pt-3">
             <span className="tabular text-meta text-fg-muted">
               {t('deckHub.bank.showing', {
                 shown: nf.format(Math.min(shown, items.length)),
@@ -368,6 +371,7 @@ export function WordBankPanel() {
             {items.length > shown && (
               <Button
                 variant="ghost"
+                wrap
                 onClick={() => setPaging({ key: filterKey, shown: shown + PAGE })}
               >
                 {t('wordBank.more', { count: items.length - shown })}
@@ -377,11 +381,12 @@ export function WordBankPanel() {
         )}
       </section>
 
-      <p className="text-caption font-normal text-fg-muted">
+      <p className="px-2 text-caption font-normal text-fg-muted">
         {t('wordBank.credit')}{' '}
         <Link
           to="/settings/kaynaklar"
-          className="font-semibold text-accent-text underline-offset-4 hover:underline"
+          state={cameFrom('bank')}
+          className="text-accent-text underline underline-offset-4"
         >
           {t('wordBank.creditLink')}
         </Link>
@@ -411,28 +416,23 @@ function BankRow({
   const many = entry.senses.length > 1;
   return (
     <div data-testid="word-bank-row">
-      <div className="flex min-h-14 items-center gap-3 pr-2 pl-4">
+      <div className="flex min-h-18 items-center gap-3 pl-2">
         <button
           type="button"
           aria-expanded={open}
           aria-controls={detailsId}
           onClick={() => setOpen((o) => !o)}
-          className="flex min-w-0 flex-1 flex-col gap-0.5 py-3 text-left focus-visible:outline-offset-2"
+          className="flex min-w-0 flex-1 flex-col gap-0.5 py-2.5 text-left focus-visible:outline-offset-2"
         >
-          <span className="flex min-w-0 items-baseline gap-2">
-            <span lang="en" className="truncate font-serif text-lead font-medium text-fg">
-              {entry.lemma}
-            </span>
-            <span className="shrink-0 text-meta text-fg-muted">
-              {posLabel(t, entry.pos)} · {entry.cefr}
-            </span>
+          <span lang="en" className="w-full wrap-break-word font-serif text-word text-ink">
+            {entry.lemma}
           </span>
-          <span className="truncate text-meta text-fg-muted">
+          <span className="line-clamp-2 w-full text-ui text-fg-muted">
             {entry.senses.map((s) => s.meaning_tr).join(', ')}
           </span>
         </button>
         {owned === 'known' ? (
-          <span className="shrink-0 px-2 text-meta text-fg-muted">{t('deckHub.bank.known')}</span>
+          <span className="shrink-0 px-2 text-ui text-fg-muted">{t('deckHub.bank.known')}</span>
         ) : owned === 'carded' ? (
           <span
             className="flex size-11 shrink-0 items-center justify-center text-accent-text"
@@ -444,7 +444,7 @@ function BankRow({
         ) : (
           <IconButton
             icon="plus"
-            variant="tonal"
+            variant="secondary"
             label={t('wordBank.addLabel', { term: entry.lemma })}
             tooltip={false}
             disabled={busy}
@@ -454,8 +454,11 @@ function BankRow({
         )}
       </div>
       {open && (
-        <div id={detailsId} className="flex flex-col gap-4 px-4 pb-4">
-          {many && <Eyebrow>{t('wordBank.meaningsPick')}</Eyebrow>}
+        <div id={detailsId} className="flex flex-col gap-4 px-2 pb-5">
+          <p className="text-meta text-fg-muted">
+            {posLabel(t, entry.pos)}, {entry.cefr}
+          </p>
+          {many && <p className="text-meta text-fg-muted">{t('wordBank.meaningsPick')}</p>}
           {entry.senses.map((s, i) => (
             <div key={i} className="flex flex-col gap-1">
               {
@@ -470,7 +473,7 @@ function BankRow({
                 ) : null /* one meaning: the row above already shows it */
               }
               {s.example_en && (
-                <Term italic className="text-fg">
+                <Term className="text-lead text-fg">
                   {s.example_en}
                 </Term>
               )}
@@ -482,7 +485,6 @@ function BankRow({
               <Button
                 size="sm"
                 variant="secondary"
-                leadingIcon="plus"
                 disabled={busy || picked.length === 0}
                 onClick={() => onAdd(picked)}
               >
@@ -492,8 +494,7 @@ function BankRow({
             {!owned && (
               <Button
                 size="sm"
-                variant="ghost"
-                leadingIcon="check"
+                variant="secondary"
                 aria-label={t('wordBank.markKnownLabel', { term: entry.lemma })}
                 disabled={busy}
                 onClick={onKnown}

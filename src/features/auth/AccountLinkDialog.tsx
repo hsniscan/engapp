@@ -158,12 +158,12 @@ function ChooseDialog({ applying, otherAccount }: { applying: boolean; otherAcco
             <label
               key={o.value}
               className={cn(
-                'flex cursor-pointer items-start gap-3 rounded-control border px-4 py-3',
-                'transition-[background-color,border-color] duration-(--duration-micro) ease-standard',
+                'flex cursor-pointer items-start gap-3 rounded-control px-4 py-3',
+                'transition-colors duration-(--duration-micro) ease-standard',
                 'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
                 selected
-                  ? 'border-accent bg-accent-soft/60'
-                  : 'border-border hover:border-border-strong',
+                  ? 'bg-accent-soft'
+                  : 'bg-surface-sunken hover:bg-surface-hover',
               )}
             >
               <input

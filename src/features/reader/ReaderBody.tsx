@@ -1,4 +1,4 @@
-// The text itself (v0.5 İP1; v0.5.2 Çam, docs/design.md §4.13): paragraphs, sentences and
+// The text itself (v0.5 İP1; ADR 0092, docs/design.md §4.13): paragraphs, sentences and
 // words exactly as written, each word drawn by its mark (domain/readerView.ts). Every word is a
 // real <button> (a tap target and a keyboard target), with one click handler on the container
 // (event delegation: a 1 000-word text is a thousand buttons, not a thousand listeners).
@@ -11,7 +11,7 @@ import type { ReaderView, WordMark } from '@/domain/readerView';
 import type { ReaderParagraph, TokenizedText } from '@/domain/readerTokens';
 import { cn } from '@/ui';
 import { splitGap } from './glue';
-import { MARK_CLASS, MARK_DESCRIPTION_ID } from './marks';
+import { MARK_CLASS, MARK_DESCRIPTION_ID, SELECTED_CLASS } from './marks';
 
 export interface Selection {
   /** Tokens [first, end) in one sentence. */
@@ -32,7 +32,7 @@ interface Props {
   targets?: ReadonlySet<number>;
   /** A library text's Turkish, one per paragraph, shown under it (null = none). */
   translations?: readonly (string | null)[] | null;
-  /** Text size ("Yazı boyutu"): scale of the 19 px reading size, 1 = normal. */
+  /** Text size ("Yazı boyutu"): scale of the 21 px reading size, 1 = normal. */
   fontScale?: number;
 }
 
@@ -124,7 +124,7 @@ export function ReaderBody({
             {para}
             <p
               lang="tr"
-              className="border-l-2 border-border pl-3 font-sans text-ui font-normal text-fg-muted"
+              className="font-sans text-ui font-normal text-fg-muted"
               data-testid="reader-translation"
             >
               {tr}
@@ -239,10 +239,9 @@ const Paragraph = memo(function Paragraph({
           aria-describedby={describedBy(state, target)}
           aria-expanded={selected || undefined}
           className={cn(
-            'inline cursor-pointer rounded-xs text-left whitespace-normal transition-colors duration-(--duration-micro) hover:bg-hover',
-            MARK_CLASS[mark],
+            'inline cursor-pointer text-left whitespace-normal transition-colors duration-(--duration-micro)',
+            selected ? SELECTED_CLASS : MARK_CLASS[mark],
             target && 'font-semibold',
-            selected && 'ring-2 ring-focus',
           )}
         >
           {tok.text}

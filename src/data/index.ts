@@ -7,14 +7,7 @@ export * from './queries';
 export * from './wordStages';
 export * from './examples';
 export * from './mnemonics';
-export * from './images';
-export {
-  imageCardsSignature,
-  imageCardsWithoutPicture,
-  reconcileImageCards,
-  setImageCardsEnabled,
-  type ReconcileOptions,
-} from './imageCards';
+export { retireGuestPictureCards, retirePictureCards } from './pictureCards';
 export {
   computeWeeklySummary,
   deferReportDraft,
@@ -152,7 +145,7 @@ export {
   revertFsrsParams,
   type ReviewCounts,
 } from './fsrsOpt';
-export { getSlowThresholds } from './pace';
+export { forgetPace, getPaceThresholds, recordPace } from './pace';
 export { repairDuplicateSenses, repairListEntrySentences } from './repairs';
 export { getDeviceId, getCurrentUserId, getMeta, setMeta, META } from './meta';
 export { PULL_BACKFILL_KEY } from './backfill';

@@ -6,10 +6,10 @@
 // decision 2026-10-25).
 //
 // Environment-neutral (Deno edge functions and the Node jobs). Prices and the bound come from
-// image-models.ts (callCostUsd, reserveUsd); this file only does the bookkeeping.
+// claude-models.ts (callCostUsd, reserveUsd); this file only does the bookkeeping.
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { roundUsd } from './image-models.ts';
+import { roundUsd } from './claude-models.ts';
 
 type Env = (key: string) => string | undefined;
 

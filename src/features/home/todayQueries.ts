@@ -1,4 +1,4 @@
-// Read-only view models for the redesigned home screen ("Bugün", boards Main / HomeDone).
+// Read-only view models for the home screen (Bugün).
 // Each function feeds one section, so a change in one table re-runs only what depends on it.
 import {
   db,
@@ -12,12 +12,12 @@ import {
 import { STAGE_RULE_NOTICE_KEY } from '@/data/db';
 import { logsByCard } from '@/data/history';
 import { addDays, dayBounds, type DayKey } from '@/domain/day';
-import { dayMinutesGoal, targetLevel } from '@/domain/goals';
-import type { CardType, CefrLevel, LevelSourceKind, Millis } from '@/domain/types';
+import { dayMinutesGoal } from '@/domain/goals';
+import type { CardType, CefrLevel, Millis } from '@/domain/types';
 import { mondayOf } from '@/domain/weeklyReport';
 import type { StudyMode } from '@/features/review/studyModes';
 import { cfgOf } from './queries';
-import { scanCount, scanWhere } from '@/data/scan';
+import { scanWhere } from '@/data/scan';
 
 // ------------------------------------------------------------------ the week and today
 
@@ -40,14 +40,10 @@ export interface TodayActivity {
   week: WeekDot[];
   /** Minutes studied today (all study types). */
   minutes: number;
-  /** Minutes studied this week, Monday to today. */
-  weekMinutes: number;
   /** Answers given today per study type, undone answers left out. */
   answers: Record<StudyMode, number>;
   /** Word study today: cards seen again, and new words met for the first time. */
   word: { reviewed: number; fresh: number };
-  /** Every mode today (v0.5.2): cards seen before today, and first-time cards. */
-  all: { reviewed: number; fresh: number };
 }
 
 const MODE_OF: Record<CardType, StudyMode> = {
@@ -84,7 +80,6 @@ export async function getTodayActivity(now: Millis = Date.now()): Promise<TodayA
   ]);
   const active = new Set(days.filter((d) => d.reviews > 0).map((d) => d.date));
   const minutes = Math.round((days.find((d) => d.date === bounds.key)?.time_ms ?? 0) / 60_000);
-  const weekMinutes = Math.round(days.reduce((a, d) => a + d.time_ms, 0) / 60_000);
 
   // An undo is a row of its own that cancels an earlier one (review_logs are insert-only).
   const undone = new Set(logs.flatMap((l) => (l.undo_of ? [l.undo_of] : [])));
@@ -95,66 +90,45 @@ export async function getTodayActivity(now: Millis = Date.now()): Promise<TodayA
 
   const answers: Record<StudyMode, number> = { word: 0, production: 0, cloze: 0, dictation: 0 };
   const wordCards = new Set<string>();
-  const allCards = new Set<string>();
   for (const l of kept) {
     const type = typeOf.get(l.card_id);
     if (!type) continue;
     answers[MODE_OF[type]]++;
-    allCards.add(l.card_id);
     if (type === 'recognition') wordCards.add(l.card_id);
   }
   // A card met before today is a review; one without earlier answers is new today.
-  const seenBefore = allCards.size
+  const seenBefore = wordCards.size
     ? new Set(
-        [...(await logsByCard(allCards)).values()]
+        [...(await logsByCard(wordCards)).values()]
           .flat()
           .filter((l) => l.reviewed_at < bounds.start && !l.undo_of)
           .map((l) => l.card_id),
       )
     : new Set<string>();
   const reviewed = [...wordCards].filter((id) => seenBefore.has(id)).length;
-  const reviewedAll = [...allCards].filter((id) => seenBefore.has(id)).length;
 
   return {
     today: bounds.key,
     week: weekDots(bounds.key, active, streakFrozenDay(settings)),
     minutes,
-    weekMinutes,
     answers,
     word: { reviewed, fresh: wordCards.size - reviewed },
-    all: { reviewed: reviewedAll, fresh: allCards.size - reviewedAll },
   };
 }
 
-// ------------------------------------------------------------------ goals and level
+// ------------------------------------------------------------------ the daily goal
 
 export interface HomeGoals {
   /** Today's minutes against the daily goal (null: no daily goal). */
   dayTarget: number | null;
-  level: CefrLevel;
-  levelSource: LevelSourceKind;
-  target: CefrLevel;
-  /** Hatırlama hedefi (FSRS request_retention). */
-  retentionGoal: number;
 }
 
 export async function getHomeGoals(now: Millis = Date.now()): Promise<HomeGoals> {
   const s = await getSettings(now);
-  return {
-    dayTarget: dayMinutesGoal(s.goals),
-    level: s.level,
-    levelSource: s.level_source,
-    target: targetLevel(s.goals, s.level),
-    retentionGoal: s.request_retention,
-  };
+  return { dayTarget: dayMinutesGoal(s.goals) };
 }
 
-// ------------------------------------------------------------------ words
-
-/** Live words that count for "Öğrendiğin kelime" (affixes and contrast pairs left out). */
-export function countWords(): Promise<number> {
-  return scanCount(db.notes, (n) => n.deleted_at === null && n.term_type !== 'affix' && n.term_type !== 'contrast');
-}
+// ------------------------------------------------------------------ the counting-rule note
 
 /**
  * The one-time note about the stricter "öğrenildi" rule (docs/plan "Öğrenme modeli" 6).
@@ -167,13 +141,13 @@ export function stageRuleNoteVisible(): Promise<boolean> {
   return stageRuleNoticePending();
 }
 
-// ------------------------------------------------------------------ shortcuts
+// ------------------------------------------------------------------ extra study and the report
 
-export interface Shortcuts {
-  /** null when the overview could not be read (the home screen then leaves its parts out). */
-  more: MoreStudyOverview | null;
-  /** The latest weekly report, until it is opened or closed. */
-  report: { week: DayKey; activeDays: number; newCards: number } | null;
+/** The latest weekly report, until it is opened or closed. */
+export interface ReportShortcut {
+  week: DayKey;
+  activeDays: number;
+  newCards: number;
 }
 
 /** The extra-study overview, or the error that kept it from being read. */
@@ -193,8 +167,8 @@ export async function getMoreOverview(now: Millis = Date.now()): Promise<MoreOve
   }
 }
 
-/** The latest weekly report for the "Kısa yollar" row, until it is opened. */
-export async function getReportShortcut(now: Millis = Date.now()): Promise<Shortcuts['report']> {
+/** The latest weekly report for Bugün's quiet line, until it is opened. */
+export async function getReportShortcut(now: Millis = Date.now()): Promise<ReportShortcut | null> {
   const notice = await getReportNotice(now);
   if (!notice) return null;
   const final = await db.weekly_reports.where('week').equals(notice.week).first();

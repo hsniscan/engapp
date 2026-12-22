@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { clearPairNoteFeedback, getFoundFalseFriends, logError, setPairNoteFeedback } from '@/data';
 import { normalizeTerm } from '@/domain/normalize';
 import { falseFriendOfRow, falseFriendsFor, mergeFalseFriends, type FalseFriendNote } from '@/domain/pairNotes';
-import { cn, Icon, toast } from '@/ui';
+import { cn, toast } from '@/ui';
 import { useFalseFriendIndex, useHiddenPairNotes } from './hooks';
 
 /**
@@ -58,26 +58,24 @@ function FalseFriendStrip({ note }: { note: FalseFriendNote }) {
     <section
       aria-label={t('family.falseFriend.label')}
       data-testid="false-friend"
-      className="rounded-control border border-warn/40 bg-warn-soft px-3 pt-2.5 pb-1.5 text-left text-sm"
+      className="rounded-card bg-surface px-5 pt-4 pb-2 text-left text-ui"
     >
-      <div className="flex gap-2.5">
-        <Icon name="alert" size={18} className="mt-0.5 shrink-0 text-warn-text" />
-        <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <p className="text-warn-text">
-            <strong className="font-semibold">{t('family.falseFriend.label')}</strong>
+        <div className="flex min-w-0 flex-col gap-1">
+          <p className="text-fg-muted">
+            <strong className="font-semibold text-fg">{t('family.falseFriend.label')}</strong>
             <span aria-hidden="true"> · </span>
-            <span className="text-[0.8125rem]">
+            <span>
               {t(c.strength === 'full' ? 'family.falseFriend.full' : 'family.falseFriend.partial')}
             </span>
           </p>
           <p className="text-fg">
-            <span lang="en" className="font-serif font-semibold">
+            <span lang="en" className="font-serif text-lead text-ink">
               {note.term}
             </span>{' '}
             = {c.en_meaning_tr}
           </p>
           <p className="text-fg">
-            <span lang="tr" className="font-serif font-semibold">
+            <span lang="tr" className="font-serif text-lead text-ink">
               {c.tr_word}
             </span>{' '}
             = {c.tr_meaning_tr}
@@ -88,14 +86,13 @@ function FalseFriendStrip({ note }: { note: FalseFriendNote }) {
               </span>
             )}
           </p>
-          {c.note_tr && <p className="text-[0.8125rem] text-fg-muted">{c.note_tr}</p>}
+          {c.note_tr && <p className="text-meta text-fg-muted">{c.note_tr}</p>}
         </div>
-      </div>
-      <div className="mt-0.5 flex justify-end gap-1">
+      <div className="mt-1 -ml-3 flex flex-wrap gap-1">
         <button
           type="button"
           onClick={act('dismissed')}
-          className="inline-flex h-9 items-center rounded-control px-2.5 text-[0.8125rem] font-medium text-warn-text hover:bg-warn/15"
+          className="inline-flex min-h-11 items-center rounded-full px-3 text-ui text-fg-muted hover:bg-hover hover:text-fg"
         >
           {t('family.falseFriend.hide')}
         </button>
@@ -103,7 +100,7 @@ function FalseFriendStrip({ note }: { note: FalseFriendNote }) {
           type="button"
           onClick={act('reported')}
           aria-label={t('family.falseFriend.reportLabel')}
-          className="inline-flex h-9 items-center rounded-control px-2.5 text-[0.8125rem] font-medium text-warn-text hover:bg-warn/15"
+          className="inline-flex min-h-11 items-center rounded-full px-3 text-ui text-fg-muted hover:bg-hover hover:text-fg"
         >
           {t('family.falseFriend.report')}
         </button>
