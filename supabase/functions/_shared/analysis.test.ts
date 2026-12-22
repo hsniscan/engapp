@@ -2,7 +2,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AiError, type AiProvider, type GenerateJsonRequest } from './ai-provider.ts';
 import { createTextAiProvider } from './ai.ts';
-import { checkSentences, runSentences, sentencesMaxTokens, sentencesModel } from './analysis.ts';
+import { checkSentences, runSentences, SENTENCES_DEADLINE_MS, sentencesMaxTokens, sentencesModel } from './analysis.ts';
 import { analysisRequest, analysisResponse, SENTENCES_PROMPT_VERSION } from './analysis-contract.ts';
 import { buildSentencesUserPrompt } from './analysis-prompt.ts';
 import { DEFAULT_CLAUDE_TEXT_MODEL } from './model-defaults.ts';
@@ -102,6 +102,30 @@ describe('runSentences', () => {
     expect(b.store.refundAi).toHaveBeenCalledTimes(2);
   });
 
+  it('stays within its deadline: no second try when time is short, no endless wait', async () => {
+    const { deps, log } = setup();
+    const half = scripted({ sentences: [good.sentences[0]] });
+    let t = 0;
+    const slow: AiProvider = { name: 'slow', generateJson: async (r) => ((t += SENTENCES_DEADLINE_MS - 30_000), half.provider.generateJson(r)) };
+    const res = await runSentences({ kind: 'text', sentences: [BOAT, SEA] }, { ...deps(slow), now: () => t });
+    expect(res.sentences.map((s) => s.i)).toEqual([3]);
+    expect(half.requests).toHaveLength(1);
+    expect(log).toHaveBeenCalledWith('ai-sentences second try skipped', { left_ms: 30_000 });
+
+    vi.useFakeTimers();
+    try {
+      const b = setup();
+      b.store.refundAi = vi.fn(async () => {});
+      const never: AiProvider = { name: 'never', generateJson: () => new Promise(() => {}) };
+      const answer = runSentences({ kind: 'text', sentences: [SEA] }, b.deps(never)).catch((e: unknown) => e);
+      await vi.advanceTimersByTimeAsync(SENTENCES_DEADLINE_MS);
+      expect(await answer).toMatchObject({ code: 'ai_failed' });
+      expect(b.store.refundAi).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('a title has no parts and is not asked again', async () => {
     const { deps } = setup();
     const { provider } = scripted({ sentences: [{ i: 0, tr: 'Eski Fener', parts: [] }] });
@@ -124,7 +148,8 @@ describe('the card fill has a count of its own', () => {
     const { deps, store: memory } = setup(1);
     const store: AiStore & MemoryAiStore = memory;
     const own = new Map<string, number>();
-    store.consumeOwn = async (user, feature, limit) => {
+    store.consumeOwn = async (user, feature, limit, together) => {
+      expect(together).toEqual({ with: 'ai-sentences', sum: limit + 40 });
       const used = (own.get(`${user}|${feature}`) ?? 0) + 1;
       if (used > limit) return { allowed: false, used: limit, limit };
       own.set(`${user}|${feature}`, used);
@@ -161,7 +186,7 @@ describe('privacy', () => {
       { kind: 'text', sentences: [SEA, SEA] },
       { kind: 'text', sentences: [] },
       { kind: 'text', sentences: Array.from({ length: 13 }, (_, i) => ({ i, en: 'Hello there.' })) },
-      { kind: 'text', sentences: Array.from({ length: 5 }, (_, i) => ({ i, en: 'x'.repeat(900) })) },
+      { kind: 'text', sentences: Array.from({ length: 3 }, (_, i) => ({ i, en: 'x'.repeat(900) })) },
       { kind: 'text', sentences: [{ i: 1, en: '***' }] },
     ])
       await expect(runSentences(body, deps(provider))).rejects.toMatchObject({ code: 'invalid_input' });
@@ -218,6 +243,6 @@ describe('model, limits and prompt', () => {
   it('says so on the second try and bounds the answer', () => {
     expect(buildSentencesUserPrompt({ kind: 'card', sentences: [SEA], again: true })).toContain('did not match');
     expect(sentencesMaxTokens([SEA])).toBeLessThan(1000);
-    expect(sentencesMaxTokens(Array.from({ length: 12 }, () => ({ en: 'x'.repeat(333) })))).toBe(8192);
+    expect(sentencesMaxTokens(Array.from({ length: 12 }, () => ({ en: 'x'.repeat(166) })))).toBeLessThanOrEqual(8192);
   });
 });

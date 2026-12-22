@@ -22,6 +22,7 @@
  * runs), PARTS_CAP_USD (this job's own cap for the month, default 40), CLAUDE_MONTHLY_CREDIT_USD.
  */
 import { parseArgs } from 'node:util';
+import { SENTENCES_PROMPT_VERSION } from '../supabase/functions/_shared/analysis-contract.ts';
 import { claudeTextModel } from '../supabase/functions/_shared/ai-claude-text.ts';
 import { createAnthropic } from '../supabase/functions/_shared/claude-client.ts';
 import type { CalledMessage } from '../supabase/functions/_shared/claude-message.ts';
@@ -34,6 +35,7 @@ import { heartbeat, summary } from './lib/heartbeat.ts';
 import {
   afterCrash,
   partsCapUsd,
+  resting,
   runAuto,
   runCount,
   runPartsCollect,
@@ -100,9 +102,17 @@ async function main(): Promise<void> {
         : (env('CLAUDE_LIBRARY_PARTS_MODEL')?.trim() ?? DEFAULT_LIBRARY_PARTS_MODEL);
 
   const reads = job === 'count' || (job === 'submit' && values['dry-run']);
-  if (!reads && !haveClaudeKey()) return;
   const db = serviceClient();
   const store = new SupabasePartsStore(db);
+  if (!reads && !haveClaudeKey()) {
+    // Said in the health check (ops_parts_health); the clock then asks once a night only.
+    if (job === 'auto') await heartbeat(db, 'sentence-parts', 'skipped', { phase: 'no_key', more: false, model }, log);
+    return;
+  }
+  if (job === 'auto' && resting(await store.lastRun(), Date.now(), model)) {
+    console.log('Nothing to do: the last run left nothing open (looked at again once a day).');
+    return;
+  }
   const capUsd = partsCapUsd(env);
   const budgetStore = new CappedBudgetStore(new ClaudeMonthlyBudgetStore(db), {
     capUsd,
@@ -113,6 +123,7 @@ async function main(): Promise<void> {
   const batches: BatchApi = client
     ? {
         create: (requests) => client.messages.batches.create({ requests }),
+        cancel: (id) => client.messages.batches.cancel(id),
         retrieve: (id) => client.messages.batches.retrieve(id),
         results: async (id) => (await client.messages.batches.results(id)) as unknown as AsyncIterable<BatchResult>,
       }
@@ -140,7 +151,7 @@ async function main(): Promise<void> {
         'sentence-parts',
         r.status,
         {
-          phase: r.phase, more: r.more, model, fails: 0,
+          phase: r.phase, more: r.more, model, prompt_version: SENTENCES_PROMPT_VERSION, fails: 0,
           library_missing: r.library_missing, examples_missing: r.examples_missing,
           spent_usd: await budgetStore.spentUsd(), cap_usd: capUsd,
         },
@@ -148,7 +159,7 @@ async function main(): Promise<void> {
       );
       summary(`- ${r.phase}: ${r.library_missing} library and ${r.examples_missing} example sentences left`);
     } catch (e) {
-      const before = await store.lastRun().catch(() => null);
+      const before = (await store.lastRun().catch(() => null))?.details ?? null;
       await heartbeat(db, 'sentence-parts', 'failed', { ...(before ?? {}), phase: 'error', model, ...afterCrash(before) }, log);
       throw e;
     }

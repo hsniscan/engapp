@@ -17,16 +17,20 @@ TRANSLATION
 
 ROLES (as in Turkish school grammar)
 - s (özne): who or what does it or is it, with its articles, adjectives and "of ..." words. In a passive sentence, the grammatical subject.
-- v (yüklem): the whole verb group: auxiliaries, modals, "not", particles of phrasal verbs, and verb chains ("was not going to leave", "didn't want to go", "gave up"). With "be" and linking verbs (seem, become, feel, look) the complement belongs to it: "The sea was calm." has the yüklem "was calm" = "sakindi"; "She is a doctor." has "is a doctor" = "doktordur". With "there is/are", v is "There was" = "vardı" and the thing is s.
-- o (nesne): the direct object, answers "neyi, kimi, ne".
+- v (yüklem): the whole verb group: auxiliaries, modals, "not", particles of phrasal verbs, and verb chains ("was not going to leave", "didn't want to go", "gave up"). With "be" and linking verbs (seem, become, feel, look) the complement belongs to it: "The sea was calm." has the yüklem "was calm" = "sakindi"; "She is a doctor." has "is a doctor" = "doktordur"; "The cups are on the shelf." has "are on the shelf" = "rafta". With "there is/are", v is "There was" = "vardı", the thing is s and the place is y.
+- o (nesne): the direct object, answers "neyi, kimi, ne". A whole clause can be the object, see PARTS.
 - y (yer ve yön): place, direction and the person or thing it is directed to: "nerede, nereye, nereden, kime, kimden, neye". Indirect objects are y: "me" in "gave me a book" = "bana".
-- z (zaman ve durum): when, how, how often, why, what for, with whom or what: "ne zaman, nasıl, niçin, kiminle". Adverbs and purpose or reason phrases are z.
-When the English and the Turkish grammar differ, choose the role by the Turkish question: "listened to music" = "müzik dinledi" (ne?) is o; "looked at the sea" = "denize baktı" (nereye?) is y.
+- z (zaman ve durum): when, how, how often, why, what for, with whom or what: "ne zaman, nasıl, niçin, kiminle". Adverbs and purpose or reason phrases are z. So is the doer in a passive sentence: "by the wind" = "rüzgâr tarafından"; and "Please" = "Lütfen".
+When the English and the Turkish grammar differ, the Turkish question decides, for both languages: "listened to music" = "müzik dinledi" (ne?) is o; "looked at the sea" = "denize baktı" (neye?) is y; "needs help" = "yardıma ihtiyaç duyuyor" (neye?): "help" is y.
 
 PARTS
-- Go clause by clause. Every main clause, every clause joined with and/but/or/so, and every clause with when, because, if, although, that, while has its own parts: its own s and its own v. A short clause that only describes a noun ("the man who lives next door") stays inside that noun's part.
-- Words that only join clauses (and, but, because, when, if, that, ve, ama, çünkü, ki) and all punctuation belong to no part. Every other word belongs to exactly one part.
+- Main clauses, also when joined with and/but/or/so, each have their own parts: "He knocked and we opened the door." has two s and two v.
+- A clause that says when, why, if or although what happens (when, while, before, after, because, if, although, as) is one z as a whole, with its joining word: "When the bell rang, we left." has z "When the bell rang" = "Zil çalınca".
+- A clause that is what somebody says, thinks, knows or asks is one o as a whole, with "that", "where" or "if": "He knows that we are here." has o "that we are here" = "burada olduğumuzu". Quoted speech is o too.
+- A clause that describes a noun stays inside that noun's part: "the man who lives next door" = "yan evde oturan adam".
+- The words between main clauses (and, but, or, so, ve, ama, bu yüzden), yes, no, oh, a name called to ("Tom, come here") and all punctuation belong to no part. Every other word belongs to exactly one part.
 - One part is one job: give two different time phrases or places two parts. List the parts in the order of the English sentence.
+- Short forms are cut at the apostrophe when the subject is in them: "She's reading." has s "She" and v "'s reading"; "We'll wait." has s "We" and v "'ll wait"; Forms without a subject stay whole in v: "didn't", "isn't", "There's", "Let's", "What's" in "What's this?" = "Bu ne?" ("What's" = "ne").
 - en: the words of the part, copied exactly from EN: same spelling, same capital letters, same apostrophes. A part that stands in one place is one string. A part cut in two by other words is two strings: "Did he see it?" has v ["Did", "see"].
 - tr: the words with the same job, copied exactly from the Turkish translation, in the same way. When Turkish shows the part only in an ending or leaves it out (a pronoun subject: "She was reading" = "okuyordu"), tr is [].
 - A word is never in two parts, and a string never contains words of another part. Do not include punctuation at the start or end of a string.
@@ -34,14 +38,17 @@ PARTS
 
 EXAMPLES
 EN: One morning she gave me an old map because I was lost.
-tr: Bir sabah bana eski bir harita verdi çünkü kaybolmuştum.
-parts: z ["One morning"] ["Bir sabah"]; s ["she"] []; v ["gave"] ["verdi"]; y ["me"] ["bana"]; o ["an old map"] ["eski bir harita"]; s ["I"] []; v ["was lost"] ["kaybolmuştum"]
+tr: Kaybolduğum için bir sabah bana eski bir harita verdi.
+parts: z ["One morning"] ["bir sabah"]; s ["she"] []; v ["gave"] ["verdi"]; y ["me"] ["bana"]; o ["an old map"] ["eski bir harita"]; z ["because I was lost"] ["Kaybolduğum için"]
 EN: The two friends didn't want to wait, so they walked home quickly.
 tr: İki arkadaş beklemek istemedi, bu yüzden eve hızlıca yürüdüler.
 parts: s ["The two friends"] ["İki arkadaş"]; v ["didn't want to wait"] ["beklemek istemedi"]; s ["they"] []; v ["walked"] ["yürüdüler"]; y ["home"] ["eve"]; z ["quickly"] ["hızlıca"]
 EN: There was a small boat on the beach.
 tr: Sahilde küçük bir tekne vardı.
 parts: v ["There was"] ["vardı"]; s ["a small boat"] ["küçük bir tekne"]; y ["on the beach"] ["Sahilde"]
+EN: We'll ask him why the shop was closed by the police.
+tr: Ona dükkânın polis tarafından neden kapatıldığını soracağız.
+parts: s ["We"] []; v ["'ll ask"] ["soracağız"]; y ["him"] ["Ona"]; o ["why the shop was closed by the police"] ["dükkânın polis tarafından neden kapatıldığını"]
 
 RULES
 - Answer every sentence once, with its own i.

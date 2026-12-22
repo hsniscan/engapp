@@ -49,7 +49,7 @@ describe('text sentences', () => {
   it('keeps requests within twelve sentences and the character limit', () => {
     const s = (n: number) => ({ en: 'x'.repeat(n) });
     expect(analysisChunks(Array.from({ length: 25 }, () => s(20))).map((c) => c.length)).toEqual([12, 12, 1]);
-    expect(analysisChunks([s(1000), s(1000), s(1000), s(1000), s(1000)]).map((c) => c.length)).toEqual([4, 1]);
+    expect(analysisChunks([s(1000), s(1000), s(1000), s(1000), s(1000)]).map((c) => c.length)).toEqual([2, 2, 1]);
     expect(analysisChunks([])).toEqual([]);
   });
   it('an analysed row wins over a translated one; deleted rows are gone', () => {
@@ -86,14 +86,15 @@ describe('a sentence too long for one question', () => {
     expect(whole.parts!.map((p) => [whole.en.slice(...p.en[0]!), whole.tr.slice(...p.tr[0]!)])).toEqual([['The sea', 'Deniz'], ['was calm', 'sakindi'], ['was cold', 'soğuktu']]);
     expect(joinPieces([{ en: 'a', tr: 'b', parts: null }]).parts).toBeNull();
   });
-  it('is complete only with its last piece, also over two requests', () => {
+  it('is complete only with its last piece, also over several requests', () => {
     const long = `${'word '.repeat(1100)}end`;
     const plan = planRequests([{ en: long }, { en: 'Hi there.' }]);
-    expect(plan.requests.length).toBe(2);
+    expect(plan.requests.length).toBe(3);
     expect(plan.requests.flat().every((s) => s.en.length <= 1000)).toBe(true);
     const reply = (n: number) => plan.requests[n]!.map((s) => ({ i: s.i, tr: `t${s.i}`, parts: null }));
     expect(plan.answer(reply(0)).size).toBe(0);
-    const out = plan.answer(reply(1));
+    expect(plan.answer(reply(1)).size).toBe(0);
+    const out = plan.answer(reply(2));
     expect(out.get(0)).toMatchObject({ en: long, tr: 't0 t1 t2 t3 t4 t5' });
     expect(out.get(1)?.tr).toBe('t6');
   });

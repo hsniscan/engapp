@@ -87,6 +87,8 @@ import {
   TextSizePicker,
 } from './ReadingSettings';
 import { TEXT_SCALE, useReaderPrefs } from './readerPrefs';
+import { useHeldWhilePressed } from './useHeldWhilePressed';
+import { useSheetDismiss } from './useSheetDismiss';
 import { TurkishBody } from './TurkishBody';
 import { useAnalysis, type AnalysisStatus } from './useAnalysis';
 import { useListenAlong } from './useListenAlong';
@@ -470,21 +472,26 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   const [turkish, setTurkish] = useState(false);
   const [openSentence, setOpenSentence] = useState<number | null>(null);
   const [legendOpen, setLegendOpen] = useState(false);
-  const stored = useLiveQuery(() => analysedSentences(text.id), [text.id]);
+  const run = useAnalysis(text.id);
+  const arrived = useLiveQuery(() => analysedSentences(text.id), [text.id]);
+  // Both wait while the text is pressed: the sentences redraw it, the line in the top bar moves it.
+  const { stored, status } = useHeldWhilePressed(
+    { stored: arrived, status: run.status },
+    '[data-testid="reader-text"]',
+  );
   const analysed = useMemo(
     () => shownSentences(sentences, stored ?? new Map(), sentenceRows?.map((r) => r?.tr)),
     [sentences, stored, sentenceRows],
   );
   const missing = useMemo(() => missingTurkish(sentences, analysed), [sentences, analysed]);
   const anyParts = useMemo(() => analysed.some((a) => a?.parts), [analysed]);
-  const run = useAnalysis(text.id);
   // Only the user's own text is sent for its Turkish; a library text comes with it.
   const own = text.kind !== 'graded';
   // The marks rest once there are colours to see in their place.
   const coloured = prefs.colours && anyParts;
   const note =
     stored !== undefined && (turkish || prefs.colours)
-      ? noteFor({ status: run.status, own, missing, coloursMissing: prefs.colours && !anyParts })
+      ? noteFor({ status, own, missing, coloursMissing: prefs.colours && !anyParts })
       : null;
   // A library text opened before its colours were made: fetched again, nothing of the user's goes
   // out. A text the user brought is never asked for here.
@@ -669,28 +676,10 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
       ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [speaking]);
 
-  // ---- word selection. The word sheet is non-modal: a press on another word must not close
-  // it (the sheet would otherwise take the "outside" press as a dismissal), it moves it; a
-  // press on the same word closes it.
-  const pressedWord = useRef(0);
-  useEffect(() => {
-    const onDown = (e: PointerEvent) => {
-      if ((e.target as Element | null)?.closest?.('[data-testid="reader-text"] :is([data-t], [role="button"])'))
-        pressedWord.current = Date.now();
-    };
-    // A key (Escape) always closes.
-    const onKey = () => {
-      pressedWord.current = 0;
-    };
-    document.addEventListener('pointerdown', onDown, true);
-    document.addEventListener('keydown', onKey, true);
-    return () => {
-      document.removeEventListener('pointerdown', onDown, true);
-      document.removeEventListener('keydown', onKey, true);
-    };
-  }, []);
+  // ---- word selection. The word sheet is non-modal: a press on another word moves it, a press
+  // on the same word closes it (useSheetDismiss: such a press is not a dismissal).
+  const onInteractOutside = useSheetDismiss();
   const closeSheet = useCallback(() => {
-    if (Date.now() - pressedWord.current < 600) return;
     // The sheet is not modal, so nothing gives the focus back: return it to the word, or a
     // keyboard user would start again at the top of the page.
     const active = document.activeElement;
@@ -1104,7 +1093,7 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
                 analysed: analysed[shown] ?? null,
                 note: (
                   <AnalysisNote
-                    state={noteFor({ status: run.status, own, missing: 1, coloursMissing: false }) ?? 'error'}
+                    state={noteFor({ status, own, missing: 1, coloursMissing: false }) ?? 'error'}
                     sending={own}
                     onAsk={() => askSentence(shown)}
                   />
@@ -1115,6 +1104,7 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
         voice={voice}
         alwaysGuess={alwaysGuess}
         onClose={closeSheet}
+        onInteractOutside={onInteractOutside}
         onExtend={extend}
         onListenHere={() => {
           if (!selection) return;

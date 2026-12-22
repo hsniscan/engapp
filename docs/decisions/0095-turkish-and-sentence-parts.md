@@ -15,9 +15,11 @@ article and photo texts had none; 1,009 of 2,572 card sentences had none.
 
 1. **One function, `ai-sentences`** (prompt `sentences-v1`): up to twelve sentences in, Turkish and
    parts out. The model only names the words of a part; `soundParts` finds them in both sentences,
-   so a bad copy can never colour a wrong place. Two failures: Turkish without parts. "To be" and
-   its complement are the yüklem, as in Turkish grammar; long sentences go clause by clause; joining
-   words belong to no part.
+   so a bad copy can never colour a wrong place. Two failures: Turkish without parts. The parts follow
+   Turkish school grammar, so that both languages pair: "be" and its complement are the yüklem; a
+   that-clause is one nesne, a when/because/if-clause one zaman ve durum, only clauses joined with
+   and/but/or/so have parts of their own; "It's raining" is cut at the apostrophe. The table is in
+   `docs/ai-sentences.md`.
 2. **What is sent, and when.** A text the user added: only after "Türkçe", "Renkler" or "Cümle" is
    tapped in it. A text the app wrote: right after it is saved, in the background, and again at opening when
    that was interrupted; reading never waits.
@@ -43,7 +45,7 @@ article and photo texts had none; 1,009 of 2,572 card sentences had none.
 6. **Models: quality first** (owner, 2026-12-22). ai-sentences runs on the model of the other text
    tasks (Sonnet), and so does the job. Haiku would cost about 1/15; nothing was measured, because
    there was no key while building. The job's trial scores both on a hand-written golden set of
-   forty sentences and keeps the scores in `sentence_parts_trials`, so the cheaper one can be
+   forty-nine sentences and keeps the scores in `sentence_parts_trials`, so the cheaper one can be
    chosen on evidence (`CLAUDE_SENTENCES_MODEL`).
 7. **Limits.** 100 requests a day for ai-sentences; preparing the card sentences has a count of
    its own (300, outside the shared one), so all 2,572 fit in a day and the reader keeps its own; the shared daily limit goes from 120 back to

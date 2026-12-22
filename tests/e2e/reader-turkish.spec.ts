@@ -288,3 +288,46 @@ test('a guest’s own text: Türkçe says that it needs an account', async ({ pa
   await noSideScroll(page);
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/misafir.png` });
 });
+
+test('colours that arrive while a word is pressed: the word still opens', async ({ context, page, backend }) => {
+  void backend;
+  await FakeBackend.signIn(context);
+  let answered = () => {};
+  const gate = new Promise<void>((r) => (answered = r));
+  await context.route(`${SUPABASE_URL}/functions/v1/ai-sentences`, async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204 });
+    const body = route.request().postDataJSON() as { sentences: { i: number; en: string }[] };
+    await gate;
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: JSON.stringify({
+        prompt_version: 'sentences-v1',
+        model: 'test',
+        usage: null,
+        sentences: body.sentences.map(({ i, en }) => {
+          const row = STORY.find((r) => r[0] === en);
+          return { i, tr: row?.[1] ?? 'Fener', parts: row ? analysis(row) : null };
+        }),
+      }),
+    });
+  });
+  await paste(page, 'The Lighthouse', STORY.map((s) => s[0]).join(' '));
+  await page.getByRole('button', { name: 'Renkler', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Tamam' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page.getByTestId('analysis-note')).toHaveAttribute('data-state', 'busy');
+  const text = page.getByTestId('reader-text');
+  const box = (await text.getByRole('button', { name: 'appeared', exact: true }).boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  const response = page.waitForResponse(/ai-sentences/);
+  answered();
+  await response;
+  await page.waitForTimeout(700);
+  await expect(text.locator('[data-role]')).toHaveCount(0);
+  await page.mouse.up();
+  await expect(page.getByRole('dialog', { name: 'appeared' })).toBeVisible();
+  await expect(text.locator('[data-role="v"]').first()).toBeVisible();
+});

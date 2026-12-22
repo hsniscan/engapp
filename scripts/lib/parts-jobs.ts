@@ -70,6 +70,7 @@ export interface PartsBatch {
   id: string;
   hold_id: string | null;
   model: string;
+  prompt_version: string;
   /** The examples stage: which sentences each request asked for. */
   requests_map: Record<string, string[]> | null;
 }
@@ -93,9 +94,9 @@ export interface PartsStore {
     patch: { sentences: PartsSentence[]; title_tr: string | null; checks: Record<string, unknown> },
   ): Promise<void>;
   /** Examples still to do: the first `limit`, and how many in all. */
-  exampleTargets(limit: number): Promise<{ total: number; rows: PartsExample[] }>;
+  exampleTargets(limit: number, version: string): Promise<{ total: number; rows: PartsExample[] }>;
   /** Writes parts and tries, only while the sentence and its Turkish are unchanged. */
-  saveExampleParts(rows: PartsExampleResult[]): Promise<void>;
+  saveExampleParts(rows: PartsExampleResult[], version: string): Promise<void>;
   lastTrial(model: string, promptVersion: string): Promise<{ passed: boolean } | null>;
   saveTrial(row: TrialRow): Promise<void>;
   insertBatch(row: {
@@ -149,23 +150,43 @@ export function partsCustomId(textId: string, tries: number, indexes: readonly n
   return `p_${textId.replace(/-/g, '')}_${tries}${title ? 't' : ''}_${from}_${mask.toString(16)}`;
 }
 
-export function parsePartsCustomId(id: string): { textId: string; indexes: number[]; title: boolean } | null {
-  const m = /^p_([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})_\d(t?)_(\d{1,3})_([0-9a-f]{1,12})$/.exec(id);
+export function parsePartsCustomId(
+  id: string,
+): { textId: string; indexes: number[]; title: boolean; tries: number } | null {
+  const m = /^p_([0-9a-f]{8})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{4})([0-9a-f]{12})_(\d)(t?)_(\d{1,3})_([0-9a-f]{1,12})$/.exec(id);
   if (!m) return null;
-  const mask = BigInt(`0x${m[8]}`);
+  const mask = BigInt(`0x${m[9]}`);
   const indexes: number[] = [];
-  for (let k = 0; k < SPAN; k++) if (mask & (1n << BigInt(k))) indexes.push(Number(m[7]) + k);
-  return { textId: m.slice(1, 6).join('-'), indexes, title: m[6] === 't' };
+  for (let k = 0; k < SPAN; k++) if (mask & (1n << BigInt(k))) indexes.push(Number(m[8]) + k);
+  return { textId: m.slice(1, 6).join('-'), indexes, title: m[7] === 't', tries: Number(m[6]) };
 }
 
-const triesOf = (t: Pick<PartsText, 'checks'>): Record<string, number> =>
-  ((t.checks.parts as { tries?: Record<string, number> } | undefined)?.tries ?? {});
+/** checks.parts: the prompt of the parts, tries that did not hold, and what still has older parts. */
+interface PartsNote {
+  version?: string;
+  tries?: Record<string, number>;
+  stale?: number[];
+}
 
-/** The sentences without a `parts` key as requests, text by text in reading order. */
+/**
+ * What is left of a text for prompt `version`: sentences never analysed, and after a change of the
+ * prompt every sentence once more. Their old parts stay until the new ones are there.
+ */
+export function openOf(t: Pick<PartsText, 'checks' | 'sentences'>, version: string): { open: Set<number>; tries: Record<string, number> } {
+  const note = (t.checks.parts ?? {}) as PartsNote;
+  const same = note.version === version;
+  const stale = new Set(same ? (note.stale ?? []) : t.sentences.keys());
+  return {
+    open: new Set([...t.sentences.keys()].filter((i) => t.sentences[i]!.parts === undefined || stale.has(i))),
+    tries: same ? { ...note.tries } : {},
+  };
+}
+
+/** The open sentences as requests, text by text in reading order. */
 export function partsRequests(texts: readonly PartsText[]): PartsRequest[] {
   const out: PartsRequest[] = [];
   for (const t of texts) {
-    const tries = triesOf(t);
+    const { open, tries } = openOf(t, SENTENCES_PROMPT_VERSION);
     // First and second tries never share a request: the second one tells the model what went wrong.
     for (const again of [false, true]) {
       let title = !t.title_tr && (tries[TITLE_KEY] ?? 0) > 0 === again && (tries[TITLE_KEY] ?? 0) < PARTS_MAX_TRIES;
@@ -187,7 +208,7 @@ export function partsRequests(texts: readonly PartsText[]): PartsRequest[] {
         chars = 0;
       };
       t.sentences.forEach((s, i) => {
-        if (s.parts !== undefined || (tries[i] ?? 0) > 0 !== again) return;
+        if (!open.has(i) || (tries[i] ?? 0) > 0 !== again) return;
         if (s.en.length > MAX_ANALYSIS_EN_CHARS || !s.tr) return;
         if (
           cur.length + (title ? 1 : 0) >= MAX_ANALYSIS_SENTENCES ||
@@ -211,7 +232,7 @@ export function exampleRequests(rows: readonly PartsExample[]): PartsRequest[] {
     for (let k = 0; k < list.length; k += MAX_ANALYSIS_SENTENCES) {
       const part = list.slice(k, k + MAX_ANALYSIS_SENTENCES);
       out.push({
-        customId: `e_${out.length}_${part[0]!.id.replace(/-/g, '')}`,
+        customId: `e_${again ? 1 : 0}_${out.length}_${part[0]!.id.replace(/-/g, '')}`,
         textId: '',
         again,
         sentences: part.map((r, i) => ({ i, en: r.en, tr: r.tr })),
@@ -286,15 +307,18 @@ export interface PartsCount {
 
 export async function runCount(deps: Pick<PartsDeps, 'store' | 'model'>): Promise<PartsCount> {
   const texts = await deps.store.approvedTexts();
-  const all = texts.flatMap((t) => t.sentences);
-  const examples = await deps.store.exampleTargets(20_000);
+  const all = texts.flatMap((t) => {
+    const { open } = openOf(t, SENTENCES_PROMPT_VERSION);
+    return t.sentences.map((s, i) => ({ parts: s.parts, open: open.has(i) }));
+  });
+  const examples = await deps.store.exampleTargets(20_000, SENTENCES_PROMPT_VERSION);
   const reqs = [...partsRequests(texts), ...exampleRequests(examples.rows)];
   return {
     texts: texts.length,
     sentences: all.length,
-    analysed: all.filter((s) => !!s.parts).length,
-    without: all.filter((s) => s.parts === null).length,
-    missing: all.filter((s) => s.parts === undefined).length,
+    analysed: all.filter((s) => !s.open && s.parts).length,
+    without: all.filter((s) => !s.open && !s.parts).length,
+    missing: all.filter((s) => s.open).length,
     titlesMissing: texts.filter((t) => !t.title_tr).length,
     examplesMissing: examples.total,
     requests: reqs.length,
@@ -322,7 +346,7 @@ export async function runPartsSubmit(
   // The library first; the example sentences once nothing of it is left.
   let requests = partsRequests(await deps.store.approvedTexts());
   if (requests.length === 0)
-    requests = exampleRequests((await deps.store.exampleTargets(opts.max * MAX_ANALYSIS_SENTENCES)).rows);
+    requests = exampleRequests((await deps.store.exampleTargets(opts.max * MAX_ANALYSIS_SENTENCES, SENTENCES_PROMPT_VERSION)).rows);
   let picked = requests
     .slice(0, opts.max)
     .map((r) => {
@@ -353,15 +377,26 @@ export async function runPartsSubmit(
     throw e;
   }
   const map = picked.flatMap((p) => (p.r.exampleIds ? [[p.r.customId, p.r.exampleIds] as const] : []));
-  await deps.store.insertBatch({
-    requests_map: map.length ? Object.fromEntries(map) : null,
-    id: batch.id,
-    hold_id: hold,
-    reserved_usd: out.reservedUsd,
-    requests: picked.length,
-    model: deps.model,
-    prompt_version: SENTENCES_PROMPT_VERSION,
-  });
+  try {
+    await deps.store.insertBatch({
+      requests_map: map.length ? Object.fromEntries(map) : null,
+      id: batch.id,
+      hold_id: hold,
+      reserved_usd: out.reservedUsd,
+      requests: picked.length,
+      model: deps.model,
+      prompt_version: SENTENCES_PROMPT_VERSION,
+    });
+  } catch (e) {
+    // Nobody would ever collect it, and the next run would send the same again: stop it. When even
+    // that fails, its reservation stays, since it will be billed.
+    if (deps.batches.cancel) {
+      await deps.batches.cancel(batch.id);
+      if (hold) await settleTextBudget(deps.budget, hold, 0);
+    }
+    deps.log('sentence parts batch canceled', { batch_id: batch.id });
+    throw e;
+  }
   deps.log('sentence parts batch submitted', { batch_id: batch.id, ...out });
   return out;
 }
@@ -405,9 +440,12 @@ export async function runPartsCollect(deps: PartsDeps): Promise<PartsCollect> {
       continue;
     }
     const texts = new Map((await deps.store.approvedTexts()).map((t) => [t.id, t]));
-    const changed = new Map<string, { sentences: PartsSentence[]; title_tr: string | null; tries: Record<string, number> }>();
+    const changed = new Map<
+      string,
+      { sentences: PartsSentence[]; title_tr: string | null; open: Set<number>; tries: Record<string, number> }
+    >();
     const examples = new Map(
-      b.requests_map ? (await deps.store.exampleTargets(20_000)).rows.map((r) => [r.id, r]) : [],
+      b.requests_map ? (await deps.store.exampleTargets(20_000, b.prompt_version)).rows.map((r) => [r.id, r]) : [],
     );
     const exampleResults: PartsExampleResult[] = [];
     const seen = new Set<string>();
@@ -415,19 +453,22 @@ export async function runPartsCollect(deps: PartsDeps): Promise<PartsCollect> {
     for await (const res of (await deps.batches.results(b.id)) as AsyncIterable<BatchResult>) {
       if (seen.has(res.custom_id)) continue;
       seen.add(res.custom_id);
-      if (res.result.type !== 'succeeded') {
-        report.failedRequests++; // not billed, not a try: asked again by the next submit
-        continue;
-      }
-      const msg = res.result.message as unknown as CalledMessage;
-      cost += callCostUsd(msg.model ?? b.model, msg.usage, { batch: true });
+      const ok = res.result.type === 'succeeded';
+      if (!ok) report.failedRequests++;
+      // Canceled or expired: never looked at, asked again. An error is an answer that did not
+      // hold, or a request the API refuses would be sent every hour for good.
+      if (!ok && res.result.type !== 'errored') continue;
+      const msg = ok ? (res.result as unknown as { message: CalledMessage }).message : null;
+      if (msg) cost += callCostUsd(msg.model ?? b.model, msg.usage, { batch: true });
       const ids = b.requests_map?.[res.custom_id];
       if (ids) {
         const asked = ids.flatMap((x, i) => {
           const e = examples.get(x);
-          return e ? [{ e, s: { i, en: e.en, tr: e.tr } }] : []; // gone from the cards, edited or done
+          // Gone from the cards, edited or done; or this answer is stored already (a run that was
+          // cut short before the batch was closed): then its count of tries has moved on.
+          return e && e.tries === (res.custom_id.startsWith('e_1_') ? 1 : 0) ? [{ e, s: { i, en: e.en, tr: e.tr } }] : [];
         });
-        const answers = checkSentences(parseAnswer(msg), asked.map((x) => x.s));
+        const answers = checkSentences(msg && parseAnswer(msg), asked.map((x) => x.s));
         for (const { e, s } of asked) {
           const a = answers.get(s.i);
           const tries = a?.parts ? e.tries : a?.sound ? PARTS_MAX_TRIES : e.tries + 1;
@@ -442,14 +483,15 @@ export async function runPartsCollect(deps: PartsDeps): Promise<PartsCollect> {
       const text = id ? texts.get(id.textId) : undefined;
       if (!id || !text) continue; // withdrawn meanwhile
       const c = changed.get(text.id) ?? {
+        ...openOf(text, b.prompt_version),
         sentences: text.sentences.map((s) => ({ ...s })),
         title_tr: text.title_tr,
-        tries: { ...triesOf(text) },
       };
       changed.set(text.id, c);
-      const asked = id.indexes.filter((i) => c.sentences[i] && c.sentences[i]!.parts === undefined);
-      const wantsTitle = id.title && !c.title_tr;
-      const answers = checkSentences(parseAnswer(msg), [
+      // Only what this request asked for as the try it was (see the examples above).
+      const asked = id.indexes.filter((i) => c.sentences[i] && c.open.has(i) && (c.tries[i] ?? 0) === id.tries);
+      const wantsTitle = id.title && !c.title_tr && (c.tries[TITLE_KEY] ?? 0) === id.tries;
+      const answers = checkSentences(msg && parseAnswer(msg), [
         ...(wantsTitle ? [{ i: TITLE_INDEX, en: text.title }] : []),
         ...asked.map((i) => ({ i, en: c.sentences[i]!.en, tr: c.sentences[i]!.tr })),
       ]);
@@ -465,6 +507,7 @@ export async function runPartsCollect(deps: PartsDeps): Promise<PartsCollect> {
         const a = answers.get(i);
         if (a?.sound) {
           c.sentences[i]!.parts = a.parts;
+          c.open.delete(i);
           delete c.tries[i];
           if (a.parts) report.analysed++;
           else report.without++;
@@ -473,6 +516,7 @@ export async function runPartsCollect(deps: PartsDeps): Promise<PartsCollect> {
         const tries = (c.tries[i] ?? 0) + 1;
         if (tries >= PARTS_MAX_TRIES) {
           c.sentences[i]!.parts = null;
+          c.open.delete(i);
           delete c.tries[i];
           report.without++;
         } else {
@@ -483,15 +527,24 @@ export async function runPartsCollect(deps: PartsDeps): Promise<PartsCollect> {
     }
     // Texts first, then the batch: a run cut short here reads the batch again, and what is
     // already stored is skipped.
-    if (exampleResults.length) await deps.store.saveExampleParts(exampleResults);
+    if (exampleResults.length) await deps.store.saveExampleParts(exampleResults, b.prompt_version);
     for (const [id, c] of changed) {
       assertUntouched(texts.get(id)!, c.sentences);
-      const checks = { ...texts.get(id)!.checks, parts: { version: SENTENCES_PROMPT_VERSION, model: b.model, tries: c.tries } };
+      const stale = [...c.open].filter((i) => c.sentences[i]!.parts !== undefined);
+      const note: PartsNote & { model: string } = {
+        version: b.prompt_version,
+        model: b.model,
+        tries: c.tries,
+        ...(stale.length ? { stale } : {}),
+      };
+      const checks = { ...texts.get(id)!.checks, parts: note };
       await deps.store.saveParts(id, { sentences: c.sentences, title_tr: c.title_tr, checks });
     }
     cost = roundUsd(cost);
-    if (b.hold_id) await settleTextBudget(deps.budget, b.hold_id, cost);
+    // Closed first: a run cut short between the two must not book the cost twice. (Then the
+    // reservation stays until the month ends: too much held, never too little.)
     await deps.store.closeBatch(b.id, cost);
+    if (b.hold_id) await settleTextBudget(deps.budget, b.hold_id, cost);
     report.costUsd = roundUsd(report.costUsd + cost);
     deps.log('sentence parts batch collected', { batch_id: b.id, cost_usd: cost });
   }
@@ -797,6 +850,30 @@ export async function runAuto(
   if (budget) return { ...base, phase: 'budget', status: 'partial', more: false };
   if (!waiting && c.requests === 0) return { ...base, phase: 'done', status: 'ok', more: false };
   return { ...base, phase: library_missing > 0 ? 'library' : 'examples', status: 'ok', more: true };
+}
+
+/** A finished job is not looked at again for this long, whoever starts it (the backstop does). */
+export const REST_MS = 20 * 3_600_000;
+
+/**
+ * Nothing to do for an automatic run: the last one ended with nothing more to do (or stopped at
+ * the gate or the budget) less than REST_MS ago, with the same model and prompt. Decided from the
+ * heartbeat alone, before anything is read.
+ */
+export function resting(
+  last: { last_run_at: string; details: Record<string, unknown> } | null,
+  now: number,
+  model: string,
+): boolean {
+  if (!last) return false;
+  const d = last.details;
+  return (
+    ['done', 'gate', 'budget'].includes(String(d.phase)) &&
+    d.more === false &&
+    d.model === model &&
+    d.prompt_version === SENTENCES_PROMPT_VERSION &&
+    now - Date.parse(last.last_run_at) < REST_MS
+  );
 }
 
 /**

@@ -58,7 +58,26 @@ export const openRoles = (q: PartsQuiz): readonly PartRole[] => q.steps.slice(0,
 export const isFirstTry = (q: PartsQuiz): boolean =>
   isSolved(q) && !q.skipped && q.missed.length === 0;
 
-/** The answer to the open question: `part` is the index of the tapped word's part, or null. */
+/**
+ * Which part a tap on a written word means. A short form is cut at the apostrophe ("It's raining":
+ * özne "It", yüklem "'s raining"), so its one word stands for two parts: the asked one when it is
+ * among them, else the first that has no colour yet.
+ */
+export function pickedPart(
+  q: PartsQuiz,
+  parts: readonly SentencePart[],
+  picked: readonly number[],
+): number | null {
+  const asked = askedRole(q);
+  return (
+    picked.find((p) => parts[p]?.r === asked) ??
+    picked.find((p) => parts[p] && !openRoles(q).includes(parts[p].r)) ??
+    picked[0] ??
+    null
+  );
+}
+
+/** The answer to the open question: `part` is the tapped word's part (pickedPart), or null. */
 export function tapPart(
   q: PartsQuiz,
   parts: readonly SentencePart[],
@@ -122,6 +141,10 @@ export function summarizeParts(done: readonly PartsQuiz[]): PartsRoundSummary {
 export interface SentencePiece {
   text: string;
   word: boolean;
+  /** Words: the parts the whole written word stands in ("It's": two), in order. */
+  parts: readonly number[];
+  /** The rest of a word that began in the part before ("'s"): tapped with it, no stop of its own. */
+  tail?: boolean;
 }
 
 /** One run of the sentence (a part or the text between parts) cut into words. */
@@ -135,15 +158,33 @@ const WORD = /[\p{L}\p{N}]+(?:['’.,:-][\p{L}\p{N}]+)*/gu;
 
 /** The English sentence as runs of words, in order. */
 export function wordRuns(sentence: string, parts: readonly SentencePart[]): WordRun[] {
-  return partRuns(sentence, parts, 'en').map((run) => {
+  let end = 0;
+  const runs = partRuns(sentence, parts, 'en').map((r) => ({ ...r, start: end, end: (end += r.text.length) }));
+  const words = [...sentence.matchAll(WORD)].map((m) => {
+    const [from, to] = [m.index, m.index + m[0].length];
+    const inside = runs.flatMap((r) => (r.part !== null && r.start < to && r.end > from ? [r.part] : []));
+    return { from, to, parts: [...new Set(inside)] };
+  });
+  return runs.map((run) => {
     const pieces: SentencePiece[] = [];
-    let at = 0;
-    for (const m of run.text.matchAll(WORD)) {
-      if (m.index > at) pieces.push({ text: run.text.slice(at, m.index), word: false });
-      pieces.push({ text: m[0], word: true });
-      at = m.index + m[0].length;
+    let at = run.start;
+    const gap = (to: number) => {
+      if (to > at) pieces.push({ text: sentence.slice(at, to), word: false, parts: [] });
+      at = Math.max(at, to);
+    };
+    for (const w of words) {
+      if (w.to <= run.start || w.from >= run.end) continue;
+      gap(Math.max(w.from, run.start));
+      const to = Math.min(w.to, run.end);
+      pieces.push({
+        text: sentence.slice(at, to),
+        word: true,
+        parts: w.parts,
+        ...(w.from < run.start ? { tail: true } : {}),
+      });
+      at = to;
     }
-    if (at < run.text.length) pieces.push({ text: run.text.slice(at), word: false });
+    gap(run.end);
     return { part: run.part, pieces };
   });
 }

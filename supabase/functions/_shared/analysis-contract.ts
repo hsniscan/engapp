@@ -15,8 +15,8 @@ export const MAX_ANALYSIS_SENTENCES = 12;
 /** Longest English sentence analysed; longer "sentences" are lists or broken text. */
 export const MAX_ANALYSIS_EN_CHARS = 1000;
 export const MAX_ANALYSIS_TR_CHARS = 1500;
-/** English characters of one request (≈ 12 long sentences; bounds the cost of a call). */
-export const MAX_ANALYSIS_TOTAL_CHARS = 4000;
+/** English characters of one request: about 25 s of writing for the model, so two tries fit. */
+export const MAX_ANALYSIS_TOTAL_CHARS = 2000;
 
 export const analysisRequest = z
   .strictObject({

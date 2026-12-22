@@ -22,7 +22,8 @@ export interface PickSentenceProps {
   open: readonly PartRole[];
   /** The part tapped by mistake: a neutral field shows what the hint is about. */
   mistaken: number | null;
-  onPick: (part: number | null, via: ActionVia) => void;
+  /** The parts the tapped word stands in (partsQuiz pickedPart); empty: none. */
+  onPick: (parts: readonly number[], via: ActionVia) => void;
 }
 
 export function PickSentence({ ref, text, parts, open, mistaken, onPick }: PickSentenceProps) {
@@ -33,11 +34,11 @@ export function PickSentence({ ref, text, parts, open, mistaken, onPick }: PickS
   const words = () => [...(box.current?.querySelectorAll<HTMLElement>('[data-word]') ?? [])];
   useImperativeHandle(ref, () => ({ focus: (options) => words()[current]?.focus(options) }));
 
-  const onKeyDown = (e: KeyboardEvent, at: number, part: number | null) => {
+  const onKeyDown = (e: KeyboardEvent, at: number, picked: readonly number[]) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter' || e.key === ' ') {
       e.preventDefault();
-      if (!e.repeat) onPick(part, 'key');
+      if (!e.repeat) onPick(picked, 'key');
       return;
     }
     const list = words();
@@ -79,6 +80,17 @@ export function PickSentence({ ref, text, parts, open, mistaken, onPick }: PickS
           >
             {run.pieces.map((p, k) => {
               if (!p.word) return <span key={k}>{p.text}</span>;
+              // "'s" of "It's": part of the word before it, so no stop of its own.
+              if (p.tail)
+                return (
+                  <span
+                    key={k}
+                    onClick={() => onPick(p.parts, 'tap')}
+                    className="cursor-pointer border-y-8 border-transparent bg-clip-padding py-1 pr-[0.12em] select-none"
+                  >
+                    {p.text}
+                  </span>
+                );
               const at = n++;
               return (
                 <span
@@ -88,9 +100,9 @@ export function PickSentence({ ref, text, parts, open, mistaken, onPick }: PickS
                   tabIndex={at === current ? 0 : -1}
                   onClick={() => {
                     setCurrent(at);
-                    onPick(run.part, 'tap');
+                    onPick(p.parts, 'tap');
                   }}
-                  onKeyDown={(e) => onKeyDown(e, at, run.part)}
+                  onKeyDown={(e) => onKeyDown(e, at, p.parts)}
                   // The clear border and half of the space beside it belong to the tap target.
                   className="-mx-[0.12em] cursor-pointer rounded-sm border-y-8 border-transparent bg-clip-padding px-[0.12em] py-1 select-none"
                 >

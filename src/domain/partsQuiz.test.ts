@@ -5,6 +5,7 @@ import {
   isSolved,
   moveWord,
   openRoles,
+  pickedPart,
   type PartsQuiz,
   showAll,
   startQuiz,
@@ -130,7 +131,7 @@ describe('words of the sentence', () => {
       'small',
       'boat',
     ]);
-    expect(runs.at(-1)).toEqual({ part: null, pieces: [{ text: '.', word: false }] });
+    expect(runs.at(-1)).toEqual({ part: null, pieces: [{ text: '.', word: false, parts: [] }] });
   });
 
   it('keeps don’t, well-known and 7:30 whole', () => {
@@ -149,5 +150,41 @@ describe('words of the sentence', () => {
     expect(moveWord('End', 0, 3)).toBe(2);
     expect(moveWord('a', 1, 3)).toBeNull();
     expect(moveWord('End', 0, 0)).toBeNull();
+  });
+});
+
+describe('short forms, cut at the apostrophe', () => {
+  const en = "It's raining, but they don't mind.";
+  const short = placeParts(en, 'Yağmur yağıyor ama aldırmıyorlar.', [
+    { role: 's', en: ['It'], tr: [] },
+    { role: 'v', en: ["'s raining"], tr: ['Yağmur yağıyor'] },
+    { role: 's', en: ['they'], tr: [] },
+    { role: 'v', en: ["don't mind"], tr: ['aldırmıyorlar'] },
+  ])!;
+  const words = wordRuns(en, short).flatMap((r) => r.pieces).filter((p) => p.word);
+
+  it('one written word: both its parts, and no lone "s" to tap', () => {
+    expect(words.filter((p) => !p.tail).map((p) => p.text)).toEqual(['It', 'raining', 'but', 'they', "don't", 'mind']);
+    expect(words.filter((p) => p.tail)).toEqual([{ text: "'s", word: true, tail: true, parts: [0, 1] }]);
+    expect(words[0]).toEqual({ text: 'It', word: true, parts: [0, 1] });
+    expect(words.find((p) => p.text === "don't")!.parts).toEqual([3]);
+    expect(words.find((p) => p.text === 'but')!.parts).toEqual([]);
+    expect(wordRuns(en, short).flatMap((r) => r.pieces).map((p) => p.text).join('')).toBe(en);
+  });
+
+  it('a tap on it is right for either part', () => {
+    const start = startQuiz(short);
+    const verb = tapPart(start, short, pickedPart(start, short, [0, 1]));
+    expect(verb.result).toMatchObject({ kind: 'found', role: 'v' });
+    const subject = tapPart(verb.quiz, short, pickedPart(verb.quiz, short, [0, 1]));
+    expect(subject.result).toMatchObject({ kind: 'found', role: 's' });
+    expect(isFirstTry(subject.quiz)).toBe(true);
+  });
+
+  it('asked for something else, it means the part without a colour', () => {
+    const withTime = [...short, { r: 'z' as const, en: [], tr: [] }];
+    const q = { ...startQuiz(short), steps: ['v', 'o', 's'] as const, at: 1 };
+    expect(pickedPart(q, withTime, [0, 1])).toBe(0);
+    expect(pickedPart(q, withTime, [])).toBeNull();
   });
 });

@@ -1,6 +1,6 @@
 // "Türkçe", "Renkler" and the sheet's Cümle view on the user's own text (decision 0095), on the
 // real Dexie schema; only the answers of ai-sentences are made up.
-import { act, configure, screen, waitFor, within } from '@testing-library/react';
+import { act, configure, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { saveText, updateSettings } from '@/data';
@@ -200,6 +200,9 @@ describe('Kelime | Cümle', () => {
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tamam' }));
     // Behind the open legend nobody can tap a word: wait until it has gone.
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    // The colours replace the words: a word looked up before they came is not on the page any more
+    // (a finger cannot press such a word; one pressed while they come: "on a slow phone" below).
+    await waitFor(() => expect(text().querySelector('[data-role="s"]')).not.toBeNull());
     await user.click(word('boat'));
     await user.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Cümle' }));
     await screen.findByTestId('sentence-tr');
@@ -215,6 +218,102 @@ describe('Kelime | Cümle', () => {
     await user.keyboard('{Escape}');
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(screen.getAllByTestId('analysis-note')).toHaveLength(1);
+  });
+
+  describe('on a slow phone', () => {
+    /** The clock runs on while the page is busy: what follows a press may come seconds later. */
+    const late = () => {
+      const now = Date.now() + 5000;
+      vi.spyOn(Date, 'now').mockReturnValue(now);
+    };
+    const sheetNamed = (name: string) => screen.queryByRole('dialog', { name });
+
+    it('focus that no user moved (the closing legend gives it back) does not close the word sheet', async () => {
+      const user = userEvent.setup();
+      await open();
+      await user.click(word('boat'));
+      await screen.findByRole('dialog', { name: 'boat' });
+      late();
+      act(() => screen.getByRole('button', { name: 'Renkler' }).focus());
+      await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+      expect(sheetNamed('boat')).toBeInTheDocument();
+      // The user's own ways out still close it: Escape, a tap elsewhere, Tab on in the page.
+      await user.keyboard('{Escape}');
+      await waitFor(() => expect(sheetNamed('boat')).toBeNull());
+      await user.click(word('boat'));
+      await screen.findByRole('dialog', { name: 'boat' });
+      await user.click(screen.getByRole('heading', { level: 1 }));
+      await waitFor(() => expect(sheetNamed('boat')).toBeNull());
+      await user.click(word('boat'));
+      await screen.findByRole('dialog', { name: 'boat' });
+      act(() => screen.getByRole('button', { name: 'Renkler' }).focus());
+      await user.tab();
+      await waitFor(() => expect(sheetNamed('boat')).toBeNull());
+    });
+
+    it('a long press-to-click on the next word moves the sheet, on the same word closes it', async () => {
+      const user = userEvent.setup();
+      await open();
+      await user.click(word('boat'));
+      await screen.findByRole('dialog', { name: 'boat' });
+      const slowTap = (el: HTMLElement) => {
+        fireEvent.pointerDown(el, { pointerType: 'touch', isPrimary: true });
+        late();
+        fireEvent.pointerUp(el, { pointerType: 'touch', isPrimary: true });
+        fireEvent.click(el, { detail: 1 });
+      };
+      slowTap(word('talked'));
+      await act(async () => void (await new Promise((r) => setTimeout(r, 20))));
+      expect(sheetNamed('talked')).toBeInTheDocument();
+      slowTap(word('talked'));
+      await waitFor(() => expect(sheetNamed('talked')).toBeNull());
+    });
+
+    /** "Renkler" is on and the colours are on their way; `go` lets them arrive. */
+    const waitingForColours = async () => {
+      const user = userEvent.setup();
+      let go = () => {};
+      const gate = new Promise<void>((r) => (go = r));
+      serve(async (req, opts) => (await gate, answer(req, opts)));
+      const { id } = await open();
+      await user.click(screen.getByRole('button', { name: 'Renkler' }));
+      await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tamam' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      const ask = within(screen.getByTestId('analysis-note')).queryByRole('button');
+      if (ask) await user.click(ask);
+      const arrive = async () => {
+        go();
+        await waitFor(async () => expect((await analysedSentences(id)).size).toBeGreaterThan(0));
+        await act(async () => void (await new Promise((r) => setTimeout(r, 50))));
+      };
+      return { arrive };
+    };
+    const inColour = () => text().querySelector('[data-role="s"]') !== null;
+
+    it('colours that arrive between press and click wait: the pressed word opens', async () => {
+      const { arrive } = await waitingForColours();
+      const pressed = word('boat');
+      fireEvent.pointerDown(pressed, { isPrimary: true });
+      await arrive();
+      expect(pressed.isConnected).toBe(true);
+      expect(inColour()).toBe(false);
+      // The line above the text stays too, or the text would slide from under the finger.
+      expect(screen.getByTestId('analysis-note')).toHaveAttribute('data-state', 'busy');
+      fireEvent.pointerUp(pressed, { isPrimary: true });
+      fireEvent.click(pressed, { detail: 1 });
+      expect(await screen.findByRole('dialog', { name: 'boat' })).toBeInTheDocument();
+      await waitFor(() => expect(inColour()).toBe(true));
+    });
+
+    it('a press that becomes a scroll lets the colours in at once and opens nothing', async () => {
+      const { arrive } = await waitingForColours();
+      fireEvent.pointerDown(word('boat'), { isPrimary: true });
+      await arrive();
+      expect(inColour()).toBe(false);
+      fireEvent.pointerCancel(word('boat'), { isPrimary: true });
+      await waitFor(() => expect(inColour()).toBe(true));
+      expect(screen.queryByRole('dialog')).toBeNull();
+    });
   });
 
   it('asks for the sentence on the tap, keeps the view from word to word and marks the sentence', async () => {

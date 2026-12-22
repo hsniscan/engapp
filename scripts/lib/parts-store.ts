@@ -61,7 +61,7 @@ export class SupabasePartsStore implements PartsStore {
     return check(
       await this.db
         .from('graded_batches')
-        .select('id, hold_id, model, requests_map')
+        .select('id, hold_id, model, prompt_version, requests_map')
         .eq('stage', 'parts')
         .eq('state', 'submitted')
         .order('created_at'),
@@ -79,17 +79,20 @@ export class SupabasePartsStore implements PartsStore {
     );
   }
 
-  async exampleTargets(limit: number): Promise<{ total: number; rows: PartsExample[] }> {
-    return check(await this.db.rpc('example_parts_targets', { p_limit: limit }), 'example_parts_targets') as {
+  async exampleTargets(limit: number, version: string): Promise<{ total: number; rows: PartsExample[] }> {
+    return check(await this.db.rpc('example_parts_targets', { p_limit: limit, p_version: version }), 'example_parts_targets') as {
       total: number;
       rows: PartsExample[];
     };
   }
 
-  async saveExampleParts(rows: PartsExampleResult[]): Promise<void> {
+  async saveExampleParts(rows: PartsExampleResult[], version: string): Promise<void> {
     // Small steps: every update waits for the lexicon's lock.
     for (let i = 0; i < rows.length; i += 200)
-      check(await this.db.rpc('example_parts_set', { p_items: rows.slice(i, i + 200) }), 'example_parts_set');
+      check(
+        await this.db.rpc('example_parts_set', { p_items: rows.slice(i, i + 200), p_version: version }),
+        'example_parts_set',
+      );
   }
 
   async lastTrial(model: string, promptVersion: string): Promise<{ passed: boolean } | null> {
@@ -110,12 +113,13 @@ export class SupabasePartsStore implements PartsStore {
     check(await this.db.from('sentence_parts_trials').insert(row), 'sentence_parts_trials insert');
   }
 
-  /** The details of the job's last heartbeat (job_runs). */
-  async lastRun(): Promise<Record<string, unknown> | null> {
-    const rows = check(await this.db.from('job_runs').select('details').eq('job', 'sentence-parts'), 'job_runs read') as {
-      details: Record<string, unknown>;
-    }[];
-    return rows[0]?.details ?? null;
+  /** The job's last heartbeat (job_runs). */
+  async lastRun(): Promise<{ last_run_at: string; details: Record<string, unknown> } | null> {
+    const rows = check(
+      await this.db.from('job_runs').select('last_run_at, details').eq('job', 'sentence-parts'),
+      'job_runs read',
+    ) as { last_run_at: string; details: Record<string, unknown> }[];
+    return rows[0] ?? null;
   }
 
   /**

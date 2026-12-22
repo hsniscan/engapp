@@ -8,6 +8,8 @@ export interface BatchApi {
     requests: { custom_id: string; params: Anthropic.MessageCreateParamsNonStreaming }[],
   ): Promise<{ id: string }>;
   retrieve(id: string): Promise<{ id: string; processing_status: string }>;
+  /** Stops a batch that nobody will collect. */
+  cancel?(id: string): Promise<unknown>;
   results(id: string): Promise<AsyncIterable<BatchResult>>;
 }
 

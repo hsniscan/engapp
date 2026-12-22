@@ -4,7 +4,7 @@
 -- its parts and the parts job its batches.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(49);
+select plan(53);
 
 select is(
   (select name || ':' || insert_only::text || ':' || conflict_key from public.sync_tables where name = 'user_sentences'),
@@ -119,6 +119,10 @@ select is(
   pg_temp.push('user_sentences', pg_temp.row('0193a000-0000-7000-8000-000000009503', '001761000000000:00008:deva')) -> 'rejected' -> 0 ->> 'code',
   '53400', 'the quota holds the row back (it waits on the device)');
 select is(
+  pg_temp.push('user_sentences', pg_temp.row('0193a000-0000-7000-8000-000000009501', '001761000000000:00008:deva',
+    jsonb_build_object('sentences', jsonb_build_array(jsonb_build_object('en', repeat('x', 900), 'tr', 'x', 'parts', null))))) -> 'rejected' -> 0 ->> 'code',
+  '53400', 'a row cannot grow past the quota either');
+select is(
   jsonb_array_length(pg_temp.push('user_sentences', pg_temp.row('0193a000-0000-7000-8000-000000009501', '001761000000000:00009:deva',
     '{"deleted_at": 1761000000009}'), 'delete') -> 'acked'), 1, 'a deletion is never held back');
 reset role;
@@ -172,7 +176,7 @@ select public.lexicon_examples_insert(jsonb_build_array(
     'span', '[2, 11]'::jsonb, 'translations', '{}'::jsonb, 'prompt_version', 'v'),
   jsonb_build_object('sense_id', (select off_card from ex), 'context', 'daily', 'level_band', 'B1', 'text_en', 'A pgtaprare bird sang.',
     'span', '[2, 11]'::jsonb, 'translations', '{"tr": "Nadir bir kuş öttü."}'::jsonb, 'prompt_version', 'v')));
-select is((public.example_parts_targets(10) ->> 'total')::int, 0, 'a sentence on nobody''s card is left alone');
+select is((public.example_parts_targets(10, 'v1') ->> 'total')::int, 0, 'a sentence on nobody''s card is left alone');
 insert into public.notes (id, user_id, term, term_norm, term_type, tags, possible_duplicate, created_at, updated_at, hlc)
   values ('0193a000-0000-7000-8000-000000009520', '95959595-9595-4595-8595-959595959502', 'pgtapcalm', 'pgtapcalm', 'word', '{}', false, 1, 1, '001761000000000:00020:deva');
 insert into public.senses (id, user_id, note_id, sense_no, lexicon_sense_id, meaning_tr, created_at, updated_at, hlc)
@@ -180,37 +184,43 @@ insert into public.senses (id, user_id, note_id, sense_no, lexicon_sense_id, mea
     (select on_card from ex), 'sakin', 1, 1, '001761000000000:00021:deva');
 select is(
   (select jsonb_agg(r ->> 'en') || jsonb_build_array(array_length(array(select jsonb_object_keys(r)), 1))
-     from jsonb_array_elements(public.example_parts_targets(10) -> 'rows') r group by r),
+     from jsonb_array_elements(public.example_parts_targets(10, 'v1') -> 'rows') r group by r),
   '["The pgtapcalm sea slept.", 4]'::jsonb, 'only the translated one on a card, and nothing about whose card');
-create temporary table one as select r from jsonb_array_elements(public.example_parts_targets(10) -> 'rows') r;
-select is(public.example_parts_set((select jsonb_agg(r || '{"tr": "Başka bir çeviri.", "parts": [{"r": "v"}], "tries": 0}') from one)), 0,
+create temporary table one as select r from jsonb_array_elements(public.example_parts_targets(10, 'v1') -> 'rows') r;
+select is(public.example_parts_set((select jsonb_agg(r || '{"tr": "Başka bir çeviri.", "parts": [{"r": "v"}], "tries": 0}') from one), 'v1'), 0,
   'parts of another translation are refused');
-select is(public.example_parts_set((select jsonb_agg(r || '{"parts": null, "tries": 1}') from one)), 1, 'a failed try is counted');
-select is((public.example_parts_targets(10) -> 'rows' -> 0 ->> 'tries')::int, 1, 'and asked once more');
+select is(public.example_parts_set((select jsonb_agg(r || '{"parts": null, "tries": 1}') from one), 'v1'), 1, 'a failed try is counted');
+select is((public.example_parts_targets(10, 'v1') -> 'rows' -> 0 ->> 'tries')::int, 1, 'and asked once more');
 create temporary table seq0 as select server_seq from public.lexicon_examples where text_en = 'The pgtapcalm sea slept.';
-select is(public.example_parts_set((select jsonb_agg(r || '{"parts": [{"r": "v", "en": [[18, 23]], "tr": [[12, 17]]}], "tries": 1}') from one)), 1, 'then stored');
+select is(public.example_parts_set((select jsonb_agg(r || '{"parts": [{"r": "v", "en": [[18, 23]], "tr": [[12, 17]]}], "tries": 1}') from one), 'v1'), 1, 'then stored');
 select ok((select e.server_seq > s.server_seq from public.lexicon_examples e, seq0 s where e.text_en = 'The pgtapcalm sea slept.'),
   'devices pull the sentence again');
 select is(public.lexicon_example_json(e) -> 'parts' -> 0 ->> 'r', 'v', 'with its parts') from public.lexicon_examples e
   where e.text_en = 'The pgtapcalm sea slept.';
-select is((public.example_parts_targets(10) ->> 'total')::int, 0, 'and it is done');
+select is((public.example_parts_targets(10, 'v1') ->> 'total')::int, 0, 'and it is done');
+select is(public.example_parts_targets(10, 'v2') -> 'rows' -> 0 ->> 'tries', '0', 'until the prompt changes: then it is asked anew');
 select ok(
-  not has_function_privilege('authenticated', 'public.example_parts_targets(integer)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'public.example_parts_set(jsonb)', 'EXECUTE')
+  not has_function_privilege('authenticated', 'public.example_parts_targets(integer, text)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'public.example_parts_set(jsonb, text)', 'EXECUTE')
   and not has_table_privilege('authenticated', 'public.sentence_parts_trials', 'SELECT')
   and not has_function_privilege('service_role', 'public.sentence_parts_clock(timestamptz)', 'EXECUTE'),
   'clients cannot use the job''s functions, nobody but the database starts it');
 
 -- ---------------------------------------------------------------- the card fill's own count
 select is(
-  (select array_agg(public.ai_consume_own('95959595-9595-4595-8595-959595959502', 'ai-sentences-cards', 2) ->> 'allowed')
+  (select array_agg(public.ai_consume_own('95959595-9595-4595-8595-959595959502', 'ai-sentences-cards', 2, 'ai-sentences', 40) ->> 'allowed')
      from generate_series(1, 3)), '{true,true,false}', 'the card fill stops at its own limit');
 select is_empty($$ select 1 from public.ai_usage where user_id = '95959595-9595-4595-8595-959595959502' $$,
   'and leaves the shared daily count alone');
 select public.ai_refund_own('95959595-9595-4595-8595-959595959502', 'ai-sentences-cards');
-select ok((public.ai_consume_own('95959595-9595-4595-8595-959595959502', 'ai-sentences-cards', 2) ->> 'allowed')::boolean
-  and not has_function_privilege('authenticated', 'public.ai_consume_own(uuid, text, integer)', 'EXECUTE'),
+select ok((public.ai_consume_own('95959595-9595-4595-8595-959595959502', 'ai-sentences-cards', 2, 'ai-sentences', 40) ->> 'allowed')::boolean
+  and not has_function_privilege('authenticated', 'public.ai_consume_own(uuid, text, integer, text, integer)', 'EXECUTE'),
   'a refund gives one back; clients cannot call it');
+
+insert into public.ai_feature_usage (user_id, day, feature, calls)
+  values ('95959595-9595-4595-8595-959595959502', (now() at time zone 'utc')::date, 'ai-sentences', 90);
+select is(public.ai_consume_own('95959595-9595-4595-8595-959595959502', 'ai-sentences-cards', 300, 'ai-sentences', 92) ->> 'allowed',
+  'false', 'the two counts together have a ceiling');
 
 -- ---------------------------------------------------------------- clock and health
 delete from public.job_runs where job = 'sentence-parts';
@@ -229,6 +239,10 @@ select is((select status || '|' || detail from public.ops_parts_health()),
   'fail|trial not passed, nothing is written: m1 got 71 % of the parts right and 30 of 40 sentences sound', 'health: a failed trial is an alarm');
 update public.sentence_parts_trials set at = now() - interval '3 days' where model = 'm1';
 select is((select status from public.ops_parts_health()), 'warn', '… and a warning after two days');
+
+select public.job_heartbeat('sentence-parts', 'skipped', '{"phase": "no_key", "more": false}');
+select is((select status || '|' || detail from public.ops_parts_health()),
+  'warn|the job cannot run: the repository secret ANTHROPIC_API_KEY is missing', 'health: a missing key is said');
 
 select * from finish();
 rollback;

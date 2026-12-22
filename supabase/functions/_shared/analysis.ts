@@ -33,6 +33,23 @@ import type { PipelineDeps } from './extract.ts';
 import { type SentencePart, soundParts } from './sentence-parts.ts';
 
 export const SENTENCES_TIMEOUT_MS = 50_000;
+/** The whole request, both tries and every fallback: the client waits 130 s, the platform 150. */
+export const SENTENCES_DEADLINE_MS = 110_000;
+/** With less than this left the second try is not begun: the first answer is worth more. */
+export const SECOND_TRY_MIN_MS = 40_000;
+
+/** `work`, or an AiError when it takes longer than `ms`. */
+async function within<T>(ms: number, work: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new AiError('ai_failed', 'the request took too long')), Math.max(0, ms));
+  });
+  try {
+    return await Promise.race([work, late]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
 
 /** The model of the sentence analysis: CLAUDE_SENTENCES_MODEL, else the text model (decision 0095). */
 export const sentencesModel = (env: (k: string) => string | undefined): string =>
@@ -85,10 +102,17 @@ export function checkSentences(
 
 /** The card fill's own daily counter (ai_feature_usage.feature). */
 export const CARD_FILL_FEATURE = 'ai-sentences-cards';
+/**
+ * The two kinds are the client's word for it, so the card count cannot be a second helping for
+ * texts without end: together they stop this far above the card limit.
+ */
+export const CARD_SUM_ALLOWANCE = 40;
 
 export interface SentencesDeps extends PipelineDeps {
   /** Requests of kind 'card' per user and day (AI_DAILY_LIMIT_SENTENCES_CARDS). */
   cardLimit?: number;
+  /** Milliseconds; tests. */
+  now?: () => number;
 }
 
 export async function runSentences(body: unknown, deps: SentencesDeps): Promise<AnalysisResponse> {
@@ -103,22 +127,29 @@ export async function runSentences(body: unknown, deps: SentencesDeps): Promise<
   // Money is guarded by the text budget for both; only the counting differs.
   const own = req.kind === 'card' && deps.cardLimit && deps.store.consumeOwn ? deps.cardLimit : null;
   const usage = own
-    ? await deps.store.consumeOwn!(deps.userId, CARD_FILL_FEATURE, own)
+    ? await deps.store.consumeOwn!(deps.userId, CARD_FILL_FEATURE, own, {
+        with: 'ai-sentences',
+        sum: own + CARD_SUM_ALLOWANCE,
+      })
     : await deps.store.consumeAi(deps.userId, deps.dailyLimit);
   if (!usage.allowed)
     throw new ApiError('daily_limit', `Daily AI limit reached (${usage.used}/${usage.limit}).`);
 
+  const clock = deps.now ?? Date.now;
+  const end = clock() + SENTENCES_DEADLINE_MS;
   const done = new Map<number, CheckedSentence>();
   let model: string | null = null;
   const ask = async (sentences: AnalysisSentenceInput[], again: boolean): Promise<void> => {
-    const r = await deps.provider().generateJson({
+    const left = end - clock();
+    const work = deps.provider().generateJson({
       system: SENTENCES_SYSTEM_PROMPT,
       user: buildSentencesUserPrompt({ kind: req.kind, sentences, again }),
       schema: SENTENCES_RESPONSE_SCHEMA as unknown as Record<string, unknown>,
       validate: (d) => (analysisModelOutput.safeParse(d).success ? null : 'expected {sentences: [...]}'),
       maxOutputTokens: sentencesMaxTokens(sentences),
-      timeoutMs: SENTENCES_TIMEOUT_MS,
+      timeoutMs: Math.max(1000, Math.min(SENTENCES_TIMEOUT_MS, left)),
     });
+    const r = await within(left, work);
     model = r.model;
     for (const [i, s] of checkSentences(r.data, sentences)) if (s.sound || !done.has(i)) done.set(i, s);
   };
@@ -129,7 +160,10 @@ export async function runSentences(body: unknown, deps: SentencesDeps): Promise<
       .filter((s) => !done.get(s.i)?.sound)
       // A Turkish that is already there stays: only its parts are asked for again.
       .map((s) => ({ ...s, ...(done.get(s.i) ? { tr: done.get(s.i)!.tr } : {}) }));
-    if (open.length > 0) {
+    // Late: what has come goes back now.
+    const time = end - clock() >= SECOND_TRY_MIN_MS;
+    if (open.length > 0 && !time) deps.log?.('ai-sentences second try skipped', { left_ms: end - clock() });
+    if (open.length > 0 && time) {
       const first = done.size;
       try {
         await ask(open, true);

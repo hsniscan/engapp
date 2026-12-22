@@ -615,7 +615,7 @@ the monthly text budget and falls back to Gemini.
 The parts of the library texts and of the example sentences on users' cards are made by the
 workflow **Sentence parts**, which starts by itself within the hour after the deploy (pg_cron; it
 needs the `GH_DISPATCH_TOKEN` of step 21, without it GitHub's own schedule runs it every three
-hours). It first tries the model on forty sentences, goes on only when it passes, and is done
+hours). It first tries the model on 49 sentences, goes on only when it passes, and is done
 within a day. Nothing to do; to look:
 
 - `select at, model, passed, parts_right, sound, sentences, cost_usd from sentence_parts_trials order by id desc;`

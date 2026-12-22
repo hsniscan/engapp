@@ -239,11 +239,9 @@ export interface StudySentence extends AnalysedSentence {
   noteId: Id | null;
 }
 
-// Words that only join clauses: the ones the prompt leaves outside every part.
-const JOINING = new Set(
-  ('and but or so nor yet for because when whenever if although though while whereas that as since until till ' +
-    'unless after before once where whether than').split(' '),
-);
+// The words between main clauses, which the prompt leaves outside every part ("because", "when" and
+// "that" belong to their clause, which is a part as a whole).
+const JOINING = new Set(['and', 'but', 'or', 'so', 'nor', 'yet']);
 
 /**
  * Only joining words and punctuation stand outside the English parts. The practice asks for every

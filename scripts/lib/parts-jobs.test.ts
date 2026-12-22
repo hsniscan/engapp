@@ -2,6 +2,7 @@
 // The library's sentence-parts job against fakes: no network, no model calls (decision 0095).
 import { describe, expect, it } from 'vitest';
 import type { CalledMessage } from '../../supabase/functions/_shared/claude-message.ts';
+import { SENTENCES_PROMPT_VERSION } from '../../supabase/functions/_shared/analysis-contract.ts';
 import { gradedBodySchema } from '../../supabase/functions/_shared/graded-contract.ts';
 import { soundParts } from '../../supabase/functions/_shared/sentence-parts.ts';
 import { MemoryTextBudgetStore } from '../../supabase/functions/_shared/text-budget.ts';
@@ -13,8 +14,10 @@ import {
   parsePartsCustomId,
   partsCapUsd,
   partsCustomId,
+  openOf,
   partsRequests,
   partsRight,
+  resting,
   runAuto,
   runCount,
   runPartsCollect,
@@ -53,6 +56,8 @@ function world(
   const batches = new Map<string, { custom_id: string; user: string }[]>();
   const rows: (PartsBatch & { open: boolean; cost: number | null; reserved_usd: number })[] = [];
   let ended = true;
+  const failWith = new Set<string>();
+  const canceled: string[] = [];
   const budget = new MemoryTextBudgetStore();
   const respond = (user: string): CalledMessage => {
     const again = user.includes('did not match');
@@ -71,11 +76,15 @@ function world(
       batches.set(id, requests.map((r) => ({ custom_id: r.custom_id, user: String(r.params.messages[0]!.content) })));
       return { id };
     },
+    cancel: async (id) => void canceled.push(id),
     retrieve: async (id) => ({ id, processing_status: ended ? 'ended' : 'in_progress' }),
     results: async (id) =>
       (async function* () {
         for (const r of batches.get(id)!)
-          yield { custom_id: r.custom_id, result: { type: 'succeeded', message: respond(r.user) } } as unknown as BatchResult;
+          yield {
+            custom_id: r.custom_id,
+            result: failWith.size ? { type: [...failWith][0] } : { type: 'succeeded', message: respond(r.user) },
+          } as unknown as BatchResult;
       })(),
   };
   const deps: PartsDeps = {
@@ -102,7 +111,7 @@ function world(
       closeBatch: async (id, cost) => void Object.assign(rows.find((r) => r.id === id)!, { open: false, cost }),
     },
   };
-  return { deps, trials, batches, rows, budget, respond, setEnded: (v: boolean) => (ended = v) };
+  return { deps, failWith, canceled, trials, batches, rows, budget, respond, setEnded: (v: boolean) => (ended = v) };
 }
 
 describe('requests', () => {
@@ -110,15 +119,15 @@ describe('requests', () => {
     const idx = [100, 101, 105, 147];
     const id = partsCustomId(ID(7), 1, idx);
     expect(id).toMatch(/^[a-zA-Z0-9_-]{1,64}$/);
-    expect(parsePartsCustomId(id)).toEqual({ textId: ID(7), indexes: idx, title: false });
+    expect(parsePartsCustomId(id)).toEqual({ textId: ID(7), indexes: idx, title: false, tries: 1 });
     expect(partsCustomId(ID(7), 1, [112, 159], true).length).toBeLessThanOrEqual(64);
-    expect(parsePartsCustomId(partsCustomId(ID(7), 0, [], true))).toEqual({ textId: ID(7), indexes: [], title: true });
+    expect(parsePartsCustomId(partsCustomId(ID(7), 0, [], true))).toEqual({ textId: ID(7), indexes: [], title: true, tries: 0 });
     expect(parsePartsCustomId('gw_123')).toBeNull();
   });
   it('asks twelve at a time, only what has no parts key, second tries apart', () => {
     const t = text(1, 30);
     t.sentences[0]!.parts = null;
-    t.checks = { parts: { tries: { 3: 1 } } };
+    t.checks = { parts: { version: SENTENCES_PROMPT_VERSION, tries: { 3: 1 } } };
     const reqs = partsRequests([t]);
     expect(reqs.map((r) => [r.again, r.sentences.length])).toEqual([[false, 12], [false, 12], [false, 5], [true, 1]]);
     expect(reqs[0]!.sentences[0]).toEqual({ i: TITLE_INDEX, en: 'T1' });
@@ -184,9 +193,9 @@ describe('submit and collect', () => {
 });
 
 describe('golden set and trial', () => {
-  it('holds by its own rules: forty different sentences', () => {
+  it('holds by its own rules: forty-nine different sentences', () => {
     for (const g of PARTS_GOLDEN) expect(soundParts(g.en, g.tr, g.words), g.en).not.toBeNull();
-    expect(new Set(PARTS_GOLDEN.map((g) => g.en)).size).toBe(40);
+    expect(new Set(PARTS_GOLDEN.map((g) => g.en)).size).toBe(49);
   });
   it('scores agreement by letters', () => {
     const g = PARTS_GOLDEN[0]!;
@@ -204,7 +213,7 @@ describe('golden set and trial', () => {
       { ...w.deps, ask: async (p) => (p.model === 'weak' ? { ...w.respond(''), usage: null } : w.respond(String(p.messages[0]!.content))) },
       { models: ['weak', 'claude-sonnet-5-5'] },
     );
-    expect(t.scores.map((s) => [s.model, s.sound, s.exact, s.agreement])).toEqual([['weak', 0, 0, 0], ['claude-sonnet-5-5', 40, 40, 1]]);
+    expect(t.scores.map((s) => [s.model, s.sound, s.exact, s.agreement])).toEqual([['weak', 0, 0, 0], ['claude-sonnet-5-5', 49, 49, 1]]);
     expect(t.samples).toHaveLength(30);
     expect(t.translations).toHaveLength(20);
     expect(t.costUsd).toBeGreaterThan(0);
@@ -254,7 +263,7 @@ describe('auto: what the clock starts', () => {
     const first = await w.run();
     expect(first).toMatchObject({ phase: 'library', status: 'ok', more: true, sent: { submitted: 2 }, examples_missing: 13 });
     expect(w.trials.map((t) => [t.model, t.passed])).toEqual([[w.deps.model, true], ['small', true]]);
-    expect(w.trials[0]).toMatchObject({ sentences: 40, sound: 40, parts_right: 1, tr_untouched: 1, exact: 40 });
+    expect(w.trials[0]).toMatchObject({ sentences: 49, sound: 49, parts_right: 1, tr_untouched: 1, exact: 49 });
     const askedOnce = w.asked();
 
     const second = await w.run();
@@ -313,5 +322,94 @@ describe('auto: what the clock starts', () => {
     expect((await runPartsSubmit(w.deps, { max: 9 })).stopped).toBe('empty');
     expect(afterCrash(null)).toEqual({ fails: 1, more: true });
     expect(afterCrash({ fails: 2 })).toEqual({ fails: 3, more: false });
+  });
+});
+
+describe('when something goes wrong', () => {
+  it('a new prompt does everything again; the old parts stay until then', async () => {
+    const texts = [text(1, 14)];
+    const w = world(texts, (_i, en, tr) => right(en, tr));
+    const old = [{ r: 'v' as const, en: [[0, 3]] as [number, number][], tr: [] }];
+    texts[0]!.sentences.forEach((s) => (s.parts = old));
+    texts[0]!.title_tr = 'Başlık';
+    texts[0]!.checks = { parts: { version: 'sentences-v0', tries: { 2: 1 } } };
+    expect(await runCount(w.deps)).toMatchObject({ missing: 14, analysed: 0, requests: 2 });
+    // Only the first request of the text: the other sentences keep their old parts and stay open.
+    await runPartsSubmit(w.deps, { max: 1 });
+    await runPartsCollect(w.deps);
+    expect(texts[0]!.sentences[13]!.parts).toEqual(old);
+    expect(texts[0]!.sentences[0]!.parts).toHaveLength(2);
+    expect([...openOf(texts[0]!, SENTENCES_PROMPT_VERSION).open]).toEqual([12, 13]);
+    await runPartsSubmit(w.deps, { max: 9 });
+    await runPartsCollect(w.deps);
+    expect(await runCount(w.deps)).toMatchObject({ missing: 0, analysed: 14 });
+    expect((await runPartsSubmit(w.deps, { max: 9 })).stopped).toBe('empty');
+  });
+
+  it('a batch that cannot be written down is canceled and gives its reservation back', async () => {
+    const w = world([text(1, 3)], (_i, en, tr) => right(en, tr));
+    w.deps.store.insertBatch = async () => Promise.reject(new Error('database down'));
+    await expect(runPartsSubmit(w.deps, { max: 9 })).rejects.toThrow('database down');
+    expect(w.canceled).toEqual(['b1']);
+    expect(w.budget.reserved).toBe(0);
+  });
+
+  it('a request the API refuses counts as a try; an expired one does not', async () => {
+    const texts = [text(1, 2)];
+    const w = world(texts, (_i, en, tr) => right(en, tr));
+    w.failWith.add('expired');
+    await runPartsSubmit(w.deps, { max: 9 });
+    expect(await runPartsCollect(w.deps)).toMatchObject({ failedRequests: 1, again: 0 });
+    w.failWith.clear();
+    w.failWith.add('errored');
+    await runPartsSubmit(w.deps, { max: 9 });
+    expect(await runPartsCollect(w.deps)).toMatchObject({ failedRequests: 1, again: 2, costUsd: 0 });
+    await runPartsSubmit(w.deps, { max: 9 });
+    expect(await runPartsCollect(w.deps)).toMatchObject({ without: 2 });
+    expect((await runPartsSubmit(w.deps, { max: 9 })).stopped).toBe('empty');
+  });
+
+  it('a run cut short before the batch was closed counts nothing twice', async () => {
+    const texts = [text(1, 2)];
+    const ex = [{ id: ID(501), en: 'The boat 1 came.', tr: 'Tekne 1 geldi.', tries: 0, parts: null }];
+    const w = world(texts, () => [{ role: 'v', en: ['went'], tr: [] }], ex);
+    const close = w.deps.store.closeBatch;
+    const crashOnce = async () => {
+      w.deps.store.closeBatch = async () => Promise.reject(new Error('crash'));
+      await expect(runPartsCollect(w.deps)).rejects.toThrow('crash');
+      expect(w.budget.spent).toBe(0);
+      w.deps.store.closeBatch = close;
+    };
+    await runPartsSubmit(w.deps, { max: 9 });
+    await crashOnce();
+    expect(await runPartsCollect(w.deps)).toMatchObject({ again: 0, without: 0 });
+    expect(texts[0]!.sentences.every((s) => s.parts === undefined)).toBe(true); // still has its second try
+    await runPartsSubmit(w.deps, { max: 9 });
+    await runPartsCollect(w.deps);
+    expect(texts[0]!.sentences.every((s) => s.parts === null)).toBe(true);
+    const spent = w.budget.spent;
+    await runPartsSubmit(w.deps, { max: 9 });
+    w.deps.store.closeBatch = async () => Promise.reject(new Error('crash'));
+    await expect(runPartsCollect(w.deps)).rejects.toThrow('crash');
+    w.deps.store.closeBatch = close;
+    await runPartsCollect(w.deps);
+    expect(ex[0]).toMatchObject({ tries: 1, parts: null });
+    expect(w.budget.spent).toBeGreaterThan(spent);
+    expect(w.budget.reserved).toBe(0);
+  });
+
+  it('a finished job rests for twenty hours, unless something changed', () => {
+    const now = Date.UTC(2026, 11, 24, 6);
+    const last = (h: number, d: Record<string, unknown> = {}) => ({
+      last_run_at: new Date(now - h * 3_600_000).toISOString(),
+      details: { phase: 'done', more: false, model: 'm', prompt_version: SENTENCES_PROMPT_VERSION, ...d },
+    });
+    expect(resting(last(3), now, 'm')).toBe(true);
+    expect(resting(last(3, { phase: 'gate' }), now, 'm')).toBe(true);
+    expect(resting(last(21), now, 'm')).toBe(false);
+    expect(resting(null, now, 'm')).toBe(false);
+    for (const d of [{ more: true }, { phase: 'error' }, { phase: 'no_key' }, { prompt_version: 'sentences-v0' }])
+      expect(resting(last(3, d), now, 'm')).toBe(false);
+    expect(resting(last(3), now, 'another model')).toBe(false);
   });
 });

@@ -40,6 +40,7 @@ import {
   IconButton,
   SegmentedControl,
   Sheet,
+  type SheetProps,
   TextField,
   toast,
 } from '@/ui';
@@ -84,6 +85,8 @@ interface Props {
   /** "Hep tahmin ettir": ask for a guess before every meaning (off: the meaning at once). */
   alwaysGuess?: boolean;
   onClose: () => void;
+  /** A press or a focus change outside the sheet (useSheetDismiss). */
+  onInteractOutside?: SheetProps['onInteractOutside'];
   onExtend: (side: 'before' | 'after') => void;
   /** "Buradan dinle": listen-along from this sentence. */
   onListenHere?: () => void;
@@ -173,6 +176,7 @@ export function WordSheet({
   voice,
   alwaysGuess = false,
   onClose,
+  onInteractOutside,
   onExtend,
   onListenHere,
 }: Props) {
@@ -185,6 +189,7 @@ export function WordSheet({
     <Sheet
       open={open}
       modal={false}
+      onInteractOutside={onInteractOutside}
       onOpenChange={(o) => {
         if (!o) onClose();
       }}

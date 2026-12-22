@@ -14,6 +14,7 @@ import {
   showAll,
   startQuiz,
   type TapResult,
+  pickedPart,
   tapPart,
 } from '@/domain/partsQuiz';
 import { type ActionVia, isStrayTap } from '@/domain/tapGuard';
@@ -199,8 +200,9 @@ function Round({ sentences }: { sentences: readonly StudySentence[] }) {
   if (over) return <PartsSummary done={s.done} />;
 
   const sentence = sentences[s.index]!;
-  const onPick = (part: number | null, via: ActionVia) => {
+  const onPick = (picked: readonly number[], via: ActionVia) => {
     if (stray(via)) return;
+    const part = pickedPart(s.quiz, sentence.parts, picked);
     const { quiz, result } = tapPart(s.quiz, sentence.parts, part);
     if (isSolved(quiz) && via === 'key') focusAfter.current = 'next';
     setS({ ...s, quiz, result, mistaken: result?.kind === 'hint' ? part : null });

@@ -80,16 +80,23 @@ declare
 begin
   -- A BEFORE INSERT trigger also runs for the upsert of a row that is already here: a deletion
   -- or an undo is never held back.
-  if new.deleted_at is not null
-     or exists (select 1 from public.user_sentences s where s.id = new.id and s.user_id = new.user_id) then
+  if new.deleted_at is not null then
     return new;
+  end if;
+  if tg_op = 'INSERT' then
+    -- The upsert's UPDATE runs this function again with the old row at hand.
+    if exists (select 1 from public.user_sentences s where s.id = new.id and s.user_id = new.user_id) then
+      return new;
+    end if;
+  elsif pg_catalog.pg_column_size(new.sentences) <= pg_catalog.pg_column_size(old.sentences) then
+    return new; -- an undo, or nothing bigger than before
   end if;
   if public.db_guard_active() then
     raise exception 'storage_full: the server is nearly full, the translation waits on the device'
       using errcode = '53400';
   end if;
   select coalesce(sum(pg_catalog.pg_column_size(s.sentences)), 0) into v_bytes
-  from public.user_sentences s where s.user_id = new.user_id;
+  from public.user_sentences s where s.user_id = new.user_id and s.id <> new.id;
   if v_bytes + pg_catalog.pg_column_size(new.sentences)
      > (select value from public.sync_limits where name = 'sentence_bytes_per_user') then
     raise exception 'quota: too many translated sentences' using errcode = '53400';
@@ -98,7 +105,7 @@ begin
 end;
 $$;
 
-create trigger quota_user_sentences before insert on public.user_sentences
+create trigger quota_user_sentences before insert or update of sentences on public.user_sentences
   for each row execute function public.tg_user_sentences_quota();
 
 revoke all on function public.tg_user_sentences_quota() from public, anon, authenticated;
@@ -142,7 +149,9 @@ comment on column public.senses.source_sentence_parts is
 
 -- As ai_consume_feature (20261103000100) without the shared ai_usage counter: preparing all card
 -- sentences once takes more requests than a day of reading, and neither may block the other.
-create or replace function public.ai_consume_own(p_user uuid, p_feature text, p_limit integer)
+-- p_with, p_sum: refused as well when this feature and p_with have p_sum calls together.
+create or replace function public.ai_consume_own(
+  p_user uuid, p_feature text, p_limit integer, p_with text, p_sum integer)
 returns jsonb
 language plpgsql
 volatile
@@ -153,8 +162,14 @@ declare
   v_day date := (now() at time zone 'utc')::date;
   v_used integer;
 begin
-  if p_user is null or p_feature is null or p_limit is null or p_limit < 1 then
+  if p_user is null or p_feature is null or p_limit is null or p_limit < 1
+     or p_with is null or p_sum is null or p_sum < 1 then
     raise exception 'invalid arguments' using errcode = '22023';
+  end if;
+  if (select coalesce(sum(calls), 0) from public.ai_feature_usage
+      where user_id = p_user and day = v_day and feature in (p_feature, p_with)) >= p_sum then
+    perform public.ops_event('ai_feature_limit', jsonb_build_object('feature', p_feature));
+    return jsonb_build_object('allowed', false, 'used', p_sum, 'limit', p_sum);
   end if;
   insert into public.ai_feature_usage as u (user_id, day, feature, calls)
   values (p_user, v_day, p_feature, 1)
@@ -181,9 +196,9 @@ as $$
   where user_id = p_user and feature = p_feature and day = (now() at time zone 'utc')::date
 $$;
 
-revoke all on function public.ai_consume_own(uuid, text, integer) from public, anon, authenticated;
+revoke all on function public.ai_consume_own(uuid, text, integer, text, integer) from public, anon, authenticated;
 revoke all on function public.ai_refund_own(uuid, text) from public, anon, authenticated;
-grant execute on function public.ai_consume_own(uuid, text, integer) to service_role;
+grant execute on function public.ai_consume_own(uuid, text, integer, text, integer) to service_role;
 grant execute on function public.ai_refund_own(uuid, text) to service_role;
 
 -- ---------------------------------------------------------------------------
@@ -223,10 +238,9 @@ alter table public.graded_batches
 alter table public.lexicon_examples
   add column parts jsonb check (
     parts is null or (jsonb_typeof(parts) = 'array' and octet_length(parts::text) <= 8000)),
-  add column parts_tries smallint not null default 0 check (parts_tries between 0 and 9);
-
-create index lexicon_examples_no_parts on public.lexicon_examples (sense_id)
-  where status = 'active' and parts is null and parts_tries < 2;
+  add column parts_tries smallint not null default 0 check (parts_tries between 0 and 9),
+  -- The prompt that made (or could not make) them: another one asks again.
+  add column parts_version text check (char_length(parts_version) between 1 and 40);
 
 -- Same as 20261106000400, plus parts. Clients before v0.7 drop the key.
 create or replace function public.lexicon_example_json(e public.lexicon_examples)
@@ -254,9 +268,10 @@ $$;
 revoke all on function public.lexicon_example_json(public.lexicon_examples) from public, anon;
 grant execute on function public.lexicon_example_json(public.lexicon_examples) to authenticated, service_role;
 
--- Active examples with Turkish and without parts, only of meanings that stand on somebody's
--- cards. Says nothing about whose: the job never sees a user. {rows: [...], total}.
-create or replace function public.example_parts_targets(p_limit integer default 1000)
+-- Active examples with Turkish and without the parts of prompt p_version, only of meanings that
+-- stand on somebody's cards. Says nothing about whose: the job never sees a user.
+-- {rows: [{id, en, tr, tries}], total}; tries: answers of this prompt that did not hold.
+create or replace function public.example_parts_targets(p_limit integer, p_version text)
 returns jsonb
 language sql
 stable
@@ -264,25 +279,27 @@ security invoker
 set search_path = ''
 as $$
   with t as (
-    select e.id, e.text_en, e.translations ->> 'tr' as tr, e.parts_tries
+    select e.id, e.text_en, e.translations ->> 'tr' as tr,
+      case when e.parts_version = p_version then e.parts_tries else 0 end as tries
     from public.lexicon_examples e
-    where e.status = 'active' and e.parts is null and e.parts_tries < 2
+    where e.status = 'active'
+      and (e.parts_version is distinct from p_version or (e.parts is null and e.parts_tries < 2))
       and pg_catalog.btrim(coalesce(e.translations ->> 'tr', '')) <> ''
       and e.sense_id in (
         select s.lexicon_sense_id from public.senses s
         where s.lexicon_sense_id is not null and s.deleted_at is null)
   ), page as (
-    select * from t order by parts_tries, id limit least(greatest(coalesce(p_limit, 1000), 0), 20000)
+    select * from t order by tries, id limit least(greatest(coalesce(p_limit, 1000), 0), 20000)
   )
   select jsonb_build_object(
     'total', (select count(*) from t),
     'rows', coalesce((select jsonb_agg(jsonb_build_object(
-      'id', id, 'en', text_en, 'tr', tr, 'tries', parts_tries) order by parts_tries, id) from page), '[]'::jsonb))
+      'id', id, 'en', text_en, 'tr', tr, 'tries', tries) order by tries, id) from page), '[]'::jsonb))
 $$;
 
--- p_items: [{id, en, tr, parts, tries}], at most 1000. Writes parts and tries only, and only
--- while the sentence and its Turkish are still the ones that were analysed. Returns the count.
-create or replace function public.example_parts_set(p_items jsonb)
+-- p_items: [{id, en, tr, parts, tries}], at most 1000. Writes parts, tries and p_version only, and
+-- only while the sentence and its Turkish are still the ones that were analysed. Returns the count.
+create or replace function public.example_parts_set(p_items jsonb, p_version text)
 returns integer
 language plpgsql
 volatile
@@ -292,12 +309,13 @@ as $$
 declare
   v_n integer;
 begin
-  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 1000 then
+  if jsonb_typeof(p_items) <> 'array' or jsonb_array_length(p_items) > 1000 or p_version is null then
     raise exception 'p_items must be an array of at most 1000 items' using errcode = '22023';
   end if;
   update public.lexicon_examples e set
     parts = case when jsonb_typeof(i -> 'parts') = 'array' then i -> 'parts' end,
-    parts_tries = (i ->> 'tries')::smallint
+    parts_tries = (i ->> 'tries')::smallint,
+    parts_version = p_version
   from jsonb_array_elements(p_items) i
   where e.id = (i ->> 'id')::uuid and e.text_en = i ->> 'en' and e.translations ->> 'tr' = i ->> 'tr';
   get diagnostics v_n = row_count;
@@ -305,10 +323,10 @@ begin
 end;
 $$;
 
-revoke all on function public.example_parts_targets(integer) from public, anon, authenticated;
-revoke all on function public.example_parts_set(jsonb) from public, anon, authenticated;
-grant execute on function public.example_parts_targets(integer) to service_role;
-grant execute on function public.example_parts_set(jsonb) to service_role;
+revoke all on function public.example_parts_targets(integer, text) from public, anon, authenticated;
+revoke all on function public.example_parts_set(jsonb, text) from public, anon, authenticated;
+grant execute on function public.example_parts_targets(integer, text) to service_role;
+grant execute on function public.example_parts_set(jsonb, text) to service_role;
 
 -- ---------------------------------------------------------------------------
 -- the job's trial gate and its clock
@@ -400,6 +418,8 @@ begin
     status := case when v_trial.at > now() - interval '2 days' then 'fail' else 'warn' end;
     detail := 'trial not passed, nothing is written: ' || v_trial.model || ' got ' || round(100 * v_trial.parts_right)
       || ' % of the parts right and ' || v_trial.sound || ' of ' || v_trial.sentences || ' sentences sound';
+  elsif v_run.details ->> 'phase' = 'no_key' then
+    status := 'warn'; detail := 'the job cannot run: the repository secret ANTHROPIC_API_KEY is missing';
   else
     status := case when v_run.status = 'failed' then 'warn' else 'ok' end;
     detail := coalesce(v_run.details ->> 'phase', '?') || ': ' || coalesce(v_run.details ->> 'library_missing', '?')
