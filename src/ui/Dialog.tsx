@@ -1,5 +1,5 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
-import { useRef, type ReactNode } from 'react';
+import { useRef, type ComponentProps, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
 import { IconButton } from './IconButton';
@@ -28,6 +28,11 @@ export interface DialogProps {
    * word while it is open). Default true.
    */
   modal?: boolean;
+  /**
+   * A press or a focus change outside, before it closes the dialog; `preventDefault()` keeps it
+   * open. `e.type` ends in 'pointerDownOutside' or 'focusOutside'.
+   */
+  onInteractOutside?: ComponentProps<typeof RadixDialog.Content>['onInteractOutside'];
   className?: string;
 }
 
@@ -54,6 +59,7 @@ export function Dialog({
   hideClose,
   centerTitle = false,
   modal = true,
+  onInteractOutside,
   className,
 }: DialogProps) {
   const { t } = useTranslation();
@@ -74,6 +80,7 @@ export function Dialog({
           <RadixDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
         )}
         <RadixDialog.Content
+          onInteractOutside={onInteractOutside}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement;
           }}

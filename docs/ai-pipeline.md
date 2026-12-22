@@ -376,6 +376,16 @@ Gemini when the budget or the user's share cannot cover the call or Claude does 
 (decision 0077); nothing stored. Prompt, schema and checks: `docs/ai-story.md`. Its own error:
 `budget_exhausted` (503) only when the budget refuses and no Gemini key is set.
 
+## ai-sentences (v0.7, decision 0095)
+
+`POST /functions/v1/ai-sentences` `{kind: 'text'|'card', sentences: [{i, en, tr?}] (1–12)}` (closed) →
+`{prompt_version, model, sentences: [{i, tr, parts|null}], usage}`: natural Turkish and the parts
+(özne, yüklem, nesne, yer, zaman) as places in both sentences. One count of the day per request
+(`AI_DAILY_LIMIT_SENTENCES`, 100), Claude (`CLAUDE_SENTENCES_MODEL`, else the text model: Sonnet) under the monthly text
+budget, Gemini behind it; nothing stored on the server. The job for library texts and
+example sentences uses the same prompt with Message Batches and starts by itself after its trial
+(`scripts/sentence-parts.ts`). Prompt, schema, checks, job: `docs/ai-sentences.md`.
+
 ## Extract prompt (`extract-v5`)
 
 `extract-v5` (v0.3 İP2, decision 0020) adds two things to the same call (no extra call):

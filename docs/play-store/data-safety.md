@@ -68,7 +68,10 @@ Only the types marked collected are ticked in the form; everything else is **not
   sentences and memory hints), `content_feedback` (liked or hidden AI content), `decks`, the
   pasted text sent to `ai-extract`, and `user_texts`: every reading text the user saves (pasted,
   PDF, article from a link, subtitle, text from a photo, the daily story) with its full body,
-  title, source URL and reading state, synced like the cards (v0.5.2, ADR 0060). `user_encounters`
+  title, source URL and reading state, synced like the cards (v0.5.2, ADR 0060). `user_sentences` and `senses.source_sentence_parts` hold the
+  Turkish and sentence parts of those texts and of card sentences (v0.7, ADR 0095); the sentences
+  are sent to `ai-sentences` on the user's tap, or right after the app wrote the text, and are not
+  kept there. `user_encounters`
   counts per day how often the user met each word (App interactions).
 - **Device or other IDs:** `device_id` in the review logs (a random id made at install,
   `src/data/meta.ts`), not the advertising ID or any hardware id; `push_subscriptions`

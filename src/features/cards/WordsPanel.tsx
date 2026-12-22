@@ -33,6 +33,7 @@ import { ChipCount } from '@/features/decks/parts';
 import { TagSheet } from '@/features/decks/TagSheet';
 import { TagsDialog } from '@/features/decks/TagsDialog';
 import { useLevelData } from '@/features/levels/useLevelData';
+import { MissingTurkishDialog, MissingTurkishNote } from '@/features/parts/MissingTurkish';
 import {
   Button,
   Checkbox,
@@ -143,6 +144,7 @@ export function WordsPanel({ q, onClearSearch, onSearchBank }: WordsPanelProps) 
   const themesPending = useLiveQuery(async () => !!(await getThemePreview()), []);
   const [decksOpen, setDecksOpen] = useState(false);
   const [tagsOpen, setTagsOpen] = useState(false);
+  const [missingOpen, setMissingOpen] = useState(false);
 
   const setFilters = useCallback(
     (patch: Partial<LibraryFilters>) =>
@@ -248,6 +250,7 @@ export function WordsPanel({ q, onClearSearch, onSearchBank }: WordsPanelProps) 
     <>
       <DecksSheet open={decksOpen} onOpenChange={setDecksOpen} />
       <TagsDialog open={tagsOpen} onOpenChange={setTagsOpen} />
+      <MissingTurkishDialog open={missingOpen} onOpenChange={setMissingOpen} />
       <NoteDetailSheet noteId={openNoteId} startInEdit={openInEdit} onClose={closeNote} />
     </>
   );
@@ -343,12 +346,15 @@ export function WordsPanel({ q, onClearSearch, onSearchBank }: WordsPanelProps) 
                       },
                     ]
                   : []),
+                { label: t('missingTr.menu'), onSelect: () => setMissingOpen(true) },
                 { label: t('deckHub.mine.importTitle'), onSelect: openImportSheet },
               ]}
             />
           </div>
         </div>
       )}
+
+      {!selecting && !narrowed && <MissingTurkishNote />}
 
       {/* What the list shows now, only when it is not simply every word. */}
       <div aria-live="polite">

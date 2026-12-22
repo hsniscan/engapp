@@ -102,6 +102,8 @@ export interface TextAiOptions {
   unbudgeted?: boolean;
   /** What Claude's budget holds are for (text_budget_holds.purpose): the function or job name. */
   purpose?: string;
+  /** The Claude model; default CLAUDE_TEXT_MODEL (ai-sentences has its own, decision 0095). */
+  model?: string;
   fetch?: typeof fetch;
   /** Overrides of the Gemini provider (tests: an instant `sleep`; scripts: longer timeouts). */
   gemini?: Partial<GeminiConfig>;
@@ -136,7 +138,7 @@ export function createTextAiProvider(env: Env, opts: TextAiOptions = {}): AiProv
   const claude = () =>
     createClaudeTextProvider({
       apiKey: env('ANTHROPIC_API_KEY')!,
-      model: claudeTextModel(env),
+      model: opts.model ?? claudeTextModel(env),
       recordTextSpend: opts.recordTextSpend ?? logTextSpend(opts.log),
       purpose: opts.purpose ?? 'text',
       // Gemini catches what Claude cannot answer: one Claude attempt, no SDK retry, so a slow

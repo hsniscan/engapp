@@ -19,6 +19,7 @@
     "study": "Çalış",
     "more": "Biraz daha çalış",
     "practice": "Pratik",
+    "parts": "Cümle yapısı",
     "decks": "Kelimeler",
     "themes": "Temalara ayır",
     "suggestedDeck": "Hazır deste",
@@ -1884,7 +1885,7 @@
   },
   "importer": {
     "privacy": "Gizli iş belgelerini gönderme: kelimeleri bulmak için metin sunucuya gider.",
-    "privacyWhy": "Ücretsiz yapay zekâ hizmetinde gönderilen metinleri Google okuyabilir ve modellerini geliştirmek için kullanabilir.",
+    "privacyWhy": "Ücretsiz yapay zekâ servisinde gönderilen metinleri Google okuyabilir ve modellerini geliştirmek için kullanabilir.",
     "paste": {
       "label": "İngilizce metin",
       "placeholder": "Bir makale, e-posta ya da kitap bölümü yapıştır…",
@@ -3293,10 +3294,6 @@
       "stop": "Durdur",
       "noVoice": "Bu cihazda sesli okuma kullanılamıyor."
     },
-    "translation": {
-      "show": "Türkçesini göster",
-      "hide": "Türkçesini gizle"
-    },
     "options": {
       "open": "Okuma ayarları",
       "title": "Okuma ayarları"
@@ -3352,7 +3349,6 @@
       "extendBefore": "Önceki kelimeyi de al",
       "extendAfter": "Sonraki kelimeyi de al",
       "guessHint": "Önce cümleye bak ve anlamını tahmin et. Tahmin etmek, doğrudan bakmaktan daha iyi akılda kalır.",
-      "showTranslation": "Cümlenin Türkçesini göster",
       "reveal": "Anlamı göster",
       "loading": "Anlam aranıyor…",
       "fromOnline": "Anlam ortak sözlükten geldi.",
@@ -3480,7 +3476,41 @@
       "consolidating": "pekişen kelime",
       "target": "hikâyedeki tekrar kelimen"
     },
-    "more": "Diğer"
+    "more": "Diğer",
+    "top": {
+      "turkish": "Türkçe",
+      "colours": "Renkler",
+      "legend": "Cümle renkleri"
+    },
+    "colours": {
+      "intro": "Aynı görevdeki kelimeler iki dilde aynı renkte görünür.",
+      "later": "Bunu “Diğer” menüsünde yeniden bulabilirsin.",
+      "ok": "Tamam"
+    },
+    "sentence": {
+      "switch": "Kelime ya da cümle",
+      "word": "Kelime",
+      "title": "Cümle",
+      "close": "Cümleyi kapat"
+    },
+    "analysis": {
+      "sending": "Bunun için metin yapay zekâ servisine gönderilir.",
+      "invite": "Bu metnin Türkçesi henüz hazır değil.",
+      "busy": "Türkçesi hazırlanıyor.",
+      "more": "Metnin bir kısmı hazır.",
+      "offline": "Türkçesi için internet gerekiyor.",
+      "signin": "Türkçesi için Google ile giriş yap.",
+      "limit": "Bugünkü yapay zekâ sınırına ulaştın. Yarın devam edebilirsin.",
+      "error": "Türkçesi hazırlanamadı.",
+      "colours": "Bu metnin renkleri henüz hazır değil.",
+      "progress": "Hazır olan cümleler",
+      "progressText": "{{done}} / {{total}} cümle",
+      "action": {
+        "prepare": "Türkçesini hazırla",
+        "more": "Devamını hazırla",
+        "retry": "Tekrar dene"
+      }
+    }
   },
   "story": {
     "title": "Bugünün hikâyesi",
@@ -3730,5 +3760,133 @@
     "begin": "Okumaya başla",
     "words_one": "{{count}} kelime",
     "words_other": "{{count}} kelime"
+  },
+  "sentence": {
+    "role": {
+      "subject": {
+        "name": "Özne",
+        "ask": "Kim ya da ne?"
+      },
+      "verb": {
+        "name": "Yüklem",
+        "ask": "Ne yaptı, ne oldu?"
+      },
+      "object": {
+        "name": "Nesne",
+        "ask": "Neyi, kimi, ne?"
+      },
+      "place": {
+        "name": "Yer ve yön",
+        "ask": "Nerede, nereye, kime?"
+      },
+      "time": {
+        "name": "Zaman ve durum",
+        "ask": "Ne zaman, nasıl?"
+      }
+    },
+    "tapPart": "Bir parçaya dokun",
+    "unsaid": "Türkçede söylenmiyor, eylemin ekinden anlaşılıyor.",
+    "partner": "Türkçesi: {{words}}"
+  },
+  "partsStudy": {
+    "title": "Cümle yapısı",
+    "row": "Cümlede özneyi, yüklemi, nesneyi bul",
+    "sentence": "Cümle",
+    "progress": "{{at}} / {{total}} cümle",
+    "ask": {
+      "verb": "Yüklem hangisi?",
+      "subject": "Özne hangisi?",
+      "object": "Nesne hangisi?",
+      "place": "Yer ve yön hangisi?",
+      "time": "Zaman ve durum hangisi?"
+    },
+    "hint": {
+      "verb": "Bu parça yüklem. Bir daha dene.",
+      "subject": "Bu parça özne. Bir daha dene.",
+      "object": "Bu parça nesne. Bir daha dene.",
+      "place": "Bu parça yer ve yön bildiriyor. Bir daha dene.",
+      "time": "Bu parça zaman ve durum bildiriyor. Bir daha dene."
+    },
+    "known": "Onu buldun. Başka bir parçaya dokun.",
+    "outside": "Bu kelime bir parçaya ait değil. Başka bir kelimeye dokun.",
+    "found": {
+      "verb_one": "Doğru, yüklem.",
+      "verb_other": "Doğru. Bu cümlede {{count}} yüklem var.",
+      "subject_one": "Doğru, özne.",
+      "subject_other": "Doğru. Bu cümlede {{count}} özne var.",
+      "object_one": "Doğru, nesne.",
+      "object_other": "Doğru. Bu cümlede {{count}} nesne var.",
+      "place_one": "Doğru, yer ve yön.",
+      "place_other": "Doğru. Bu cümlede {{count}} yer ve yön var.",
+      "time_one": "Doğru, zaman ve durum.",
+      "time_other": "Doğru. Bu cümlede {{count}} zaman ve durum var."
+    },
+    "shown": {
+      "verb_one": "Yüklem renklendi.",
+      "verb_other": "Yüklem renklendi, {{count}} tane var.",
+      "subject_one": "Özne renklendi.",
+      "subject_other": "Özne renklendi, {{count}} tane var.",
+      "object_one": "Nesne renklendi.",
+      "object_other": "Nesne renklendi, {{count}} tane var.",
+      "place_one": "Yer ve yön renklendi.",
+      "place_other": "Yer ve yön renklendi, {{count}} tane var.",
+      "time_one": "Zaman ve durum renklendi.",
+      "time_other": "Zaman ve durum renklendi, {{count}} tane var."
+    },
+    "showAll": "Hepsini göster",
+    "next": "Sonraki cümle",
+    "finish": "Bitir",
+    "empty": {
+      "title": "Hazır cümle yok",
+      "none": "Oku'da bir metin aç ve “Türkçe”ye dokun. Cümleleri burada çalışırsın.",
+      "guest": "Cümlelerin parçaları hesabınla hazırlanır.",
+      "offline": "Cümleler internetten gelir. Bağlanınca yeniden dene.",
+      "signIn": "Giriş yap",
+      "read": "Oku'ya git"
+    },
+    "summary": {
+      "title": "Bu tur\nbitti",
+      "all_one": "{{count}} cümlenin hepsini ilk denemede buldun.",
+      "all_other": "{{count}} cümlenin hepsini ilk denemede buldun.",
+      "firstTry_one": "{{count}} cümlenin {{known}}'{{suffix}} ilk denemede buldun.",
+      "firstTry_other": "{{count}} cümlenin {{known}}'{{suffix}} ilk denemede buldun.",
+      "studied_one": "{{count}} cümle çalıştın.",
+      "studied_other": "{{count}} cümle çalıştın.",
+      "looked_one": "{{count}} cümleye baktın.",
+      "looked_other": "{{count}} cümleye baktın.",
+      "hardest": {
+        "verb": "En çok yüklemde zorlandın.",
+        "subject": "En çok öznede zorlandın.",
+        "object": "En çok nesnede zorlandın.",
+        "place": "En çok yer ve yönde zorlandın.",
+        "time": "En çok zaman ve durumda zorlandın."
+      }
+    }
+  },
+  "missingTr": {
+    "menu": "Türkçe ve renkleri hazırla",
+    "count_one": "{{n}} cümlenin Türkçesi yok",
+    "count_other": "{{n}} cümlenin Türkçesi yok",
+    "none": "Bütün cümleler hazır",
+    "sent": "Kartlarındaki bu cümleler Türkçesi ve renkleri için yapay zekâ servisine gönderilir.",
+    "start": "Türkçe ve renkleri hazırla",
+    "resume": "Devam et",
+    "running": "Türkçe ve renkler hazırlanıyor",
+    "progress": "{{done}} / {{total}} cümle",
+    "stop": "Durdur",
+    "stopping": "Durduruluyor…",
+    "done": "Hepsi tamamlandı.",
+    "signIn": "Giriş yap",
+    "outcome": {
+      "stopped": "Durdurdun. Hazır olanlar kaydedildi.",
+      "partial": "Bazı cümleler hazırlanamadı.",
+      "offline": "İnternet yok. Bağlanınca devam et.",
+      "signin": "Bunun için giriş yapman gerek.",
+      "limit": "Bugünkü sınır doldu. Yarın devam edebilirsin.",
+      "error": "Bir sorun oldu. Biraz sonra yeniden dene."
+    },
+    "sheet": "Türkçe ve renkler",
+    "colour_one": "{{n}} cümle renklendirilebilir",
+    "colour_other": "{{n}} cümle renklendirilebilir"
   }
 }

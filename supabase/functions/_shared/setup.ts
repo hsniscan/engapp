@@ -35,9 +35,11 @@ type Env = (key: string) => string | undefined;
 
 /**
  * All text AI features of one user together, per UTC day (AI_DAILY_LIMIT). Was 200 until
- * v0.5.2; decision 0060 lowered it and added a limit per feature below.
+ * v0.5.2; decision 0060 lowered it to 120 and added a limit per feature below; 200 again since
+ * ai-sentences (decision 0095), whose 100 calls must not take the day from the other features.
+ * The money is bounded by the user's monthly share of the text budget, not by this count.
  */
-export const DEFAULT_AI_DAILY_LIMIT = 120;
+export const DEFAULT_AI_DAILY_LIMIT = 200;
 
 export function dailyLimit(env: Env): number {
   const n = Number(env('AI_DAILY_LIMIT'));
@@ -57,6 +59,11 @@ export const DEFAULT_FEATURE_DAILY_LIMITS: Readonly<Record<string, number>> = {
   'ai-contrast': 20,
   'ai-report': 4,
   'ai-examples': 20,
+  // Twelve sentences a call: about ten reading texts, or 1,200 card sentences, a day.
+  'ai-sentences': 100,
+  // "Türkçe ve renkleri hazırla": counted apart from everything else, so a full fill (2,572
+  // sentences are about 215 requests) neither waits days nor takes the reader's day.
+  'ai-sentences-cards': 300,
 };
 const FALLBACK_FEATURE_DAILY_LIMIT = 20;
 
@@ -74,6 +81,8 @@ export interface FunctionOverrides {
   store?: AiStore;
   provider?: () => AiProvider;
   authenticate?: (req: Request) => Promise<string>;
+  /** The Claude model of this function when it is not the text model (decision 0095). */
+  model?: string;
 }
 
 export function createAiFunction<T>(
@@ -108,6 +117,7 @@ export function createAiFunction<T>(
       (provider ??= createTextAiProvider(env, {
         log: logger,
         purpose: name,
+        ...(overrides.model ? { model: overrides.model } : {}),
         ...(budget
           ? { budget: forUser(budget, userId, textUserMonthlyCapUsd(env, capUsd, userId)) }
           : {}),

@@ -4,6 +4,7 @@
 // asked for once, when it is first opened. Nothing about the user is sent.
 import {
   GRADED_BODY_COLUMNS,
+  GRADED_BODY_COLUMNS_V1,
   GRADED_CATALOG_COLUMNS,
 } from '../../supabase/functions/_shared/graded-contract';
 import { backendConfig, requireSupabase } from '@/lib/supabase';
@@ -29,11 +30,11 @@ export const supabaseGradedRemote: GradedRemote | null = backendConfig
         return (data ?? []) as unknown[];
       },
       async body(id) {
-        const { data, error } = await (await requireSupabase())
-          .from('graded_texts')
-          .select(GRADED_BODY_COLUMNS)
-          .eq('id', id)
-          .maybeSingle();
+        const db = await requireSupabase();
+        const read = (columns: string) => db.from('graded_texts').select(columns).eq('id', id).maybeSingle();
+        let { data, error } = await read(GRADED_BODY_COLUMNS);
+        // "No such column": the app is out a little before its migration.
+        if (error?.code === '42703') ({ data, error } = await read(GRADED_BODY_COLUMNS_V1));
         if (error) throw new Error(`graded_texts: ${error.message}`);
         return (data ?? null) as unknown;
       },

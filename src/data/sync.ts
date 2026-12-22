@@ -178,6 +178,7 @@ const RESYNC_TABLES = [
   'known_terms',
   'texts',
   'encounters',
+  'user_sentences',
 ] as const;
 export type ResyncTable = (typeof RESYNC_TABLES)[number];
 

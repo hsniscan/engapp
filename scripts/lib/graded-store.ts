@@ -77,6 +77,7 @@ export class SupabaseGradedStore implements GradedStore {
         .from('graded_batches')
         .select('id, stage, hold_id, reserved_usd, requests, model, prompt_version, state, cost_usd')
         .eq('state', 'submitted')
+        .in('stage', ['write', 'check']) // 'parts' batches belong to scripts/sentence-parts.ts
         .order('created_at'),
       'graded_batches read',
     ) as (BatchRow & { reserved_usd: number | string; cost_usd: number | string | null })[];
@@ -169,6 +170,7 @@ export class SupabaseGradedStore implements GradedStore {
           .from('graded_batches')
           .select('id, state, reserved_usd, cost_usd')
           .gte('created_at', sinceIso)
+          .in('stage', ['write', 'check'])
           .order('id')
           .range(from, from + 999),
         'graded_batches read',

@@ -19,6 +19,7 @@
     "study": "Study",
     "more": "Study a bit more",
     "practice": "Practice",
+    "parts": "Sentence structure",
     "decks": "Words",
     "themes": "Group by theme",
     "suggestedDeck": "Ready-made deck",
@@ -3293,10 +3294,6 @@
       "stop": "Stop",
       "noVoice": "Reading aloud is not available on this device."
     },
-    "translation": {
-      "show": "Show Turkish",
-      "hide": "Hide Turkish"
-    },
     "options": {
       "open": "Reading settings",
       "title": "Reading settings"
@@ -3352,7 +3349,6 @@
       "extendBefore": "Take the word before too",
       "extendAfter": "Take the word after too",
       "guessHint": "Look at the sentence and guess the meaning first. Guessing sticks better than looking it up.",
-      "showTranslation": "Show the sentence in Turkish",
       "reveal": "Show the meaning",
       "loading": "Looking up the meaning…",
       "fromOnline": "The meaning came from the shared dictionary.",
@@ -3480,7 +3476,41 @@
       "consolidating": "word settling in",
       "target": "one of your review words in the story"
     },
-    "more": "More"
+    "more": "More",
+    "top": {
+      "turkish": "Turkish",
+      "colours": "Colours",
+      "legend": "Sentence colours"
+    },
+    "colours": {
+      "intro": "Words with the same job have the same colour in both languages.",
+      "later": "You can find this again in the “More” menu.",
+      "ok": "OK"
+    },
+    "sentence": {
+      "switch": "Word or sentence",
+      "word": "Word",
+      "title": "Sentence",
+      "close": "Close the sentence"
+    },
+    "analysis": {
+      "sending": "For this, the text is sent to the AI service.",
+      "invite": "This text has no Turkish yet.",
+      "busy": "Preparing the Turkish.",
+      "more": "A part of the text is ready.",
+      "offline": "The Turkish needs an internet connection.",
+      "signin": "Sign in with Google for the Turkish.",
+      "limit": "You have reached today’s AI limit. You can go on tomorrow.",
+      "error": "The Turkish could not be prepared.",
+      "colours": "The colours of this text are not ready yet.",
+      "progress": "Sentences ready",
+      "progressText": "{{done}} / {{total}} sentences",
+      "action": {
+        "prepare": "Prepare the Turkish",
+        "more": "Prepare the rest",
+        "retry": "Try again"
+      }
+    }
   },
   "story": {
     "title": "Today's story",
@@ -3730,5 +3760,133 @@
     "begin": "Start reading",
     "words_one": "{{count}} word",
     "words_other": "{{count}} words"
+  },
+  "sentence": {
+    "role": {
+      "subject": {
+        "name": "Subject",
+        "ask": "Who or what?"
+      },
+      "verb": {
+        "name": "Verb",
+        "ask": "What did it do, what happened?"
+      },
+      "object": {
+        "name": "Object",
+        "ask": "Whom or what?"
+      },
+      "place": {
+        "name": "Place and direction",
+        "ask": "Where, where to, to whom?"
+      },
+      "time": {
+        "name": "Time and manner",
+        "ask": "When, how?"
+      }
+    },
+    "tapPart": "Tap a part",
+    "unsaid": "Not said in Turkish; the verb ending shows it.",
+    "partner": "In Turkish: {{words}}"
+  },
+  "partsStudy": {
+    "title": "Sentence structure",
+    "row": "Find the subject, verb and object",
+    "sentence": "Sentence",
+    "progress": "Sentence {{at}} of {{total}}",
+    "ask": {
+      "verb": "Which is the verb?",
+      "subject": "Which is the subject?",
+      "object": "Which is the object?",
+      "place": "Which is the place or direction?",
+      "time": "Which is the time or manner?"
+    },
+    "hint": {
+      "verb": "You tapped the verb. Try again.",
+      "subject": "You tapped the subject. Try again.",
+      "object": "You tapped the object. Try again.",
+      "place": "You tapped the place or direction. Try again.",
+      "time": "You tapped the time or manner. Try again."
+    },
+    "known": "You found that one. Tap another part.",
+    "outside": "That word belongs to no part. Tap another word.",
+    "found": {
+      "verb_one": "Right, the verb.",
+      "verb_other": "Right. This sentence has {{count}} of them.",
+      "subject_one": "Right, the subject.",
+      "subject_other": "Right. This sentence has {{count}} of them.",
+      "object_one": "Right, the object.",
+      "object_other": "Right. This sentence has {{count}} of them.",
+      "place_one": "Right, the place or direction.",
+      "place_other": "Right. This sentence has {{count}} of them.",
+      "time_one": "Right, the time or manner.",
+      "time_other": "Right. This sentence has {{count}} of them."
+    },
+    "shown": {
+      "verb_one": "The verb is coloured now.",
+      "verb_other": "Coloured now: {{count}} parts of this kind.",
+      "subject_one": "The subject is coloured now.",
+      "subject_other": "Coloured now: {{count}} parts of this kind.",
+      "object_one": "The object is coloured now.",
+      "object_other": "Coloured now: {{count}} parts of this kind.",
+      "place_one": "The place or direction is coloured now.",
+      "place_other": "Coloured now: {{count}} parts of this kind.",
+      "time_one": "The time or manner is coloured now.",
+      "time_other": "Coloured now: {{count}} parts of this kind."
+    },
+    "showAll": "Show all",
+    "next": "Next sentence",
+    "finish": "Finish",
+    "empty": {
+      "title": "No sentences yet",
+      "none": "Open a text in Read and tap “Turkish”. You can study its sentences here.",
+      "guest": "Sentences are prepared with your account.",
+      "offline": "Sentences come from the internet. Try again when you are online.",
+      "signIn": "Sign in",
+      "read": "Go to Read"
+    },
+    "summary": {
+      "title": "Round\nfinished",
+      "all_one": "You got the sentence right on the first try.",
+      "all_other": "You got all {{count}} sentences right on the first try.",
+      "firstTry_one": "You got {{known}} of {{count}} right on the first try.",
+      "firstTry_other": "You got {{known}} of {{count}} right on the first try.",
+      "studied_one": "You studied {{count}} sentence.",
+      "studied_other": "You studied {{count}} sentences.",
+      "looked_one": "You looked at {{count}} sentence.",
+      "looked_other": "You looked at {{count}} sentences.",
+      "hardest": {
+        "verb": "The verb was the hardest.",
+        "subject": "The subject was the hardest.",
+        "object": "The object was the hardest.",
+        "place": "The place or direction was the hardest.",
+        "time": "The time or manner was the hardest."
+      }
+    }
+  },
+  "missingTr": {
+    "menu": "Prepare Turkish and colours",
+    "count_one": "{{n}} sentence has no Turkish",
+    "count_other": "{{n}} sentences have no Turkish",
+    "none": "Every sentence is ready",
+    "sent": "These sentences from your cards are sent to the AI service for their Turkish and colours.",
+    "start": "Prepare Turkish and colours",
+    "resume": "Continue",
+    "running": "Preparing Turkish and colours",
+    "progress": "{{done}} of {{total}} sentences",
+    "stop": "Stop",
+    "stopping": "Stopping…",
+    "done": "All done.",
+    "signIn": "Sign in",
+    "outcome": {
+      "stopped": "Stopped. What was ready is saved.",
+      "partial": "Some sentences could not be prepared.",
+      "offline": "You are offline. Continue when you are connected.",
+      "signin": "You need to sign in for this.",
+      "limit": "Today’s limit is reached. You can continue tomorrow.",
+      "error": "Something went wrong. Try again in a while."
+    },
+    "sheet": "Turkish and colours",
+    "colour_one": "{{n}} sentence can be coloured",
+    "colour_other": "{{n}} sentences can be coloured"
   }
 }

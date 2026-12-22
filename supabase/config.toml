@@ -440,6 +440,10 @@ verify_jwt = false
 [functions.ai-story]
 verify_jwt = false
 
+# Turkish and sentence parts (decision 0095); checks the JWT itself.
+[functions.ai-sentences]
+verify_jwt = false
+
 [analytics]
 enabled = true
 port = 54327

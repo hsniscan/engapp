@@ -19,7 +19,9 @@ describe('"Biraz daha çalış"', () => {
     expect(fresh).toHaveTextContent('Bekleyen yeni kelime yok.');
     expect(within(fresh).getByRole('link', { name: 'Kelime ekle' })).toHaveAttribute('href', '/add');
     expect(screen.getAllByRole('region')).toHaveLength(1);
-    expect(screen.queryByRole('list', { name: 'Başka türlü çalış' })).toBeNull();
+    // Cümle yapısı needs no words of one's own: the only row, and it is there always.
+    const others = within(screen.getByRole('list', { name: 'Başka türlü çalış' })).getAllByRole('link');
+    expect(others.map((x) => x.getAttribute('href'))).toEqual(['/study/cumle']);
   });
 
   it('"Kaç kelime?" is for the practice round and for listening', async () => {

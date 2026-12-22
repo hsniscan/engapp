@@ -21,8 +21,8 @@ select ok(public.ops_dispatch_set_token('github_pat_' || repeat('B', 40)) in ('u
   'a new token replaces the old one');
 select ok(
   (select count(*) from pg_catalog.pg_extension where extname = 'pg_cron') = 0
-  or (select count(*) from cron.job where jobname like 'engapp-gh-%') = 4,
-  'pg_cron starts four GitHub jobs');
+  or (select count(*) from cron.job where jobname like 'engapp-gh-%') = 5,
+  'pg_cron starts five GitHub jobs');
 
 set local role service_role;
 select throws_ok($$ select public.ops_dispatch('db-backup.yml') $$, '42501', null,

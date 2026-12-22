@@ -1,6 +1,6 @@
 // "Biraz daha çalış": ways to keep going once today's words are done. Extra new words (today
-// only), a practice round that never changes the schedule, then plain rows: listening, Dikte and
-// tomorrow's words now (ordinary reviews). Only what can be done is on the page (ADR 0092).
+// only), a practice round that never changes the schedule, then plain rows: listening, Dikte,
+// Cümle yapısı (ADR 0095) and tomorrow's words now (ordinary reviews). Only what can be done is on the page (ADR 0092).
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { Link, useNavigate } from 'react-router';
 import { addExtraNew, getMoreStudyOverview, logError, type MoreStudyOverview } from '@/data';
 import { PRACTICE_SIZES, type PracticeSize, type PracticeSource } from '@/domain/practice';
 import { handsFreeHref } from '@/domain/handsFree';
+import { PartsRow } from '@/features/parts/PartsRow';
 import { ModeRow } from '@/features/review/ModeRow';
 import { modeText, startLabel } from '@/features/review/modeText';
 import { modeLeft, type TodayStudy, useTodayStudy } from '@/features/review/studyModes';
@@ -291,7 +292,7 @@ function PracticeSection({
   );
 }
 
-/** What needs no choice: one row each, and only when there is something in it. */
+/** What needs no choice: one row each, only when there is something in it; Cümle yapısı always. */
 function OtherWays({
   data,
   today,
@@ -305,7 +306,6 @@ function OtherWays({
   const dictation = today.dictation ? modeLeft(today.counts.dictation) : 0;
   // The words heard: the hard ones first, else the recent ones.
   const heard = quickPracticeSource(data);
-  if (!heard && dictation === 0 && data.aheadCount === 0) return null;
   return (
     <ListGroup plain aria-label={t('today.otherStudy')}>
       {heard && (
@@ -320,6 +320,7 @@ function OtherWays({
       {dictation > 0 && (
         <ModeRow mode="dictation" count={today.counts.dictation} testId="more-dictation" />
       )}
+      <PartsRow />
       {data.aheadCount > 0 && (
         <ListRow
           to="/study?mode=ahead"

@@ -1,6 +1,9 @@
 // Shared entity types. Pure TypeScript: no React, Dexie or network imports in domain/.
 // Field names match the Supabase columns (snake_case) so rows sync without mapping.
 
+import type { SentencePart } from './sentenceParts';
+import type { StoredParts } from './sentenceAnalysis';
+
 export type Id = string; // UUID v7, generated on the client
 export type Millis = number; // UTC epoch milliseconds
 
@@ -71,6 +74,11 @@ export interface Sense extends SyncedRow {
   source_sentence: string | null;
   /** The user's Turkish translation of source_sentence. Per user, never in the lexicon. */
   source_sentence_tr: string | null;
+  /**
+   * The parts of source_sentence and its Turkish (decision 0095); read through
+   * senseAnalysis (domain/sentenceAnalysis.ts), which drops them once a sentence was edited.
+   */
+  source_sentence_parts?: StoredParts | null;
   span: [number, number] | null; // [start, end) char offsets of the term in source_sentence
   source_id: Id | null;
 }
@@ -534,6 +542,8 @@ export interface LexiconExample {
   source?: 'tatoeba' | null;
   /** Tatoeba's sentence ids and authors (CC BY 2.0 FR asks for credit). */
   attribution?: ExampleAttribution | null;
+  /** v0.7 (decision 0095): the parts of text_en and its Turkish; absent/null = none (yet). */
+  parts?: SentencePart[] | null;
 }
 
 /** Credit of a Tatoeba sentence (lexicon_examples.attribution). */
@@ -670,7 +680,9 @@ export type OutboxTable =
   | 'weekly_reports'
   // v0.5 İP1 (decision 0043): the server tables are user_texts / user_encounters (sync/api.ts).
   | 'texts'
-  | 'encounters';
+  | 'encounters'
+  // v0.7 (decision 0095): the Turkish and parts of the user's own texts' sentences.
+  | 'user_sentences';
 /** Synced tables whose rows are never changed or deleted. */
 export const INSERT_ONLY_TABLES = [
   'review_logs',

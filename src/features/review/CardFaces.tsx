@@ -3,10 +3,12 @@ import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
 import type { CardSentence } from '@/domain/examples';
 import { findSpan, isValidSpan } from '@/domain/recognition';
+import type { SentencePart } from '@/domain/sentenceParts';
 import type { Sense } from '@/domain/types';
 import { studyPosLabel } from './posText';
 import { cn, Eyebrow, IconButton } from '@/ui';
 import { usePronunciationBusy } from './pronunciation';
+import { StructuredText } from './structure';
 
 const meaningOf = (s: Pick<Sense, 'meaning_tr' | 'meaning_tr_override'>) =>
   s.meaning_tr_override ?? s.meaning_tr;
@@ -18,6 +20,7 @@ export function Sentence({
   term,
   className,
   size = 'text-lead',
+  parts,
 }: {
   sentence: string;
   span: [number, number] | null;
@@ -25,11 +28,15 @@ export function Sentence({
   className?: string;
   /** Text size class (cn does not merge two sizes, so a smaller sentence passes its own). */
   size?: string;
+  /** "Cümle yapısı" is on: the parts to colour (useStructure.tsx). */
+  parts?: readonly SentencePart[] | null;
 }) {
   const at = span && isValidSpan(sentence, span) ? span : findSpan(sentence, term);
   return (
-    <p lang="en" className={cn('font-serif text-fg italic', size, className)}>
-      {at ? (
+    <p lang="en" className={cn('font-serif text-wrap text-fg italic', size, className)}>
+      {parts ? (
+        <StructuredText text={sentence} lang="en" parts={parts} mark={at} />
+      ) : at ? (
         <>
           {sentence.slice(0, at[0])}
           <mark className="rounded-xs bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">
@@ -118,14 +125,20 @@ export function SpeakSentence({ text, speech }: { text: string; speech: SpeakPro
 }
 
 /** The sentence's Turkish; an example sentence's waits for a tap when the user chose that. */
-export function SentenceTr({ sentence }: { sentence: CardSentence }) {
+export function SentenceTr({
+  sentence,
+  parts,
+}: {
+  sentence: CardSentence;
+  parts?: readonly SentencePart[] | null;
+}) {
   const { t } = useTranslation();
   const [shown, setShown] = useState(false);
   if (!sentence.tr) return null;
   if (!sentence.trOnTap || shown)
     return (
-      <p lang="tr" className="text-body text-fg-muted">
-        {sentence.tr}
+      <p lang="tr" className={cn('text-body text-wrap', parts ? 'text-fg' : 'text-fg-muted')}>
+        {parts ? <StructuredText text={sentence.tr} lang="tr" parts={parts} /> : sentence.tr}
       </p>
     );
   return (

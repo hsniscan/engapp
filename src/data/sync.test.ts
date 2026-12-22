@@ -20,6 +20,7 @@ const nothingSeen = (): Record<ResyncTable, Set<string>> => ({
   decks: new Set(),
   texts: new Set(),
   encounters: new Set(),
+  user_sentences: new Set(),
 });
 
 describe('removeRowsMissingOnServer', () => {

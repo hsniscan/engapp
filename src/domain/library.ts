@@ -9,6 +9,7 @@
 // is, the closest easier ones are. When there is no easier one either (every text is over the
 // user's level), the closest harder ones are offered apart, labelled as harder (stretchTexts).
 import { bandFit, measureCoverage } from './coverage';
+import type { SentencePart } from './sentenceParts';
 import { DIFFICULTY_BANDS, type ReadingDifficulty } from './texts';
 
 export interface GradedCatalogEntry {
@@ -35,12 +36,16 @@ export interface GradedSentenceRow {
   audio_key: string | null;
   /** Paragraph index. */
   p: number;
+  /** Sentence parts (decision 0095); absent: not analysed yet, null: none. */
+  parts?: SentencePart[] | null;
 }
 
 /** A text's body as cached on the device. */
 export interface GradedBody {
   id: string;
   title: string;
+  /** The title's Turkish (decision 0095); absent on a body kept before it existed. */
+  title_tr?: string | null;
   sentences: GradedSentenceRow[];
   glosses: { word: string; tr: string }[];
   fetched_at: number;

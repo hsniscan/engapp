@@ -14,6 +14,7 @@ import type { KindProps } from './kinds';
 import { AnswerInput, CardActions, CardTextButton, ResultField, ResultMeaning } from './ProductionStudy';
 import { playPronunciation, prefetchPronunciations, usePronunciationBusy } from './pronunciation';
 import { RatingBar } from './RatingBar';
+import { useStructure } from './useStructure';
 import { BackExtras, BackRegion, BlankSentence, CardSurface } from './StudyCards';
 
 /** "Yavaş dinle": 70 % speed. */
@@ -60,6 +61,7 @@ export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, rat
   const [typed, setTyped] = useState('');
   const [check, setCheck] = useState<AnswerCheck | null>(null);
   const autoplayed = useRef(false);
+  const structure = useStructure(view);
   const cloze = view.cloze!;
   const sentence = view.sentence!;
   const { note } = view;
@@ -128,10 +130,16 @@ export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, rat
     <BackRegion>
       <CardSurface className="min-h-full flex-1" testId="study-back">
         <div className="flex flex-col gap-5">
-          <BlankSentence before={cloze.before} answer={cloze.answer} after={cloze.after} filled />
+          <BlankSentence
+            before={cloze.before}
+            answer={cloze.answer}
+            after={cloze.after}
+            filled
+            parts={structure.parts}
+          />
           {listenRow}
           <ResultField view={view} speech={speech} check={result}>
-            <ResultMeaning view={view} />
+            <ResultMeaning view={view} structure={structure} />
           </ResultField>
         </div>
       </CardSurface>

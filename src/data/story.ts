@@ -25,6 +25,7 @@ import { db } from './db';
 import { loadKnowledge } from './knowledge';
 import { logError } from './errorLog';
 import { dayConfig, getSettings, readingDifficultyOf } from './settings';
+import { startAnalysis } from './sentenceParts';
 import { saveText } from './texts';
 
 export interface StoryInputs {
@@ -160,8 +161,11 @@ async function makeStory(deps: CreateStoryDeps): Promise<Id> {
     coverage,
     overLimit,
   );
-  return saveText(
+  const id = await saveText(
     { kind: 'story', title: res.story.title, body: storyBody(res.story), story: info },
     now,
   );
+  // It opens with its Turkish (decision 0095); reading never waits for it.
+  startAnalysis(id);
+  return id;
 }

@@ -103,6 +103,17 @@ export interface AiStore {
    * migration 20261103002000). Optional: a store without it keeps the call counted.
    */
   refundAi?(userId: string): Promise<void>;
+  /**
+   * One call of a feature with a daily counter of its own, outside the shared one (the card fill,
+   * decision 0095; ai_consume_own); refused too when it and `with` together reach `sum`. Optional: a store without it counts the call as usual.
+   */
+  consumeOwn?(
+    userId: string,
+    feature: string,
+    limit: number,
+    together: { with: string; sum: number },
+  ): Promise<UsageResult>;
+  refundOwn?(userId: string, feature: string): Promise<void>;
   /** Terms whose lemma_norm is in `norms`, with their senses. */
   findTerms(norms: string[]): Promise<LexTerm[]>;
   /** Insert-or-get, in input order. */

@@ -4,6 +4,7 @@
 // Keys are never renamed or removed, only added.
 
 import { z } from 'zod';
+import { sentencePartsSchema } from './analysis-contract.ts';
 
 /** Prompt versions (stored with every text). */
 export const GRADED_PROMPT_VERSION = 'graded-v2';
@@ -80,7 +81,9 @@ export const GRADED_CATALOG_COLUMNS =
   'id, level, topic, title, words, tokens, cov_level, lemma_profile, target_lemmas, status, server_seq';
 
 /** A text's body, fetched when it is opened. */
-export const GRADED_BODY_COLUMNS = 'id, title, sentences, glosses, status';
+export const GRADED_BODY_COLUMNS = 'id, title, title_tr, sentences, glosses, status';
+/** … of a backend from before migration 20261223000100 (no title_tr). */
+export const GRADED_BODY_COLUMNS_V1 = 'id, title, sentences, glosses, status';
 
 const lemmaProfile = z
   .record(z.string().min(1).max(64), z.number().int().positive())
@@ -108,6 +111,12 @@ export const gradedSentenceSchema = z.object({
   audio_key: z.string().max(200).nullable().default(null),
   /** Paragraph index (0-based, non-decreasing). */
   p: z.number().int().min(0).default(0),
+  /**
+   * The parts of the sentence (decision 0095, scripts/sentence-parts.ts). Absent: not analysed
+   * yet; null: analysed, no parts (a title, or the analysis did not hold). Apps before v0.7
+   * drop the key.
+   */
+  parts: sentencePartsSchema.nullish().catch(undefined),
 });
 export type GradedSentence = z.infer<typeof gradedSentenceSchema>;
 
@@ -120,6 +129,8 @@ export type GradedGloss = z.infer<typeof gradedGlossSchema>;
 export const gradedBodySchema = z.object({
   id: z.string().uuid(),
   title: z.string().min(1).max(120),
+  /** The title's Turkish (decision 0095); null until the parts job has been there. */
+  title_tr: z.string().min(1).max(300).nullish().catch(null),
   sentences: z.array(gradedSentenceSchema).min(1).max(160),
   glosses: z.array(gradedGlossSchema).max(40).default([]),
   status: z.enum(['checking', 'approved', 'rejected']),

@@ -1,8 +1,8 @@
 // The sheet a tapped word opens (v0.5 İP1, plan "dokununca önce tahmin et"; sample "Okuyucu",
 // ADR 0092). A non-modal bottom sheet, so the text stays tappable behind it: the word, its
-// meaning, the speaker, "Biliyorum" and "Kartlarıma ekle"; the sentence (with its Turkish for
-// library texts), part of speech, other meanings and growing the selection are behind "Daha
-// fazla". With "Hep tahmin ettir" on, every word asks for a guess first; off (the default) every
+// meaning, the speaker, "Biliyorum" and "Kartlarıma ekle"; part of speech, other meanings and
+// growing the selection are behind "Daha fazla". "Kelime | Cümle" at its top turns it to the
+// word's sentence in English and Turkish, the same parts in the same colour (decision 0095). With "Hep tahmin ettir" on, every word asks for a guess first; off (the default) every
 // word shows its meaning at the first tap (decisions 0054, 0089). Actions: "Kartlarıma ekle"
 // (the sentence becomes the card's source sentence) and "Biliyorum" (leaves the marks, with an
 // undo). Meanings come from this device first (the user's card, the text's own gloss, Kelime
@@ -23,6 +23,7 @@ import {
   type TextGloss,
   unmarkKnownKeys,
 } from '@/data';
+import type { AnalysedSentence } from '@/domain/sentenceParts';
 import type { WordStage } from '@/domain/stages';
 import type { Id } from '@/domain/types';
 import { useAuth } from '@/features/auth/session';
@@ -30,17 +31,21 @@ import { locateTerm } from '@/features/cards/locateTerm';
 import { lookupLexicon } from '@/features/import/lexicon';
 import { playPronunciation, usePronunciationBusy } from '@/features/review/pronunciation';
 import type { VoicePref } from '@/features/review/useSpeech';
+import { SentencePair } from '@/features/sentence';
 import {
   Button,
   cn,
   DialogClose,
   Icon,
   IconButton,
+  SegmentedControl,
   Sheet,
+  type SheetProps,
   TextField,
   toast,
 } from '@/ui';
 import { EncounterLine } from './EncounterLine';
+import type { SheetView } from './readerPrefs';
 
 export interface WordPick {
   /** As written in the text ("gave up"). */
@@ -57,18 +62,31 @@ export interface WordPick {
   canExtend: { before: boolean; after: boolean };
   /** It is more than one word. */
   phrase: boolean;
-  /** The sentence's Turkish (library texts), shown on request. */
-  translation?: string | null;
+}
+
+/** The sentence the sheet can show in both languages. */
+export interface SentencePick {
+  /** As written. */
+  en: string;
+  /** Null: no Turkish yet; `note` says what goes on. */
+  analysed: AnalysedSentence | null;
+  note?: ReactNode;
 }
 
 interface Props {
   pick: WordPick | null;
+  /** The word's sentence, or alone (a sentence tapped in the Turkish text). */
+  sentence: SentencePick | null;
+  view: SheetView;
+  onView: (view: SheetView) => void;
   /** The text's own glosses (library texts, stories). */
   glosses?: readonly TextGloss[];
   voice: VoicePref;
   /** "Hep tahmin ettir": ask for a guess before every meaning (off: the meaning at once). */
   alwaysGuess?: boolean;
   onClose: () => void;
+  /** A press or a focus change outside the sheet (useSheetDismiss). */
+  onInteractOutside?: SheetProps['onInteractOutside'];
   onExtend: (side: 'before' | 'after') => void;
   /** "Buradan dinle": listen-along from this sentence. */
   onListenHere?: () => void;
@@ -151,40 +169,75 @@ function useWordLookup(pick: WordPick | null, glosses?: readonly TextGloss[]): L
 
 export function WordSheet({
   pick,
+  sentence,
+  view,
+  onView,
   glosses,
   voice,
   alwaysGuess = false,
   onClose,
+  onInteractOutside,
   onExtend,
   onListenHere,
 }: Props) {
   const { t } = useTranslation();
   // "Daha fazla" stays open from word to word until the user closes it.
   const [more, setMore] = useState(false);
+  const open = pick !== null || sentence !== null;
+  const inSentence = sentence !== null && (pick === null || view === 'sentence');
   return (
     <Sheet
-      open={pick !== null}
+      open={open}
       modal={false}
+      onInteractOutside={onInteractOutside}
       onOpenChange={(o) => {
         if (!o) onClose();
       }}
+      // The name of the sheet; the word itself is drawn large under the switch.
       title={
-        pick ? (
-          <span lang="en" className="block pr-14 text-page [overflow-wrap:anywhere]">
-            {pick.written}
-          </span>
+        inSentence ? (
+          <span className="sr-only">{t('reader.sentence.title')}</span>
         ) : (
-          ''
+          <span lang="en" className="sr-only">
+            {pick?.written}
+          </span>
         )
       }
       // Closed by tapping the word again, anywhere else, or Escape; a button for screen readers
       // and the keyboard is the last thing in the sheet.
       hideClose
       // On wide screens the sheet floats above the window's bottom edge with all its corners,
-      // so it never looks cut off (2026-11-26 #11).
-      className="sm:bottom-4 sm:max-h-[calc(100dvh-6rem)] sm:rounded-sheet"
+      // so it never looks cut off (2026-11-26 #11). On a phone the text stays in sight above it.
+      className="max-sm:max-h-[72dvh]! sm:bottom-4 sm:max-h-[calc(100dvh-6rem)] sm:rounded-sheet"
     >
-      {pick && (
+      {pick && sentence && (
+        <SegmentedControl<SheetView>
+          legend={t('reader.sentence.switch')}
+          hideLegend
+          className="-mt-5 mb-5"
+          value={view}
+          onValueChange={onView}
+          options={[
+            { value: 'word', label: t('reader.sentence.word') },
+            { value: 'sentence', label: t('reader.sentence.title') },
+          ]}
+        />
+      )}
+      {inSentence && (
+        <div className={cn('px-1', !pick && '-mt-5')} data-testid="reader-sentence">
+          {sentence.analysed ? (
+            <SentencePair key={sentence.en} sentence={sentence.analysed} />
+          ) : (
+            <div className="flex flex-col gap-4 pb-2">
+              <p lang="en" className="font-serif text-word leading-relaxed text-fg [overflow-wrap:anywhere]">
+                {sentence.en}
+              </p>
+              {sentence.note}
+            </div>
+          )}
+        </div>
+      )}
+      {pick && !inSentence && (
         <SheetBody
           // The guess mode is part of the key: a "Hep tahmin ettir" setting that arrives after the
           // sheet opened starts it again in the right mode.
@@ -200,13 +253,13 @@ export function WordSheet({
           onDone={onClose}
         />
       )}
-      {pick && (
+      {open && (
         <DialogClose asChild>
           <button
             type="button"
             className="sr-only rounded-full focus-visible:not-sr-only focus-visible:mt-2 focus-visible:block focus-visible:min-h-11 focus-visible:w-full focus-visible:text-ui"
           >
-            {t('reader.word.close')}
+            {t(inSentence ? 'reader.sentence.close' : 'reader.word.close')}
           </button>
         </DialogClose>
       )}
@@ -238,7 +291,6 @@ function SheetBody({
   const { t } = useTranslation();
   const lookup = useWordLookup(pick, glosses);
   const [revealed, setRevealed] = useState(!guessFirst);
-  const [showTr, setShowTr] = useState(false);
   const [chosen, setChosen] = useState(0);
   const [adding, setAdding] = useState(false);
   const [addedId, setAddedId] = useState<Id | null>(null);
@@ -326,25 +378,33 @@ function SheetBody({
   ].filter(Boolean);
 
   return (
-    <div className="-mt-4 flex flex-col gap-5 pl-1">
-      <IconButton
-        icon="speaker"
-        variant="secondary"
-        label={t('reader.word.listen')}
-        tooltip={false}
-        aria-busy={speaker.busy}
-        className={cn('top-9 right-5 sm:right-6', speaker.busy && 'motion-safe:animate-pulse')}
-        // Beside the word, as in the sample; the title leaves room for it.
-        style={{ position: 'absolute' }}
-        onClick={() =>
-          speaker.run(
-            // The form the user tapped ("went"), as the title shows it, not the lemma (B12).
-            () => void playPronunciation(pick.written, voice),
-          )
-        }
-      />
+    <div className="flex flex-col gap-5 pl-1">
+      <div className="-mb-4 flex items-start justify-between gap-3">
+        {/* The sheet's name says it already. */}
+        <p
+          lang="en"
+          aria-hidden="true"
+          className="min-w-0 font-serif text-page text-ink [overflow-wrap:anywhere]"
+        >
+          {pick.written}
+        </p>
+        <IconButton
+          icon="speaker"
+          variant="secondary"
+          label={t('reader.word.listen')}
+          tooltip={false}
+          aria-busy={speaker.busy}
+          className={cn(speaker.busy && 'motion-safe:animate-pulse')}
+          onClick={() =>
+            speaker.run(
+              // The form the user tapped ("went"), as the title shows it, not the lemma (B12).
+              () => void playPronunciation(pick.written, voice),
+            )
+          }
+        />
+      </div>
 
-      <div className="flex flex-col gap-1 pr-14" aria-live="polite">
+      <div className="flex flex-col gap-1" aria-live="polite">
         {!revealed ? (
           <p className="text-body text-fg-muted">{t('reader.word.guessHint')}</p>
         ) : lookup.status === 'loading' ? (
@@ -418,25 +478,6 @@ function SheetBody({
 
       {more && (
         <div id={moreId} className="flex flex-col gap-5 pt-1" data-testid="reader-word-details">
-          <div className="flex flex-col gap-1">
-            <p lang="en" className="font-serif text-title text-fg">
-              <Highlighted sentence={pick.sentence} written={pick.written} />
-            </p>
-            {pick.translation &&
-              (showTr ? (
-                <p lang="tr" className="text-ui text-fg-muted" data-testid="reader-sentence-tr">
-                  {pick.translation}
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowTr(true)}
-                  className="-mx-2 min-h-11 self-start rounded-full px-2 text-left text-ui font-medium text-accent-text hover:bg-hover"
-                >
-                  {t('reader.word.showTranslation')}
-                </button>
-              ))}
-          </div>
           {(facts.length > 0 || info?.ipa || lookup.status === 'ready') && (
             <p className="text-ui text-fg-muted empty:hidden">
               {facts.join(' · ')}
@@ -581,18 +622,5 @@ function OwnMeaning({
         </Button>
       </div>
     </form>
-  );
-}
-
-/** The sentence with the picked words in bold. */
-function Highlighted({ sentence, written }: { sentence: string; written: string }) {
-  const span = locateTerm(sentence, written);
-  if (!span) return <>{sentence}</>;
-  return (
-    <>
-      {sentence.slice(0, span[0])}
-      <strong className="font-semibold">{sentence.slice(span[0], span[1])}</strong>
-      {sentence.slice(span[1])}
-    </>
   );
 }

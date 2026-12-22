@@ -109,7 +109,17 @@ export function renameText(id: Id, title: string, now: Millis = Date.now()): Pro
 
 /** "Metni sil": a tombstone (synced), like every other deletion. */
 export function deleteText(id: Id, now: Millis = Date.now()): Promise<ReaderText> {
-  return change(id, now, (t) => ({ ...t, deleted_at: now }));
+  return writeTx([db.texts, db.user_sentences], now, async (w) => {
+    const row = await db.texts.get(id);
+    if (!row || row.deleted_at !== null) throw new ActionError('not_found');
+    // The Turkish of its sentences goes with it (decision 0095).
+    const rows = await db.user_sentences.where('text_id').equals(id).toArray();
+    await w.putMany(
+      'user_sentences',
+      rows.filter((s) => s.deleted_at === null).map((s) => ({ ...s, deleted_at: now })),
+    );
+    return w.put('texts', { ...row, deleted_at: now });
+  });
 }
 
 /**
@@ -117,10 +127,16 @@ export function deleteText(id: Id, now: Millis = Date.now()): Promise<ReaderText
  * `deletedAt` made (a later delete or a newer row from another device is left alone).
  */
 export function restoreText(id: Id, deletedAt: Millis, now: Millis = Date.now()): Promise<boolean> {
-  return writeTx([db.texts], now, async (w) => {
+  return writeTx([db.texts, db.user_sentences], now, async (w) => {
     const row = await db.texts.get(id);
     if (!row || row.deleted_at !== deletedAt) return false;
+    // The text first: a device that pulls them apart must not meet sentences of a deleted text.
     await w.put('texts', { ...row, deleted_at: null });
+    const rows = await db.user_sentences.where('text_id').equals(id).toArray();
+    await w.putMany(
+      'user_sentences',
+      rows.filter((s) => s.deleted_at === deletedAt).map((s) => ({ ...s, deleted_at: null })),
+    );
     return true;
   });
 }

@@ -7,7 +7,7 @@
 // row is a device-local meta row holding a hash of the sentence, never its text.
 //
 // Kept cheap: the texts are read once and the results are cached per word; any write to
-// `texts` or `graded_bodies` (here or in another tab) clears both. Inside a Dexie transaction
+// `texts`, `graded_bodies` or `user_sentences` (here or in another tab) clears both. Inside a Dexie transaction
 // only a function that has just awaited a Dexie request may be awaited, so a cache hit is
 // returned synchronously and the loader is awaited only on a miss (as data/newOrder.ts does).
 import Dexie from 'dexie';
@@ -22,7 +22,7 @@ export const LAST_SHOWN_PREFIX = 'example_last:';
 export const lastShownKey = (cardId: Id): string => `${LAST_SHOWN_PREFIX}${cardId}`;
 
 /** Tables the lookups read (add them to the caller's transaction). */
-export const textSentenceTables = () => [db.texts, db.graded_bodies, db.meta];
+export const textSentenceTables = () => [db.texts, db.graded_bodies, db.user_sentences, db.meta];
 
 let texts: SearchableText[] | null = null;
 const results = new Map<string, TextSentence[]>();
@@ -32,7 +32,7 @@ function listen(): void {
   if (listening) return;
   listening = true;
   Dexie.on('storagemutated', (parts) => {
-    if (Object.keys(parts).some((k) => /\/(texts|graded_bodies)\//.test(k))) {
+    if (Object.keys(parts).some((k) => /\/(texts|graded_bodies|user_sentences)\//.test(k))) {
       texts = null;
       results.clear();
     }
@@ -52,12 +52,23 @@ async function loadTexts(): Promise<SearchableText[]> {
   const gradedIds = rows.filter((t) => t.kind === 'graded' && t.graded_id).map((t) => t.graded_id!);
   const bodies = gradedIds.length ? await db.graded_bodies.bulkGet(gradedIds) : [];
   const byId = new Map(bodies.filter((b) => !!b).map((b) => [b!.id, b!]));
+  // The Turkish of the user's own texts, where it was asked for (decision 0095).
+  const trs = new Map<Id, Map<string, string>>();
+  for (const r of await db.user_sentences.toArray()) {
+    if (r.deleted_at !== null) continue;
+    let m = trs.get(r.text_id);
+    if (!m) trs.set(r.text_id, (m = new Map()));
+    for (const s of r.sentences) m.set(s.en.replace(/\s*\n\s*/g, ' '), s.tr);
+  }
   const out: SearchableText[] = [];
   for (const t of rows) {
     if (t.kind === 'graded') {
       const b = t.graded_id ? byId.get(t.graded_id) : undefined;
       if (b) out.push({ id: t.id, sentences: b.sentences.map((s) => ({ en: s.en, tr: s.tr || null })) });
-    } else if (t.body) out.push({ id: t.id, body: t.body });
+    } else if (t.body) {
+      const own = trs.get(t.id);
+      out.push({ id: t.id, body: t.body, ...(own ? { trs: own } : {}) });
+    }
   }
   return out;
 }

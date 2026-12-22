@@ -184,6 +184,7 @@ export const LATE_SYNC_TABLES: readonly OutboxTable[] = [
   'weekly_reports',
   'texts',
   'encounters',
+  'user_sentences',
 ];
 /** While rows of an unconfirmed table wait, the registry is asked at most this often. */
 export const REGISTRY_RECHECK_MS = 10 * 60_000;
@@ -552,6 +553,7 @@ async function fullResync(t: SyncTransport, report: SyncReport, now: () => Milli
     known_terms: new Set(),
     texts: new Set(),
     encounters: new Set(),
+    user_sentences: new Set(),
   });
   let seen = emptySeen();
   // Restore mode: every row the server returned, with its HLC ('' for insert-only rows).

@@ -195,7 +195,7 @@ export interface TextSentence {
 
 /** What the search needs about one text. Plain bodies, or ready sentences with translations. */
 export type SearchableText =
-  | { id: string; body: string }
+  | { id: string; body: string; /** Turkish by English sentence (decision 0095). */ trs?: ReadonlyMap<string, string> }
   | { id: string; sentences: readonly { en: string; tr: string | null }[] };
 
 const usable = (s: string) => s.length >= MIN_SENTENCE_CHARS && s.length <= MAX_SENTENCE_CHARS && !/\n/.test(s);
@@ -236,7 +236,7 @@ export function findTextSentences(
     const paragraphs = t.body.split(/\n\s*\n/).slice(0, MAX_PARAGRAPHS);
     for (const p of paragraphs) {
       if (!re.test(p)) continue;
-      for (const s of splitSentences(p.replace(/\s*\n\s*/g, ' '))) if (take(s, null, t.id)) return out;
+      for (const s of splitSentences(p.replace(/\s*\n\s*/g, ' '))) if (take(s, t.trs?.get(s) ?? null, t.id)) return out;
     }
   }
   return out;

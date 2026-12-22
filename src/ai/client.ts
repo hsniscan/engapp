@@ -94,6 +94,8 @@ export interface AiClientDeps {
   fetch?: typeof fetch;
   getAccessToken?: () => Promise<string | null>;
   config?: { url: string; key: string } | null;
+  /** Stops the request (the user left); reported as 'offline'. */
+  signal?: AbortSignal;
   timeoutMs?: number; // default 150 s (server retries + fallback model fit inside)
 }
 
@@ -107,7 +109,8 @@ export async function call<T>(
     | 'ai-report'
     | 'ai-contrast'
     | 'fetch-article'
-    | 'ai-story',
+    | 'ai-story'
+    | 'ai-sentences',
   body: unknown,
   parse: (x: unknown) => T,
   deps: AiClientDeps,
@@ -119,6 +122,9 @@ export async function call<T>(
 
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), deps.timeoutMs ?? 150_000);
+  const stop = () => ctrl.abort();
+  if (deps.signal?.aborted) stop();
+  deps.signal?.addEventListener('abort', stop, { once: true });
   let res: Response;
   try {
     res = await (deps.fetch ?? fetch)(`${config.url}/functions/v1/${fn}`, {
@@ -135,6 +141,7 @@ export async function call<T>(
     throw new AiClientError('offline', e instanceof Error ? e.message : String(e));
   } finally {
     clearTimeout(timer);
+    deps.signal?.removeEventListener('abort', stop);
   }
 
   let json: unknown;

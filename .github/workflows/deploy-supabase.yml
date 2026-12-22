@@ -14,7 +14,7 @@
 #   GEMINI_MODEL, GEMINI_FALLBACK_MODEL, AI_DAILY_LIMIT, ALLOWED_ORIGINS, VAPID_SUBJECT,
 #   APP_ADMIN_USER_ID (the owner's auth user id: gets AI_OWNER_MAX_SHARE of the text budget),
 #   ARTICLE_DAILY_LIMIT, CLAUDE_TEXT_MODEL, AI_CLAUDE_FALLBACK (decision 0044),
-#   STORY_DAILY_LIMIT, CLAUDE_STORY_MODEL, CLAUDE_TEXT_MONTHLY_USD (decision 0050),
+#   STORY_DAILY_LIMIT, CLAUDE_STORY_MODEL, CLAUDE_SENTENCES_MODEL (decision 0095), CLAUDE_TEXT_MONTHLY_USD (decision 0050),
 #   AI_TEXT_PRIMARY, AI_USER_MONTHLY_USD, AI_USER_MAX_SHARE, AI_OWNER_MAX_SHARE (decision 0077)
 # Audio on Cloudflare R2 (decision 0053), optional: secrets R2_ACCOUNT_ID, R2_ACCESS_KEY_ID,
 #   R2_SECRET_ACCESS_KEY, R2_BUCKET and the variable AUDIO_BASE_URL. Without all five the tts
@@ -65,7 +65,7 @@ jobs:
       - name: Type-check edge functions (Deno)
         working-directory: supabase/functions
         run: |
-          for fn in ai-extract ai-enrich ai-themes ai-mnemonic ai-report ai-contrast push-send tts account-delete fetch-article ai-story; do (cd "$fn" && deno check index.ts); done
+          for fn in ai-extract ai-enrich ai-themes ai-mnemonic ai-report ai-contrast push-send tts account-delete fetch-article ai-story ai-sentences; do (cd "$fn" && deno check index.ts); done
       - name: Start local database
         # Only Postgres + Auth are needed for the SQL tests.
         run: supabase start -x studio,imgproxy,vector,logflare,storage-api,realtime,supavisor,mailpit,postgres-meta,edge-runtime,kong,postgrest
@@ -153,14 +153,16 @@ jobs:
           GEMINI_TTS_FALLBACK_MODEL: ${{ vars.GEMINI_TTS_FALLBACK_MODEL }}
           TTS_DAILY_LIMIT: ${{ vars.TTS_DAILY_LIMIT || '150' }}
           # Daily AI limits (decision 0060): all text features together, and optional per-feature
-          # overrides AI_DAILY_LIMIT_EXTRACT, _ENRICH, _THEMES, _MNEMONIC, _CONTRAST, _REPORT.
-          AI_DAILY_LIMIT: ${{ vars.AI_DAILY_LIMIT || '120' }}
+          # overrides AI_DAILY_LIMIT_EXTRACT, _ENRICH, _THEMES, _MNEMONIC, _CONTRAST, _REPORT, _SENTENCES, _SENTENCES_CARDS.
+          AI_DAILY_LIMIT: ${{ vars.AI_DAILY_LIMIT || '200' }}
           AI_DAILY_LIMIT_EXTRACT: ${{ vars.AI_DAILY_LIMIT_EXTRACT }}
           AI_DAILY_LIMIT_ENRICH: ${{ vars.AI_DAILY_LIMIT_ENRICH }}
           AI_DAILY_LIMIT_THEMES: ${{ vars.AI_DAILY_LIMIT_THEMES }}
           AI_DAILY_LIMIT_MNEMONIC: ${{ vars.AI_DAILY_LIMIT_MNEMONIC }}
           AI_DAILY_LIMIT_CONTRAST: ${{ vars.AI_DAILY_LIMIT_CONTRAST }}
           AI_DAILY_LIMIT_REPORT: ${{ vars.AI_DAILY_LIMIT_REPORT }}
+          AI_DAILY_LIMIT_SENTENCES: ${{ vars.AI_DAILY_LIMIT_SENTENCES }}
+          AI_DAILY_LIMIT_SENTENCES_CARDS: ${{ vars.AI_DAILY_LIMIT_SENTENCES_CARDS }}
           # One user's monthly share of the text budget (decisions 0060, 0077): USD, and the
           # largest fraction of CLAUDE_TEXT_MONTHLY_USD one user may take; the owner
           # (APP_ADMIN_USER_ID) may take AI_OWNER_MAX_SHARE of it.
@@ -181,6 +183,7 @@ jobs:
           # The daily story (decision 0050); optional. The text budget is shared with graded.yml.
           STORY_DAILY_LIMIT: ${{ vars.STORY_DAILY_LIMIT || '1' }}
           CLAUDE_STORY_MODEL: ${{ vars.CLAUDE_STORY_MODEL }}
+          CLAUDE_SENTENCES_MODEL: ${{ vars.CLAUDE_SENTENCES_MODEL }}
           CLAUDE_TEXT_MONTHLY_USD: ${{ vars.CLAUDE_TEXT_MONTHLY_USD || '30' }}
           # Audio on Cloudflare R2 (decision 0053); all optional.
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -204,7 +207,8 @@ jobs:
             if [ -n "$GEMINI_API_KEY" ]; then echo "GEMINI_API_KEY=$GEMINI_API_KEY"; fi
             for v in GEMINI_MODEL GEMINI_FALLBACK_MODEL GEMINI_TTS_MODEL GEMINI_TTS_FALLBACK_MODEL \
                      AI_DAILY_LIMIT_EXTRACT AI_DAILY_LIMIT_ENRICH AI_DAILY_LIMIT_THEMES \
-                     AI_DAILY_LIMIT_MNEMONIC AI_DAILY_LIMIT_CONTRAST AI_DAILY_LIMIT_REPORT; do
+                     AI_DAILY_LIMIT_MNEMONIC AI_DAILY_LIMIT_CONTRAST AI_DAILY_LIMIT_REPORT \
+                     AI_DAILY_LIMIT_SENTENCES AI_DAILY_LIMIT_SENTENCES_CARDS; do
               if [ -n "${!v:-}" ]; then echo "$v=${!v}"; fi
             done
             echo "TTS_DAILY_LIMIT=$TTS_DAILY_LIMIT"
@@ -223,6 +227,7 @@ jobs:
             echo "STORY_DAILY_LIMIT=$STORY_DAILY_LIMIT"
             echo "CLAUDE_TEXT_MONTHLY_USD=$CLAUDE_TEXT_MONTHLY_USD"
             if [ -n "$CLAUDE_STORY_MODEL" ]; then echo "CLAUDE_STORY_MODEL=$CLAUDE_STORY_MODEL"; fi
+            if [ -n "$CLAUDE_SENTENCES_MODEL" ]; then echo "CLAUDE_SENTENCES_MODEL=$CLAUDE_SENTENCES_MODEL"; fi
             # Only when the secret exists, so a missing key never overwrites a stored one.
             if [ -n "$ANTHROPIC_API_KEY" ]; then echo "ANTHROPIC_API_KEY=$ANTHROPIC_API_KEY"; fi
             for v in R2_ACCOUNT_ID R2_ACCESS_KEY_ID R2_SECRET_ACCESS_KEY R2_BUCKET AUDIO_BASE_URL; do
@@ -240,7 +245,7 @@ jobs:
           # the code's default (model-defaults.ts) applies only when the secret is absent.
           unset_names=()
           for v in GEMINI_MODEL GEMINI_FALLBACK_MODEL GEMINI_TTS_MODEL GEMINI_TTS_FALLBACK_MODEL \
-                   CLAUDE_CHECK_MODEL CLAUDE_TEXT_MODEL CLAUDE_STORY_MODEL; do
+                   CLAUDE_CHECK_MODEL CLAUDE_TEXT_MODEL CLAUDE_STORY_MODEL CLAUDE_SENTENCES_MODEL; do
             if [ -z "${!v:-}" ]; then unset_names+=("$v"); fi
           done
           existing="$(supabase secrets list --project-ref "$SUPABASE_PROJECT_REF")"

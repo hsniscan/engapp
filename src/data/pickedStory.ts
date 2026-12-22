@@ -23,6 +23,7 @@ import { ActionError } from './errors';
 import { dayConfig, getSettings, readingDifficultyOf } from './settings';
 import { writeMeasuredStory, type CreateStoryDeps } from './story';
 import { storyBody } from '../domain/story';
+import { startAnalysis } from './sentenceParts';
 import { saveText } from './texts';
 
 const TOPICS: ReadonlySet<string> = new Set(EXTRACT_TOPIC_KEYS);
@@ -103,10 +104,12 @@ async function makePicked(input: PickedStoryInput, deps: CreateStoryDeps): Promi
     source: 'picked' as const,
     genre: input.genre,
   };
-  return saveText(
+  const id = await saveText(
     { kind: 'story', title: res.story.title, body: storyBody(res.story), story: info },
     now,
   );
+  startAnalysis(id); // it opens with its Turkish (decision 0095)
+  return id;
 }
 
 const utcDay = (ms: Millis) => new Date(ms).toISOString().slice(0, 10);

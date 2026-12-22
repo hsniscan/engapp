@@ -73,6 +73,15 @@ describe('DecksPage', () => {
     return screen.findByRole('menu', { name: 'Diğer işlemler' });
   };
 
+  it('"Türkçe ve renkleri hazırla" is in the menu and opens its sheet', async () => {
+    const user = userEvent.setup();
+    await word('deadline');
+    renderRoute(<DecksPage />, { path: '/decks' });
+    const menu = await more(user);
+    await user.click(within(menu).getByRole('menuitem', { name: 'Türkçe ve renkleri hazırla' }));
+    expect(await screen.findByTestId('missing-tr-sheet')).toBeInTheDocument();
+  });
+
   it('Benim: the words themselves, the decks one tap away, and the three views', async () => {
     const user = userEvent.setup();
     const a = await word('deadline');
@@ -112,6 +121,7 @@ describe('DecksPage', () => {
     expect(within(menu).getAllByRole('menuitem').map((x) => x.textContent)).toEqual([
       'Kelime seç',
       'Etiketler',
+      'Türkçe ve renkleri hazırla',
       'İçe aktar',
     ]);
   });

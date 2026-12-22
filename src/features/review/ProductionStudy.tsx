@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
 import { type AnswerCheck, checkAnswer, diffLetters, raisedRating, suggestRating } from '@/domain/answerCheck';
 import { cardFormat } from '@/domain/formatLadder';
+import type { SentencePart } from '@/domain/sentenceParts';
 import { LeechHint } from '@/features/leech';
 import { Button, cn, Icon, type IconName } from '@/ui';
 import { useProductionAnswerMode } from './answerMode';
@@ -32,8 +33,10 @@ import {
   MeaningHead,
   PosBadge,
 } from './StudyCards';
+import { SentenceActions, StructuredText } from './structure';
 import { blankSpan, meaningOf } from './study';
 import { checkTypedAnswer } from './typedCheck';
+import { type Structure, useStructure } from './useStructure';
 
 /** The typed-answer row pinned above the keyboard: field and "Kontrol et". */
 export function AnswerInput({
@@ -104,7 +107,15 @@ export function AnswerInput({
 }
 
 /** The card's sentence with the term left out (or filled in), or null without a usable span. */
-function CardBlankSentence({ view, filled }: { view: CardView; filled: boolean }) {
+function CardBlankSentence({
+  view,
+  filled,
+  parts,
+}: {
+  view: CardView;
+  filled: boolean;
+  parts?: readonly SentencePart[] | null;
+}) {
   const s = view.sentence;
   const span = blankSpan(view);
   if (!s || !span) return null;
@@ -115,10 +126,11 @@ function CardBlankSentence({ view, filled }: { view: CardView; filled: boolean }
         answer={s.text.slice(span[0], span[1])}
         after={s.text.slice(span[1])}
         filled={filled}
+        parts={parts}
       />
       {s.tr && (
-        <p lang="tr" className="text-ui text-fg-muted">
-          {s.tr}
+        <p lang="tr" className={cn('text-ui text-wrap', parts ? 'text-fg' : 'text-fg-muted')}>
+          {parts ? <StructuredText text={s.tr} lang="tr" parts={parts} /> : s.tr}
         </p>
       )}
     </div>
@@ -269,7 +281,16 @@ export function ResultField({
 }
 
 /** The meaning of the word inside a result (Boşluk, Dikte). */
-export function ResultMeaning({ view, speech }: { view: CardView; speech?: SpeakProps }) {
+export function ResultMeaning({
+  view,
+  speech,
+  structure,
+}: {
+  view: CardView;
+  speech?: SpeakProps;
+  structure: Structure;
+}) {
+  const { parts, toggle } = structure;
   const { sense, sentence } = view;
   return (
     <div className="flex flex-col items-start gap-1.5">
@@ -284,11 +305,14 @@ export function ResultMeaning({ view, speech }: { view: CardView; speech?: Speak
         </p>
       )}
       {sentence?.tr && (
-        <p lang="tr" className="text-body text-fg-muted">
-          {sentence.tr}
+        <p lang="tr" className={cn('text-body text-wrap', parts ? 'text-fg' : 'text-fg-muted')}>
+          {parts ? <StructuredText text={sentence.tr} lang="tr" parts={parts} /> : sentence.tr}
         </p>
       )}
-      {sentence && speech && <SpeakSentence text={sentence.text} speech={speech} />}
+      <SentenceActions>
+        {sentence && speech && <SpeakSentence text={sentence.text} speech={speech} />}
+        {toggle}
+      </SentenceActions>
     </div>
   );
 }
@@ -351,6 +375,7 @@ export function ProductionStudy({
   const [check, setCheck] = useState<AnswerCheck | null>(null);
   const [mode, setMode] = useProductionAnswerMode();
   const checking = useRef(false);
+  const structure = useStructure(view);
   const { card, note } = view;
   // "Aklımdan" (no typing): the answer is shown and rated without a check.
   const flip = mode === 'flip';
@@ -425,7 +450,7 @@ export function ProductionStudy({
       <CardSurface className="min-h-full flex-1" testId="study-back">
         <div className="flex flex-col gap-5">
           <MeaningHead view={view} />
-          <CardBlankSentence view={view} filled />
+          <CardBlankSentence view={view} filled parts={structure.parts} />
           <ResultField
             view={view}
             speech={speech}
@@ -445,11 +470,23 @@ export function ProductionStudy({
                   {/* A sentence that could not be blanked is shown here, after the answer. */}
                   {!blankSpan(view) && (
                     <>
-                      <Sentence sentence={view.sentence.text} span={null} term={view.note.term} />
-                      <SentenceTr key={view.sentence.text} sentence={view.sentence} />
+                      <Sentence
+                        sentence={view.sentence.text}
+                        span={null}
+                        term={view.note.term}
+                        parts={structure.parts}
+                      />
+                      <SentenceTr
+                        key={view.sentence.text}
+                        sentence={view.sentence}
+                        parts={structure.parts}
+                      />
                     </>
                   )}
-                  <SpeakSentence text={view.sentence.text} speech={speech} />
+                  <SentenceActions>
+                    <SpeakSentence text={view.sentence.text} speech={speech} />
+                    {structure.toggle}
+                  </SentenceActions>
                 </>
               )}
             </div>

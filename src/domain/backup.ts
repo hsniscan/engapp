@@ -19,7 +19,9 @@ import {
   weeklyReportSchema,
   readerTextSchema,
   encounterRowSchema,
+  userSentencesSchema,
 } from './schemas';
+import type { UserSentences } from './sentenceAnalysis';
 import type { EncounterRow, ReaderText } from './texts';
 import type {
   Card,
@@ -67,7 +69,10 @@ export const BACKUP_FORMAT = 'engapp-backup';
 //    reader_highlight. Older files have none (restored as none; overwrite keeps the local ones).
 //    v0.5.1 adds the optional settings.reader_always_guess the same way (absent = off).
 //    v0.5.2 adds the optional settings.study_options the same way (absent = defaults).
-export const BACKUP_SCHEMA_VERSION = 11;
+// 12 (v0.7, decision 0095): user_sentences (the Turkish and parts of the user's own texts) and
+//    the optional senses.source_sentence_parts. Older files have neither (overwrite keeps the
+//    local rows).
+export const BACKUP_SCHEMA_VERSION = 12;
 
 export interface BackupTables {
   notes: Note[];
@@ -91,6 +96,8 @@ export interface BackupTables {
   /** Absent in files before schema_version 11; buildBackup always writes them. */
   texts?: ReaderText[];
   encounters?: EncounterRow[];
+  /** Absent in files before schema_version 12; buildBackup always writes it. */
+  user_sentences?: UserSentences[];
 }
 
 export const backupTablesSchema = z.object({
@@ -110,6 +117,7 @@ export const backupTablesSchema = z.object({
   weekly_reports: z.array(weeklyReportSchema).optional(),
   texts: z.array(readerTextSchema).optional(),
   encounters: z.array(encounterRowSchema).optional(),
+  user_sentences: z.array(userSentencesSchema).optional(),
 });
 
 export const backupSchema = z.object({
@@ -160,6 +168,7 @@ export function sortTables(t: BackupTables): BackupTables {
     ...(t.weekly_reports ? { weekly_reports: byId(t.weekly_reports) } : {}),
     ...(t.texts ? { texts: byId(t.texts) } : {}),
     ...(t.encounters ? { encounters: byId(t.encounters) } : {}),
+    ...(t.user_sentences ? { user_sentences: byId(t.user_sentences) } : {}),
   };
 }
 
@@ -182,6 +191,7 @@ export async function buildBackup(
     weekly_reports: tables.weekly_reports ?? [],
     texts: tables.texts ?? [],
     encounters: tables.encounters ?? [],
+    user_sentences: tables.user_sentences ?? [],
   });
   return {
     format: BACKUP_FORMAT,

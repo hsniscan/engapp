@@ -5,11 +5,11 @@ import { PULL_BACKFILL_KEY } from './backfill';
 import { EngDb, STAGE_RULE_NOTICE_KEY } from './db';
 
 /** The current schema version; bump with every new Dexie version. */
-const LATEST = 46;
+const LATEST = 47;
 
-/** A re-pull list after the later upgrades: v29 (reader) adds settings, texts and encounters; v33 (dictation) cards; v34 settings. */
+/** A re-pull list after the later upgrades: v29 (reader) adds settings, texts and encounters; v33 (dictation) cards; v34 settings; v47 senses and user_sentences. */
 const withLater = (list: readonly string[] | undefined) =>
-  list && [...new Set([...list, 'settings', 'texts', 'encounters', 'cards'])];
+  list && [...new Set([...list, 'settings', 'texts', 'encounters', 'cards', 'senses', 'user_sentences'])];
 
 describe('Dexie schema', () => {
   it('opens with every table and the indexes the queries rely on', async () => {
@@ -17,7 +17,7 @@ describe('Dexie schema', () => {
     await d.open();
     expect(d.verno).toBe(LATEST);
     expect(d.tables.map((t) => t.name).sort()).toEqual(
-      ['cards', 'chunk_cache', 'daily_activity', 'error_log', 'import_candidates', 'import_jobs', 'lexicon_cache', 'meta', 'notes', 'outbox', 'practice_logs', 'ref_cache', 'review_logs', 'senses', 'settings', 'sources', 'lexicon_examples', 'content_feedback', 'user_content', 'decks', 'theme_previews', 'level_tests', 'known_terms', 'anki_imports', 'lexicon_pair_notes', 'weekly_reports', 'report_drafts', 'word_bank', 'texts', 'encounters', 'graded_catalog', 'graded_bodies'].sort(),
+      ['cards', 'chunk_cache', 'daily_activity', 'error_log', 'import_candidates', 'import_jobs', 'lexicon_cache', 'meta', 'notes', 'outbox', 'practice_logs', 'ref_cache', 'review_logs', 'senses', 'settings', 'sources', 'lexicon_examples', 'content_feedback', 'user_content', 'decks', 'theme_previews', 'level_tests', 'known_terms', 'anki_imports', 'lexicon_pair_notes', 'weekly_reports', 'report_drafts', 'word_bank', 'texts', 'encounters', 'graded_catalog', 'graded_bodies', 'user_sentences'].sort(),
     );
     const idx = (table: string) => d.table(table).schema.indexes.map((i) => i.name);
     expect(idx('decks')).toEqual(expect.arrayContaining(['sort', 'deleted_at']));
@@ -692,7 +692,7 @@ describe('Dexie schema', () => {
 
   it('v29 upgrade queues texts saved under v28, drops unsynced encounter rows and re-pulls the reading tables once', async () => {
     for (const [name, cursor, expected] of [
-      ['upgrade-v29-synced', 70, ['settings', 'texts', 'encounters', 'cards']],
+      ['upgrade-v29-synced', 70, ['settings', 'texts', 'encounters', 'cards', 'senses', 'user_sentences']],
       ['upgrade-v29-fresh', 0, undefined],
     ] as const) {
       const old = new Dexie(name);
@@ -726,7 +726,7 @@ describe('Dexie schema', () => {
 
   it('v36 upgrade keeps settings and re-pulls them once for reader_always_guess', async () => {
     for (const [name, cursor, expected] of [
-      ['upgrade-v36-synced', 40, ['settings', 'cards']],
+      ['upgrade-v36-synced', 40, ['settings', 'cards', 'senses', 'user_sentences']],
       ['upgrade-v36-fresh', 0, undefined],
     ] as const) {
       // A database as v0.5 left it (version 34), with every earlier backfill done.
@@ -752,7 +752,7 @@ describe('Dexie schema', () => {
 
   it('v39 upgrade keeps cards and re-pulls them once for rest_until', async () => {
     for (const [name, cursor, expected] of [
-      ['upgrade-v39-synced', 40, ['cards']],
+      ['upgrade-v39-synced', 40, ['cards', 'senses', 'user_sentences']],
       ['upgrade-v39-fresh', 0, undefined],
     ] as const) {
       // A database as v0.5.2 left it (version 38), with every earlier backfill done.
@@ -778,7 +778,7 @@ describe('Dexie schema', () => {
 
   it('v38 upgrade keeps settings and re-pulls them once for study_options', async () => {
     for (const [name, cursor, expected] of [
-      ['upgrade-v38-synced', 40, ['settings', 'cards']],
+      ['upgrade-v38-synced', 40, ['settings', 'cards', 'senses', 'user_sentences']],
       ['upgrade-v38-fresh', 0, undefined],
     ] as const) {
       // A database as v0.5.1 left it (version 36), with every earlier backfill done.
@@ -804,7 +804,7 @@ describe('Dexie schema', () => {
 
   it('v34 upgrade keeps settings and re-pulls them once for streak_freezes', async () => {
     for (const [name, cursor, expected] of [
-      ['upgrade-v34-synced', 40, ['cards', 'settings']],
+      ['upgrade-v34-synced', 40, ['cards', 'settings', 'senses', 'user_sentences']],
       ['upgrade-v34-fresh', 0, undefined],
     ] as const) {
       // A database as the graded library left it (version 31), with every earlier backfill done.
@@ -830,7 +830,7 @@ describe('Dexie schema', () => {
 
   it('v33 upgrade keeps cards untouched and re-pulls them once for dictation cards', async () => {
     for (const [name, cursor, expected] of [
-      ['upgrade-v33-synced', 140, ['cards', 'settings']],
+      ['upgrade-v33-synced', 140, ['cards', 'settings', 'senses', 'user_sentences']],
       ['upgrade-v33-fresh', 0, undefined],
     ] as const) {
       // A database as the graded-library package left it (version 31), every backfill done.
@@ -952,5 +952,34 @@ describe('Dexie schema', () => {
     expect(await d.outbox.count()).toBe(0);
     d.close();
     await d.delete();
+  });
+
+  it('v47 upgrade adds user_sentences, leaves senses as they are and re-pulls both once', async () => {
+    for (const [name, cursor, expected] of [
+      ['upgrade-v47-synced', 12, ['senses', 'user_sentences']],
+      ['upgrade-v47-guest', 0, undefined],
+    ] as const) {
+      // A database as v0.6.0 left it (version 46).
+      const old = new Dexie(name);
+      old.version(1).stores({ senses: 'id, note_id, [note_id+lexicon_sense_id], lexicon_sense_id, deleted_at', meta: 'key' });
+      old.version(46).stores({});
+      await old.open();
+      const sense = makeSense({ id: 's1', note_id: 'n1', source_sentence: 'The sea was calm.', source_sentence_tr: 'Deniz sakindi.' });
+      await old.table('senses').add(sense);
+      await old.table('meta').put({ key: 'sync_cursor', value: cursor });
+      await old.table('meta').put({ key: 'lexicon_examples_cursor', value: 40 });
+      old.close();
+
+      const d = new EngDb(name);
+      await d.open();
+      expect(d.verno).toBe(LATEST);
+      expect(await d.meta.get('lexicon_examples_cursor')).toBeUndefined();
+      expect(d.user_sentences.schema.indexes.map((i) => i.name)).toEqual(['text_id']);
+      expect(await d.senses.get('s1')).toEqual(sense);
+      expect((await d.meta.get(PULL_BACKFILL_KEY))?.value).toEqual(expected);
+      expect(await d.outbox.count()).toBe(0);
+      d.close();
+      await d.delete();
+    }
   });
 });

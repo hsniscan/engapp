@@ -1,6 +1,7 @@
 // Example sentences (v0.2 İP5, ADR 0013): which sentences a sense shows, in which order,
 // and which one a card uses this time. Pure functions over the local rows; the data layer
 // (src/data/examples.ts) reads the rows and the UI renders the result.
+import type { SentencePart } from './sentenceParts';
 import {
   DEFAULT_EXAMPLE_CONTEXTS,
   EXAMPLE_CONTEXT_KEYS,
@@ -92,6 +93,8 @@ export interface ExampleItem {
   original: string;
   /** Tatoeba's credit for an unedited Tatoeba sentence (ADR 0074), else null. */
   credit?: ExampleAttribution | null;
+  /** The parts of `text` and `tr` (decision 0095); none for an edited sentence. */
+  parts?: SentencePart[] | null;
 }
 
 export interface ExampleState {
@@ -138,6 +141,7 @@ function toItem(e: LexiconExample, state: ExampleState): ExampleItem {
     verdict: state.feedback.get(e.id) ?? null,
     editId: edit?.id ?? null,
     original: e.text_en,
+    ...(!edit && e.parts && tr ? { parts: e.parts } : {}),
     credit: !edit && e.source === 'tatoeba' && e.attribution ? e.attribution : null,
   };
 }
@@ -208,6 +212,8 @@ export interface CardSentence {
    * 'bank' = the word bank's example, leading instead of a weak source sentence (2026-11-26 #5).
    */
   origin?: 'text' | 'bank';
+  /** The parts of a shared example sentence and its Turkish (decision 0095). */
+  parts?: SentencePart[] | null;
 }
 
 /**
@@ -251,7 +257,15 @@ export function rotationSentences(
     for (const l of lists) {
       const item = l[round];
       if (item && lead && item.text.trim().toLowerCase() === lead.text.trim().toLowerCase()) continue;
-      if (item) out.push({ text: item.text, span: item.span, tr: item.tr, exampleId: item.id, context: item.context });
+      if (item)
+        out.push({
+          text: item.text,
+          span: item.span,
+          tr: item.tr,
+          exampleId: item.id,
+          context: item.context,
+          ...(item.parts ? { parts: item.parts } : {}),
+        });
     }
   }
   return out;

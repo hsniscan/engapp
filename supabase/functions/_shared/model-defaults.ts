@@ -22,6 +22,12 @@ export const DEFAULT_CHECK_MODEL = 'claude-haiku-5-5';
 export const DEFAULT_WORDBANK_REVIEW_MODEL = 'claude-sonnet-5-5';
 /** Graded library texts (CLAUDE_GRADED_MODEL, decision 0047). */
 export const DEFAULT_GRADED_MODEL = 'claude-sonnet-5-5';
+/**
+ * Sentence parts of the shared content, library texts and example sentences
+ * (CLAUDE_LIBRARY_PARTS_MODEL, decision 0095): written once for every reader, so quality comes
+ * first (owner, 2026-12-22). It writes only after passing the job's trial.
+ */
+export const DEFAULT_LIBRARY_PARTS_MODEL = 'claude-sonnet-5-5';
 
 /**
  * Models that run the word-bank review without extended thinking (`between_tools`): a short

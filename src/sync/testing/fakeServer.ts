@@ -74,6 +74,7 @@ export class FakeServer implements SyncTransport {
     // user_encounters on the wire).
     'texts',
     'encounters',
+    'user_sentences',
   ]);
   registryAvailable = true;
 

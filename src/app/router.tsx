@@ -53,6 +53,13 @@ const children: RouteObject[] = [
     }),
   },
   {
+    // "Cümle yapısı": the parts of a sentence, a round of ten (decision 0095). Practice only.
+    path: 'study/cumle',
+    handle: { immersive: true } satisfies RouteHandle,
+    HydrateFallback: () => null,
+    lazy: async () => ({ Component: (await import('@/features/parts/PartsScreen')).PartsRoute }),
+  },
+  {
     path: 'practice',
     handle: { immersive: true } satisfies RouteHandle,
     HydrateFallback: () => null,
@@ -256,6 +263,7 @@ const TITLES: Record<string, RouteHandle['title']> = {
   '': 'home',
   study: 'study',
   'study/more': 'more',
+  'study/cumle': 'parts',
   practice: 'practice',
   decks: 'decks',
   'decks/themes': 'themes',

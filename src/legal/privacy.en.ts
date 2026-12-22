@@ -56,7 +56,7 @@ export const privacyEn: LegalDocument = {
             'your level test results, words you know, your weekly report summaries (numbers and, if any, an AI comment);',
             'your settings: time zone, start of day, level, interests, goals and notification preference;',
             'the title, file name and page count of the sources you import (this source list does not hold the text itself);',
-            'the reading texts you save: the full text you paste or take from a PDF, a link (article), a subtitle file or a photo, its title and source address if any, your reading position, reading time and the feedback you give on the text; your daily stories and your reading state in library texts are included;',
+            'the reading texts you save: the full text you paste or take from a PDF, a link (article), a subtitle file or a photo, its title and source address if any, your reading position, reading time and the feedback you give on the text; your daily stories, your reading state in library texts and the Turkish you asked for are included;',
             'how many times a day you met each of your words while reading and studying.',
           ],
         },
@@ -71,6 +71,9 @@ export const privacyEn: LegalDocument = {
         },
         {
           p: "**Today's story.** When you ask for a story, only that day's 5–8 words (in the dictionary form of your cards), your level, your chosen reading difficulty and at most three of your interests go to our server; none of your texts, sentences or meanings. The server has Anthropic Claude write the story, sends it to you and does not keep it; only how many stories you asked for per day is counted. The story is saved on your device as your own text and syncs only with your own account.",
+        },
+        {
+          p: '**Turkish for your texts and card sentences.** The sentences and the title of a text you added yourself go only when you tap "Türkçe", "Renkler" (colours) or "Cümle" in that text; the sentences on your cards (with their Turkish, if they have one) only when you tap "Türkçe ve renkleri hazırla" (prepare Turkish and colours); the sentences and titles of stories and texts the app writes for you go right after they are written (or when you open the text, if that was interrupted). They are sent to our server and from there to Anthropic Claude (or to Google Gemini when Claude cannot be used) to get their Turkish and sentence parts. Your name, the source of the text and the card are not sent with them, and the server does not keep the sentences while doing so. The result is saved on your device as your own data, syncs only with your own account, is deleted with the text or card and never goes to shared tables. Library texts come with their Turkish; nothing is sent for them.',
         },
         {
           p: '**Usage counters.** To enforce the daily AI and read-aloud limits, the number of calls per day is counted.',
@@ -124,7 +127,7 @@ export const privacyEn: LegalDocument = {
             '**Supabase** (database, sign-in, server functions): your account and study data. The servers are in the European Union, in the Ireland region.',
             "**Cloudflare** (hosting of the website): processes technical connection data such as your IP address and browser details while serving the app's files. **Cloudflare R2** (file storage): the shared dictionary's audio files and the encrypted backups of the database.",
             '**Google**: sign-in with Google; your profile photo is loaded from Google\'s servers. **Google ML Kit** (only in the Android app, when you use "Text from a photo"): the usage and performance information described above; no photo and no text. **Google Gemini** (AI backup and reading aloud): when Claude\'s monthly budget is used up or Claude does not answer, the same AI requests listed below for Claude are processed by Gemini; a word or sentence to be read aloud that has no ready-made audio file also goes to Gemini.',
-            "**Anthropic Claude** (AI): the text chunks you send to create cards, a word you add by hand, your words and their short English definitions for theme grouping, and only numbers for the weekly report comment. **Anthropic Claude** (Today's story): only the word list, level, difficulty and interests described above.",
+            "**Anthropic Claude** (AI): the text chunks you send to create cards, a word you add by hand, your words and their short English definitions for theme grouping, only numbers for the weekly report comment, and the sentences described above for their Turkish and sentence parts. **Anthropic Claude** (Today's story): only the word list, level, difficulty and interests described above.",
             '**Browser push services** (Google, Mozilla, Apple, Microsoft): if you turned on web reminders, the encrypted reminder text (such as "12 cards are ready for review today").',
           ],
         },
@@ -174,7 +177,7 @@ export const privacyEn: LegalDocument = {
           ],
         },
         {
-          p: 'What is deleted: your cards and words, your reading texts and word encounter counts, study history and statistics, settings, reports, error reports, notification records, AI cache, AI and sync counters, your monthly AI spend amount, your picture answers and choices from older versions (for an admin also the admin record), and then the account itself. Deletion cannot be undone; if you like, first download the JSON backup under **Profil → Ayarlar → Yedek ve veri (Backup and data)**.',
+          p: 'What is deleted: your cards and words, your reading texts, their Turkish and word encounter counts, study history and statistics, settings, reports, error reports, notification records, AI cache, AI and sync counters, your monthly AI spend amount, your picture answers and choices from older versions (for an admin also the admin record), and then the account itself. Deletion cannot be undone; if you like, first download the JSON backup under **Profil → Ayarlar → Yedek ve veri (Backup and data)**.',
         },
         {
           p: 'Guest-mode data exists only on your device: delete it with **Profil → Ayarlar → Hesap ve eşitleme → Bu cihazdaki verileri sil (Delete the data on this device)** or by uninstalling the app.',

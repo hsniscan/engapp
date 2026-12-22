@@ -33,6 +33,7 @@ import {
   type Source,
 } from '../domain/types';
 import { isRating } from '../domain/fsrs';
+import { senseAnalysis } from '../domain/sentenceAnalysis';
 import { replayTime } from '../domain/notificationAnswer';
 import { db } from './db';
 import { isTodayComplete, refreshDay } from './dailyActivity';
@@ -204,6 +205,8 @@ export interface SenseInput {
   source_sentence?: string | null;
   /** Turkish translation of source_sentence; dropped when there is no sentence. */
   source_sentence_tr?: string | null;
+  /** The parts of the two (copied with a card, decision 0095). */
+  source_sentence_parts?: Sense['source_sentence_parts'];
   /** [start, end) of the term in source_sentence. An invalid span is dropped (no cloze card). */
   span?: [number, number] | null;
   source_id?: Id | null;
@@ -411,7 +414,19 @@ async function addNoteInTx(
       continue;
     }
     const sentenceTr = (sentence && inp.source_sentence_tr?.trim()) || null;
-    const fields = {
+    const fields: Pick<
+      Sense,
+      | 'lexicon_sense_id'
+      | 'pos'
+      | 'gloss_en'
+      | 'meaning_tr'
+      | 'meaning_tr_override'
+      | 'source_sentence'
+      | 'source_sentence_tr'
+      | 'source_sentence_parts'
+      | 'span'
+      | 'source_id'
+    > = {
       lexicon_sense_id: inp.lexicon_sense_id ?? null,
       pos: inp.pos ?? null,
       gloss_en: inp.gloss_en ?? null,
@@ -419,6 +434,7 @@ async function addNoteInTx(
       meaning_tr_override: inp.meaning_tr_override?.trim() || null,
       source_sentence: sentence,
       source_sentence_tr: sentenceTr,
+      ...(sentenceTr && inp.source_sentence_parts ? { source_sentence_parts: inp.source_sentence_parts } : {}),
       span: cleanSpan(sentence, inp.span),
       source_id: inp.source_id ?? null,
     };
@@ -432,6 +448,7 @@ async function addNoteInTx(
             ? {
                 source_sentence: fields.source_sentence,
                 source_sentence_tr: fields.source_sentence_tr,
+                source_sentence_parts: fields.source_sentence_parts ?? null,
                 span: fields.span,
               }
             : {}),
@@ -549,6 +566,8 @@ export async function editSense(
     if (patch.source_sentence_tr === undefined && next.source_sentence !== sense.source_sentence)
       next.source_sentence_tr = null;
     next.source_sentence_tr = (next.source_sentence && next.source_sentence_tr?.trim()) || null;
+    // The parts belong to these two sentences: an edit of either drops them (decision 0095).
+    if (next.source_sentence_parts && !senseAnalysis(next)?.parts) next.source_sentence_parts = null;
     assertSenseFits(next);
     const saved = await w.put('senses', next);
     if (saved.deleted_at === null) {

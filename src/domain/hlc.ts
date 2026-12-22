@@ -53,6 +53,16 @@ export function tick(last: Hlc, now: number): Hlc {
   return { ...normalizeCounter(ms, counter), node: last.node };
 }
 
+/**
+ * The stamp of something derived from a row (a translation filled in, a clean-up), not decided by
+ * the user: right after the row's own, so any real edit made since then, also one another device
+ * has not synced yet, is later and wins.
+ */
+export function justAfter(hlc: string, node: string): string {
+  const h = decodeHlc(hlc);
+  return encodeHlc({ ...normalizeCounter(h.ms, h.counter + 1), node });
+}
+
 /** Merge a remote timestamp into the local clock (on receiving synced rows). */
 export function receive(local: Hlc, remote: Hlc, now: number): Hlc {
   const ms = Math.max(local.ms, remote.ms, Math.floor(now));
