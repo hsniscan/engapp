@@ -99,8 +99,8 @@ In the GitHub repository: **Settings → Secrets and variables → Actions**.
 | `ALLOWED_ORIGINS`           | `<APP_URL>,http://localhost:5173` [default: only `http://localhost:5173`, so **set this** for production] |
 | `GEMINI_MODEL`              | [`supabase/functions/_shared/model-defaults.ts`; every model variable below falls back to that file]      |
 | `GEMINI_FALLBACK_MODEL`     | [`model-defaults.ts`]                                                                                     |
-| `AI_DAILY_LIMIT`            | AI calls per user per UTC day, all text AI features together [`120`]                                      |
-| `AI_DAILY_LIMIT_EXTRACT`, `_ENRICH`, `_THEMES`, `_MNEMONIC`, `_CONTRAST`, `_REPORT` | calls per user per UTC day of one feature [`60`, `60`, `10`, `20`, `20`, `4`] |
+| `AI_DAILY_LIMIT`            | AI calls per user per UTC day, all text AI features together [`200`]                                      |
+| `AI_DAILY_LIMIT_EXTRACT`, `_ENRICH`, `_THEMES`, `_MNEMONIC`, `_CONTRAST`, `_REPORT`, `_SENTENCES`, `_SENTENCES_CARDS` | calls per user per UTC day of one feature [`60`, `60`, `10`, `20`, `20`, `4`, `100`, `300` (not part of `AI_DAILY_LIMIT`)] |
 | `AI_USER_MONTHLY_USD`       | most one user may spend of the shared Claude text budget per month [`2`]                                  |
 | `AI_USER_MAX_SHARE`         | most one user may spend as a share of that budget (the smaller of the two applies) [`0.2`]                 |
 | `AI_OWNER_MAX_SHARE`        | share of that budget the owner (`APP_ADMIN_USER_ID`) may spend [`0.75`]                                    |
@@ -127,6 +127,10 @@ In the GitHub repository: **Settings → Secrets and variables → Actions**.
 | `AI_CLAUDE_FALLBACK`        | `off`: never use Claude for the text AI tasks, Gemini only (step 17) [`on`]                               |
 | `STORY_DAILY_LIMIT`         | daily stories per user per UTC day, each may be regenerated once (step 18) [`1`]                          |
 | `CLAUDE_STORY_MODEL`        | model that writes the daily story (step 18) [`CLAUDE_TEXT_MODEL`, else `claude-sonnet-5-5`]               |
+| `CLAUDE_SENTENCES_MODEL`    | model of ai-sentences, Turkish and sentence parts (step 22) [`CLAUDE_TEXT_MODEL`, else `claude-sonnet-5-5`] |
+| `CLAUDE_LIBRARY_PARTS_MODEL` | model of the sentence-parts job (step 22) [`claude-sonnet-5-5`]                                   |
+| `PARTS_CAP_USD`             | that job's own monthly Claude cap in US$ (step 22) [40]                                                    |
+| `SENTENCE_PARTS`            | `false`: the automatic sentence-parts runs are off (step 22) [on]                                              |
 
 `ALLOWED_ORIGINS` is the list of web origins allowed to call the AI functions
 (comma-separated, exact, no trailing slash). Preview deploys on other origins cannot
@@ -148,7 +152,7 @@ call AI unless added here. The deploy workflow always appends the production Pag
      `GEMINI_FALLBACK_MODEL`, `AI_PROVIDER=gemini`, `AI_DAILY_LIMIT`, `ALLOWED_ORIGINS`
    - on the first run only: a Web Push (VAPID) key pair, stored as the function secrets
      `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (see step 10; nothing to do)
-   - `supabase functions deploy` (`ai-extract`, `ai-enrich`, `ai-themes`, `ai-mnemonic`, `ai-report`, `ai-contrast`, `push-send`, `tts`, `account-delete`, `fetch-article`; JWT is verified inside the
+   - `supabase functions deploy` (`ai-extract`, `ai-enrich`, `ai-themes`, `ai-mnemonic`, `ai-report`, `ai-contrast`, `push-send`, `tts`, `account-delete`, `fetch-article`, `ai-story`, `ai-sentences`; JWT is verified inside the
      functions, so `verify_jwt = false` from `supabase/config.toml` is expected)
    - `supabase functions delete ai-image` / `ai-examples`: the on-demand picture and sentence
      functions removed in v0.5.2 (decision 0061); skipped when already gone
@@ -601,6 +605,28 @@ Decision 0076 (with a short Turkish checklist at its end).
    `select at, workflow, outcome, status_code from ops_dispatch_log order by id desc limit 10;`
 5. Users' error reports: `select * from client_errors order by id desc limit 50;` (the health
    check prints only counts and fingerprints, its log is public).
+
+## 22. Turkish and sentence parts (v0.7)
+
+Nothing new to create: the deploy (step 5) applies `20261223000100_sentence_parts.sql` and deploys
+`ai-sentences` (decision 0095, `docs/ai-sentences.md`). It uses the `ANTHROPIC_API_KEY` secret under
+the monthly text budget and falls back to Gemini.
+
+The parts of the library texts and of the example sentences on users' cards are made by the
+workflow **Sentence parts**, which starts by itself within the hour after the deploy (pg_cron; it
+needs the `GH_DISPATCH_TOKEN` of step 21, without it GitHub's own schedule runs it every three
+hours). It first tries the model on forty sentences, goes on only when it passes, and is done
+within a day. Nothing to do; to look:
+
+- `select at, model, passed, parts_right, sound, sentences, cost_usd from sentence_parts_trials order by id desc;`
+- `select * from ops_parts_health();` (also in the nightly health check, which fails when the trial
+  did not pass) and `select details from job_runs where job = 'sentence-parts';`
+- **Actions → Sentence parts**: the log prints the scores, thirty library sentences and the cost.
+
+By hand (**Run workflow**): `count` reads only; `trial` scores the models again (a pass opens the
+gate); `model = small` uses Haiku. Cap: `cap_usd` / `PARTS_CAP_USD`, 40 US$ a month, inside the
+shared Claude budget (step 12). When Haiku's scores are as good as Sonnet's, `CLAUDE_SENTENCES_MODEL`
+can make the app's own requests about fifteen times cheaper.
 
 ## Manual deploy without GitHub (alternative)
 

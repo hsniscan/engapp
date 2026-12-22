@@ -25,6 +25,7 @@ import {
 } from './ProductionStudy';
 import { RatingBar } from './RatingBar';
 import { BackExtras, BackRegion, BlankSentence, CardSurface } from './StudyCards';
+import { useStructure } from './useStructure';
 import { loadChoiceCandidates, meaningOf } from './study';
 import { checkTypedAnswer } from './typedCheck';
 
@@ -66,6 +67,7 @@ export function ClozeStudy(kp: KindProps) {
   const typing = answerMode === 'type';
   const setTyping = (f: (v: boolean) => boolean) => setAnswerMode(f(typing) ? 'type' : 'choose');
   const checking = useRef(false);
+  const structure = useStructure(view);
   const [typed, setTyped] = useState('');
   const [hintShown, setHintShown] = useState(false);
   const [trShown, setTrShown] = useState(false);
@@ -176,7 +178,13 @@ export function ClozeStudy(kp: KindProps) {
     <BackRegion>
       <CardSurface className="min-h-full flex-1" testId="study-back">
         <div className="flex flex-col gap-5">
-          <BlankSentence before={cloze.before} answer={cloze.answer} after={cloze.after} filled />
+          <BlankSentence
+            before={cloze.before}
+            answer={cloze.answer}
+            after={cloze.after}
+            filled
+            parts={structure.parts}
+          />
           <ResultField
             view={view}
             speech={speech}
@@ -193,7 +201,7 @@ export function ClozeStudy(kp: KindProps) {
               )
             }
           >
-            <ResultMeaning view={view} speech={speech} />
+            <ResultMeaning view={view} speech={speech} structure={structure} />
           </ResultField>
         </div>
       </CardSurface>

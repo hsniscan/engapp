@@ -115,6 +115,23 @@ describe('workflows', () => {
     }
   });
 
+  it('sentence-parts.yml follows the database clock, one automatic run per slot (decision 0095)', () => {
+    const sql = readFileSync('supabase/migrations/20261223000100_sentence_parts.sql', 'utf8');
+    expect(sql).toContain(`ops_dispatch('sentence-parts.yml', '{"job": "auto"}'::jsonb)`);
+    expect(sql).toContain("cron.schedule('engapp-gh-sentence-parts', '41 * * * *'");
+    const wf = read('sentence-parts.yml');
+    expect(wf).toMatch(/workflow_dispatch:\n {4}inputs:\n {6}trigger:\n/);
+    expect(wf).toMatch(/run-name: .*\[auto:parts\]/);
+    expect(wf).toMatch(/options: \[[^\]]*\bauto\b/);
+    expect(wf).toMatch(/schedule:\n/);
+    // The window is shorter than the clock's hour, or every second tick would skip itself.
+    expect(wf).toContain('node scripts/ci-gate.ts parts 50');
+    expect(wf).toMatch(/\n {2}run:\n {4}needs: gate\n {4}if: needs\.gate\.outputs\.run == 'true'/);
+    expect(wf).toMatch(/group: sentence-parts\n {2}cancel-in-progress: false/);
+    // An automatic run may only take the way through the trial gate.
+    expect(wf).toContain("JOB: ${{ inputs.job || 'auto' }}");
+  });
+
   it('name no AI model (the defaults live in model-defaults.ts)', () => {
     const named = files.filter((f) => /['"](gemini|claude)-[a-z0-9.-]+['"]/.test(read(f)));
     expect(named).toEqual([]);

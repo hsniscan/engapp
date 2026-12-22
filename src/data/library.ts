@@ -191,24 +191,54 @@ export class GradedUnavailableError extends Error {
   }
 }
 
+/** Some sentence of the text was never analysed (decision 0095): its parts may exist by now. */
+export const lacksParts = (b: Pick<GradedBody, 'sentences' | 'title_tr'>): boolean =>
+  b.title_tr === undefined || b.sentences.some((s) => s.parts === undefined);
+
+/** Fetches a text's body again and keeps it; the stored one stays when that is not possible. */
+export async function refreshGradedBody(gradedId: string, now: Millis = Date.now()): Promise<GradedBody | null> {
+  const cached = await db.graded_bodies.get(gradedId);
+  const remote = await gradedRemote();
+  if (!remote || !online()) return cached ?? null;
+  return (await fetchGradedBody(remote, gradedId, now)) ?? cached ?? null;
+}
+
 /**
- * A library text's sentences ({en, tr, audio_key, p}) and glosses: from this device when it
- * was opened before, else fetched once and kept. Throws GradedUnavailableError when it is not
+ * A library text's sentences ({en, tr, audio_key, p, parts}) and glosses: from this device when
+ * it was opened before, else fetched once and kept. A text kept before its sentence parts
+ * existed is fetched again in the background, at most every GRADED_REFRESH_MS. Throws GradedUnavailableError when it is not
  * on the device and cannot be fetched (offline, no backend, withdrawn).
  */
 export async function getGradedBody(gradedId: string, now: Millis = Date.now()): Promise<GradedBody> {
   const cached = await db.graded_bodies.get(gradedId);
-  if (cached) return cached;
+  if (cached) {
+    if (lacksParts(cached) && now - cached.fetched_at >= GRADED_REFRESH_MS)
+      void refreshGradedBody(gradedId, now).catch((e: unknown) => logError(e, 'library.parts'));
+    return cached;
+  }
   const remote = await gradedRemote();
   if (!remote) throw new GradedUnavailableError('no_backend');
   if (!online()) throw new GradedUnavailableError('offline');
+  const body = await fetchGradedBody(remote, gradedId, now);
+  if (!body) throw new GradedUnavailableError('not_found');
+  return body;
+}
+
+async function fetchGradedBody(remote: GradedRemote, gradedId: string, now: Millis): Promise<GradedBody | null> {
   const raw = await remote.body(gradedId);
   const r = raw ? gradedBodySchema.safeParse(raw) : null;
-  if (!r?.success || r.data.status !== 'approved') throw new GradedUnavailableError('not_found');
+  if (!r?.success || r.data.status !== 'approved') return null;
   const body: GradedBody = {
     id: r.data.id,
     title: r.data.title,
-    sentences: r.data.sentences.map((s) => ({ en: s.en, tr: s.tr, audio_key: s.audio_key, p: s.p })),
+    title_tr: r.data.title_tr ?? null,
+    sentences: r.data.sentences.map((s) => ({
+      en: s.en,
+      tr: s.tr,
+      audio_key: s.audio_key,
+      p: s.p,
+      ...(s.parts !== undefined ? { parts: s.parts } : {}),
+    })),
     glosses: r.data.glosses,
     fetched_at: now,
   };

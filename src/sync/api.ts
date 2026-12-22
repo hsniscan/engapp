@@ -22,7 +22,9 @@ import {
   weeklyReportSchema,
   readerTextSchema,
   encounterRowSchema,
+  userSentencesSchema,
 } from '@/domain/schemas';
+import type { UserSentences } from '@/domain/sentenceAnalysis';
 import type { EncounterRow, ReaderText } from '@/domain/texts';
 import type {
   Card,
@@ -97,6 +99,7 @@ export interface RowByTable {
   weekly_reports: WeeklyReport;
   texts: ReaderText;
   encounters: EncounterRow;
+  user_sentences: UserSentences;
 }
 export type PulledRow = {
   [T in OutboxTable]: { table: T; seq: number; row: RowByTable[T] };
@@ -118,6 +121,7 @@ const ROW_SCHEMAS: { [T in OutboxTable]: z.ZodType<RowByTable[T]> } = {
   weekly_reports: weeklyReportSchema,
   texts: readerTextSchema,
   encounters: encounterRowSchema,
+  user_sentences: userSentencesSchema,
 };
 
 /**

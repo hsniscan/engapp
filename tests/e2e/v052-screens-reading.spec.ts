@@ -232,10 +232,10 @@ test('W4 screens: Oku, library, reader, word sheet, settings, end of text, Metin
   await expect(page.getByTestId('reader-legend')).toBeVisible();
   await shot(page, '05-okuyucu-ilk-acilis');
   await page.getByTestId('reader-legend').getByRole('button', { name: 'Renk açıklamasını kapat' }).click();
-  await readerMenu(page, 'Türkçesini göster');
-  await expect(page.getByTestId('reader-translation').first()).toBeVisible();
+  await page.getByTestId('reader-turkish').click();
+  await expect(page.locator('[data-testid="reader-text"][data-view="tr"]')).toBeVisible();
   await shot(page, '06-okuyucu-turkcesi');
-  await readerMenu(page, 'Türkçesini gizle');
+  await page.getByTestId('reader-turkish').click();
 
   await page.getByTestId('reader-text').getByText('harbour', { exact: true }).first().click();
   const sheet = page.getByRole('dialog');

@@ -43,6 +43,7 @@ const BODY =
 
 beforeEach(async () => {
   await resetDb();
+  localStorage.clear(); // the reader's own choices (sheet view, colours)
   resetKnowledgeCache();
   setLevelDataForTests(parseClientLevels(LEVELS));
   await updateSettings({ timezone: 'Europe/Istanbul', level: 'A2' });
@@ -160,19 +161,23 @@ describe('ReaderPage', () => {
     ).toHaveAttribute('aria-expanded', 'true');
   });
 
-  it('the top holds close, "Diğer" and listen only; the settings are in the menu', async () => {
+  it('the top holds close, "Diğer", listen and the two switches; the settings are in the menu', async () => {
     const user = userEvent.setup();
     const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
     openReader(id);
     const bar = (await screen.findByTestId('reader-listen')).closest('header')!;
     await screen.findByTestId('reader-coverage');
-    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent)).toEqual([
       'Okuyucuyu kapat',
       'Diğer',
       'Dinleyerek oku',
+      'Renkler',
+      'Türkçe',
     ]);
+    for (const name of ['Renkler', 'Türkçe'])
+      expect(within(bar).getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false');
     await user.click(within(bar).getByRole('button', { name: 'Diğer' }));
-    // A pasted text has no Turkish to show.
+    // The Turkish is a switch of the bar, not a menu item.
     expect(screen.queryByRole('menuitem', { name: 'Türkçesini göster' })).toBeNull();
     await user.click(await screen.findByRole('menuitem', { name: 'Okuma ayarları' }));
     expect(await screen.findByRole('dialog', { name: 'Okuma ayarları' })).toBeInTheDocument();
@@ -320,22 +325,27 @@ describe('library texts in the reader', () => {
     expect(screen.queryByText('Bu metnin içeriği henüz bu cihazda yok.')).toBeNull();
     await waitFor(async () => expect((await getText(id))!.body).toBe(GRADED_BODY));
 
-    await user.click(screen.getByRole('button', { name: 'Diğer' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Türkçesini göster' }));
-    const tr = screen.getAllByTestId('reader-translation');
-    expect(tr.map((p) => p.textContent)).toEqual([
-      'Tren geç kaldı. İstasyonda bekledik.',
-      'Sonra geldi.',
-    ]);
-
-    // A tapped word's sheet offers its sentence's Turkish.
-    await user.click(word('station'));
-    const sheet = await screen.findByRole('dialog');
-    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
-    await user.click(within(sheet).getByRole('button', { name: 'Cümlenin Türkçesini göster' }));
-    expect(within(sheet).getByTestId('reader-sentence-tr')).toHaveTextContent(
-      'İstasyonda bekledik.',
+    // "Türkçe" turns the text in its place: Turkish instead of the English, never under it.
+    await user.click(screen.getByRole('button', { name: 'Türkçe' }));
+    const paragraphs = () => [...screen.getByTestId('reader-text').querySelectorAll('p')].map((p) => p.textContent);
+    expect(paragraphs()).toEqual(['Tren geç kaldı. İstasyonda bekledik.', 'Sonra geldi.']);
+    expect(screen.getByTestId('reader-text')).toHaveAttribute('lang', 'tr');
+    expect(screen.queryByTestId('analysis-note')).toBeNull();
+    // A sentence there opens both languages, without a word view.
+    await user.click(screen.getByText('İstasyonda bekledik.'));
+    let sheet = await screen.findByRole('dialog', { name: 'Cümle' });
+    expect(within(sheet).getByTestId('reader-sentence')).toHaveTextContent(
+      'We waited at the station.İstasyonda bekledik.',
     );
+    expect(within(sheet).queryByRole('radio')).toBeNull();
+    await user.click(screen.getByRole('button', { name: 'Türkçe', hidden: true }));
+    expect(paragraphs()).toEqual(['The train was late. We waited at the station.', 'Then it came.']);
+
+    // A tapped word's sheet turns to its sentence.
+    await user.click(word('station'));
+    sheet = await screen.findByRole('dialog', { name: 'station' });
+    await user.click(within(sheet).getByRole('radio', { name: 'Cümle' }));
+    expect(within(sheet).getByTestId('sentence-tr')).toHaveTextContent('İstasyonda bekledik.');
   });
 
   it('/oku/<library id> makes the reading row and opens it', async () => {

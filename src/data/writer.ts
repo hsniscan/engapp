@@ -1,7 +1,7 @@
 // The single write path for synced tables. Every change stamps updated_at + hlc and adds an
 // outbox row in the SAME Dexie transaction, so a crash can never leave a change unsynced.
 import type { Table } from 'dexie';
-import { decodeHlc, encodeHlc, type Hlc, isHlc, receive, tick } from '../domain/hlc';
+import { decodeHlc, encodeHlc, type Hlc, isHlc, justAfter, receive, tick } from '../domain/hlc';
 import { uuidv7 } from '../domain/ids';
 import type {
   Card,
@@ -23,6 +23,7 @@ import type {
   UserContent,
   WeeklyReport,
 } from '../domain/types';
+import type { UserSentences } from '../domain/sentenceAnalysis';
 import type { EncounterRow, ReaderText } from '../domain/texts';
 import { db } from './db';
 import { getDeviceId, getMeta, META, setMeta } from './meta';
@@ -41,6 +42,8 @@ export interface MutableRows {
   texts: ReaderText;
   /** v0.5 İP1; server table user_encounters. */
   encounters: EncounterRow;
+  /** v0.7 (decision 0095). */
+  user_sentences: UserSentences;
 }
 export type MutableTable = keyof MutableRows;
 
@@ -108,6 +111,18 @@ export class SyncWriter {
     await (db.table(table) as Table<MutableRows[T], Id>).bulkPut(stamped);
     for (const row of stamped) this.enqueue(table, row.id, row.deleted_at !== null ? 'delete' : 'upsert', row);
     return stamped;
+  }
+
+  /**
+   * Rows the app changed by itself (Turkish filled into card sentences, clean-ups; decision
+   * 0095): stamped just after their own HLC instead of now, so an edit the user made elsewhere,
+   * synced or not, is never overwritten. updated_at stays the user's.
+   */
+  async putManyDerived<T extends MutableTable>(table: T, rows: readonly MutableRows[T][]): Promise<void> {
+    if (rows.length === 0) return;
+    const stamped = rows.map((row) => ({ ...row, hlc: justAfter(row.hlc, this.deviceId) }));
+    await (db.table(table) as Table<MutableRows[T], Id>).bulkPut(stamped);
+    for (const row of stamped) this.enqueue(table, row.id, row.deleted_at !== null ? 'delete' : 'upsert', row);
   }
 
   /** putAsIs() for many rows of one table (restore): one bulkPut. */

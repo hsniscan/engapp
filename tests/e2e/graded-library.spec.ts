@@ -33,10 +33,9 @@ async function openLibrary(page: Page) {
   await expect(page.getByTestId('library-all')).toHaveAttribute('aria-expanded', 'true');
 }
 
-/** "Türkçesini göster" sits in the reader's "Diğer" menu. */
-async function toggleTranslation(page: Page) {
-  await page.getByTestId('reader-more').click();
-  await page.getByRole('menuitem', { name: 'Türkçesini göster' }).click();
+/** "Türkçe" in the reader's top bar turns the whole text in its place (decision 0095). */
+async function toggleTurkish(page: Page) {
+  await page.getByRole('button', { name: 'Türkçe', exact: true }).click();
 }
 
 test('Okuma kitaplığı: catalogue, filters, coverage chip, open and cache', async ({ page, backend }) => {
@@ -93,8 +92,8 @@ test('Okuma kitaplığı: catalogue, filters, coverage chip, open and cache', as
   await expect(reader).toContainText('The train was late. We waited at the station.');
   await expect(reader.getByText('station', { exact: true })).toBeVisible();
   await expect(page.getByText('Bu metnin içeriği henüz bu cihazda yok.')).toHaveCount(0);
-  await toggleTranslation(page);
-  await expect(page.getByTestId('reader-translation')).toHaveText('Tren geç kaldı. İstasyonda bekledik.');
+  await toggleTurkish(page);
+  await expect(reader).toHaveText('Tren geç kaldı. İstasyonda bekledik.');
   await page.getByTestId('reader-listen').click();
   await expect
     .poll(() => backend.calls.some((c) => c.name.endsWith('/storage/v1/object/public/tts/en-US/aaa.mp3')))
@@ -144,13 +143,14 @@ test('Okuma: an opened library text is listed once, with its progress, and a sug
     // Pictures for the owner: the library text at phone width, light with the legend and the
     // Turkish, then dark.
     await page.setViewportSize({ width: 390, height: 844 });
-    await toggleTranslation(page);
-    await expect(page.getByTestId('reader-translation')).toBeVisible();
+    await toggleTurkish(page);
+    await expect(page.getByTestId('reader-text')).toHaveText('Tren geç kaldı. İstasyonda bekledik.');
     await page.screenshot({ path: `${process.env.SCREENSHOTS_DIR}/kitaplik-metni-turkcesi.png` });
+    await toggleTurkish(page);
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.getByTestId('reader-text').getByText('station', { exact: true }).click();
-    await page.getByTestId('reader-word-more').click();
-    await page.getByRole('button', { name: 'Cümlenin Türkçesini göster' }).click();
+    await page.getByRole('dialog').getByText('Cümle', { exact: true }).click();
+    await expect(page.getByTestId('sentence-tr')).toHaveText('İstasyonda bekledik.');
     await page.screenshot({ path: `${process.env.SCREENSHOTS_DIR}/kelime-sayfasi-koyu.png` });
     await page.keyboard.press('Escape');
     await page.emulateMedia({ colorScheme: 'light' });

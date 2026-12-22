@@ -30,6 +30,7 @@ import type {
 } from '../domain/types';
 import type { WordBankEntry } from '../domain/wordBank';
 import type { EncounterRow, ReaderText } from '../domain/texts';
+import type { UserSentences } from '../domain/sentenceAnalysis';
 import type { GradedBody, GradedCatalogEntry } from '../domain/library';
 import { addPullBackfill } from './backfill';
 
@@ -78,6 +79,7 @@ export class EngDb extends Dexie {
   encounters!: EntityTable<EncounterRow, 'id'>;
   graded_catalog!: EntityTable<GradedCatalogEntry, 'id'>;
   graded_bodies!: EntityTable<GradedBody, 'id'>;
+  user_sentences!: EntityTable<UserSentences, 'id'>;
 
   constructor(name = 'engapp') {
     super(name);
@@ -449,6 +451,19 @@ export class EngDb extends Dexie {
     this.version(46)
       .stores({ images: null })
       .upgrade((tx) => tx.table('meta').delete('images_fetch'));
+    // v47 (v0.7, decision 0095): user_sentences, the Turkish and the sentence parts of the
+    // user's own texts (synced, one row per analysed chunk), and the optional
+    // senses.source_sentence_parts (not indexed; absent = not analysed). An older app version
+    // dropped the pulled rows of the new table and the new column of senses: re-pull both once
+    // (equal HLC → the server's set value, domain/syncMerge.ts). No row is rewritten. The shared
+    // example sentences carry their parts too: their cursor is cleared so the next pull reads
+    // them again (a read-only copy, like v42).
+    this.version(47)
+      .stores({ user_sentences: 'id, text_id' })
+      .upgrade(async (tx) => {
+        await addPullBackfill(tx.table('meta'), ['senses', 'user_sentences']);
+        await tx.table('meta').delete('lexicon_examples_cursor');
+      });
   }
 }
 

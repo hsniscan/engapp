@@ -9,8 +9,10 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
 import { cardFormat } from '@/domain/formatLadder';
+import type { SentencePart } from '@/domain/sentenceParts';
 import { studyPosLabel } from './posText';
 import { useRevealInView } from './useRevealInView';
+import { useStructure } from './useStructure';
 import { CardExamples } from '@/features/examples/ExamplesPanel';
 import { CardBackExtras } from '@/features/family/CardBackExtras';
 import { ContrastBack, ContrastFront, LeechHint, RescuePath } from '@/features/leech';
@@ -29,6 +31,7 @@ import {
   SpeakSentence,
   type SpeakProps,
 } from './CardFaces';
+import { SentenceActions, StructuredText } from './structure';
 import { meaningOf } from './study';
 import { termBasis, termRowStyle } from './termFit';
 
@@ -243,7 +246,13 @@ export function TermHead({ view, speech }: { view: CardView; speech?: SpeakProps
 // ------------------------------------------------------------------ Kelime çalışma
 
 /** The card's sentence under the word: the same line on both faces. */
-function CardSentenceLine({ view }: { view: CardView }) {
+function CardSentenceLine({
+  view,
+  parts,
+}: {
+  view: CardView;
+  parts?: readonly SentencePart[] | null;
+}) {
   if (!view.sentence) return null;
   return (
     <Sentence
@@ -251,6 +260,7 @@ function CardSentenceLine({ view }: { view: CardView }) {
       span={view.sentence.span}
       term={view.note.term}
       size={SENTENCE_SIZE}
+      parts={parts}
     />
   );
 }
@@ -285,6 +295,7 @@ export function RecognitionFront({
 }
 
 export function RecognitionBack({ view, speech }: StudyCardProps) {
+  const structure = useStructure(view);
   const { note } = view;
   if (note.term_type === 'contrast') {
     return (
@@ -300,14 +311,21 @@ export function RecognitionBack({ view, speech }: StudyCardProps) {
       <CardSurface className="min-h-full flex-1" testId="study-back">
         <div className="flex flex-col gap-5">
           <TermHead view={view} speech={speech} />
-          <CardSentenceLine view={view} />
+          <CardSentenceLine view={view} parts={structure.parts} />
           <AnswerField>
             <SenseList view={view} />
             {view.sentence && (
               <div className="flex flex-col items-start gap-1 empty:hidden">
                 <SentenceOrigin sentence={view.sentence} />
-                <SentenceTr key={view.sentence.text} sentence={view.sentence} />
-                <SpeakSentence text={view.sentence.text} speech={speech} />
+                <SentenceTr
+                  key={view.sentence.text}
+                  sentence={view.sentence}
+                  parts={structure.parts}
+                />
+                <SentenceActions>
+                  <SpeakSentence text={view.sentence.text} speech={speech} />
+                  {structure.toggle}
+                </SentenceActions>
               </div>
             )}
           </AnswerField>
@@ -350,16 +368,30 @@ export function BlankSentence({
   after,
   filled,
   testId,
+  parts,
 }: {
   before: string;
   answer: string;
   after: string;
   filled: boolean;
   testId?: string;
+  /** "Cümle yapısı" is on (only a filled sentence). */
+  parts?: readonly SentencePart[] | null;
 }) {
   const { t } = useTranslation();
+  if (filled && parts)
+    return (
+      <p lang="en" data-testid={testId} className={cn('font-serif text-wrap text-fg italic', SENTENCE_SIZE)}>
+        <StructuredText
+          text={before + answer + after}
+          lang="en"
+          parts={parts}
+          mark={[before.length, before.length + answer.length]}
+        />
+      </p>
+    );
   return (
-    <p lang="en" data-testid={testId} className={cn('font-serif text-fg italic', SENTENCE_SIZE)}>
+    <p lang="en" data-testid={testId} className={cn('font-serif text-wrap text-fg italic', SENTENCE_SIZE)}>
       {before}
       {filled ? (
         <mark className="rounded-xs bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">

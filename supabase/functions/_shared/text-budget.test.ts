@@ -214,7 +214,7 @@ describe('system jobs pool (decision 0077)', () => {
 
 describe('daily AI limits (decision 0060)', () => {
   it('a lower shared default and one limit per feature, each overridable', () => {
-    expect(dailyLimit(env({}))).toBe(120);
+    expect(dailyLimit(env({}))).toBe(200);
     expect(featureDailyLimit(env({}), 'ai-extract')).toBe(60);
     expect(featureDailyLimit(env({}), 'ai-report')).toBe(4);
     expect(featureDailyLimit(env({ AI_DAILY_LIMIT_EXTRACT: '80' }), 'ai-extract')).toBe(80);

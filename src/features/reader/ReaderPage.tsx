@@ -10,11 +10,19 @@
 // position is tracked while scrolling (not measured after the screen is gone); a word the user
 // has a card for shows its meaning at once; the colour legend shows once; and the end of the
 // text sums up its new words and adds several at once.
+//
+// v0.7 (decision 0095): "Türkçe" turns the whole text to Turkish in the same place (never under
+// the English), "Renkler" colours the parts of the sentences in either language, and the word
+// sheet shows the word's sentence in both. A library text brings its Turkish with it; the user's
+// own text is sent for it only after a tap here.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import {
+  analysedSentences,
+  analysedTitle,
+  needsNoTap,
   getText,
   loadReaderKnowledge,
   logError,
@@ -44,9 +52,11 @@ import {
   type TokenizedText,
 } from '@/domain/readerTokens';
 import { readerPath, TEXT_FEEDBACKS, type ReaderText, type TextFeedback } from '@/domain/texts';
+import { missingTurkish, shownSentences, titleTurkish } from '@/domain/readerSentences';
 import type { Id } from '@/domain/types';
 import { storyCoverage, storyEncounterNotes } from '@/domain/story';
 import { possessiveAccusativeSuffix } from '@/domain/trSuffix';
+import { PartLegend } from '@/features/sentence';
 import { ThemePicker } from '@/features/settings/ThemePicker';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import { StoryEnd, StoryGlossary } from '@/features/story/StoryParts';
@@ -64,6 +74,8 @@ import {
   toast,
 } from '@/ui';
 import { useTabTitle } from '@/lib/tabTitle';
+import { AnalysisNote, type NoteState } from './AnalysisNote';
+import { KeepPlace } from './KeepPlace';
 import { MARK_CLASS } from './marks';
 import { NewWordsSheet, type NewWordItem } from './NewWordsSheet';
 import { ReaderBody, type Selection } from './ReaderBody';
@@ -75,6 +87,8 @@ import {
   TextSizePicker,
 } from './ReadingSettings';
 import { TEXT_SCALE, useReaderPrefs } from './readerPrefs';
+import { TurkishBody } from './TurkishBody';
+import { useAnalysis, type AnalysisStatus } from './useAnalysis';
 import { useListenAlong } from './useListenAlong';
 import { useVoicedClips } from './useVoicedClips';
 import { WordSheet, type WordPick } from './WordSheet';
@@ -87,8 +101,14 @@ export const READER_EXIT = '/oku';
  */
 const PAGE_LOAD = Date.now().toString(36);
 const openingKey = (key: string) => (key === 'default' ? `default:${PAGE_LOAD}` : key);
-/** Height of the sticky top bar: a sentence under it is not on screen. */
-const TOP_BAR = 72;
+/**
+ * Bottom of the sticky top bar: a sentence under it is not on screen. Measured, because the bar
+ * takes a second row with large text and a line about the Turkish.
+ */
+const topBar = () =>
+  (document.querySelector('[data-reader-bar]')?.getBoundingClientRect().height ?? 64) + 8;
+/** How many sentences one tap on "Cümle" asks for: the sentence and the next few. */
+const SENTENCE_ASK = 12;
 /** The position is saved this long after scrolling stops (one write per pause, not per frame). */
 const SCROLL_SAVE_MS = 1500;
 
@@ -174,10 +194,11 @@ function useReaderKnowledge(): ReaderKnowledge | null {
 }
 
 /**
- * Two round buttons, close on the left and listen on the right, with one quiet "Diğer" menu
- * beside listen (ADR 0092). No title and no line: the text is the page.
+ * Close on the left; one quiet "Diğer" menu, listen and the two switches "Renkler" and "Türkçe"
+ * on the right (ADR 0092, 0095). No title and no line: the text is the page. With large text
+ * the switches take a row of their own. `note`: one line about the Turkish that is not there.
  */
-function TopBar({ children }: { children?: React.ReactNode }) {
+function TopBar({ children, note }: { children?: React.ReactNode; note?: React.ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   // Back where the user came from (Bugün, Oku, the add sheet); a direct link goes to Oku.
@@ -187,8 +208,10 @@ function TopBar({ children }: { children?: React.ReactNode }) {
     else void navigate(READER_EXIT);
   };
   return (
-    <header className="safe-top sticky top-0 z-20 bg-canvas/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-(--page-reading) items-center gap-1 px-4 sm:px-6">
+    <header data-reader-bar className="safe-top sticky top-0 z-20 bg-canvas/95 backdrop-blur-md">
+      {/* The bar is always in sight: focusing one of its buttons must not scroll the text away
+          (the page's scroll-padding would, for a sticky element). */}
+      <div className="mx-auto flex min-h-16 max-w-(--page-reading) flex-wrap items-center justify-end gap-x-1 gap-y-2 px-4 py-2.5 sm:px-6 [&_button]:-scroll-mt-32">
         <IconButton
           icon="x"
           variant="secondary"
@@ -199,7 +222,26 @@ function TopBar({ children }: { children?: React.ReactNode }) {
         />
         {children}
       </div>
+      {note && <div className="mx-auto max-w-(--page-reading) px-7 pt-1 pb-3 sm:px-6">{note}</div>}
     </header>
+  );
+}
+
+/** "Renkler", "Türkçe": a pill that is night blue while on (approved sample, decision 0095). */
+function TopSwitch({ on, label, onToggle, testId }: { on: boolean; label: string; onToggle: () => void; testId: string }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={onToggle}
+      data-testid={testId}
+      className={cn(
+        'min-h-11 rounded-full px-3.5 text-ui font-semibold transition-colors duration-(--duration-micro)',
+        on ? 'bg-accent text-accent-fg' : 'bg-field text-fg hover:bg-field-hover',
+      )}
+    >
+      {label}
+    </button>
   );
 }
 
@@ -333,19 +375,41 @@ function GradedReader({ text }: { text: ReaderText }) {
  * when every sentence is above; null when the text is not on screen (the reader is closing).
  */
 function visibleOffset(tokens: TokenizedText): number | null {
+  const s = visibleSentence();
+  return s === null ? null : (tokens.sentences[s]?.start ?? 0);
+}
+
+/** Index of that sentence, in either language; null when the text is not on screen. */
+function visibleSentence(): number | null {
   const els = document.querySelectorAll<HTMLElement>('[data-s]');
   if (els.length === 0) return null;
+  const bar = topBar();
   // Sentences are in reading order, so their bottoms only grow: a binary search measures ~15
   // of them instead of every one above the screen (long texts on slow phones, B19).
   let lo = 0;
   let hi = els.length;
   while (lo < hi) {
     const mid = (lo + hi) >> 1;
-    if (els[mid]!.getBoundingClientRect().bottom > TOP_BAR) hi = mid;
+    if (els[mid]!.getBoundingClientRect().bottom > bar) hi = mid;
     else lo = mid + 1;
   }
-  if (lo < els.length) return tokens.sentences[Number(els[lo]!.dataset.s)]?.start ?? 0;
-  return tokens.sentences.at(-1)?.start ?? 0;
+  return Number((els[lo] ?? els[els.length - 1]!).dataset.s);
+}
+
+const holdSentence = () => {
+  const s = visibleSentence();
+  return s === null ? null : document.getElementById(`reader-s-${s}`);
+};
+
+/** What the line about the Turkish says, or null for no line. */
+function noteFor(o: { status: AnalysisStatus; own: boolean; missing: number; coloursMissing: boolean }): NoteState | null {
+  if (o.status === 'busy') return o.own ? 'busy' : null;
+  if (o.missing > 0) {
+    if (o.status === 'idle') return 'invite';
+    if (o.status === 'partial') return 'more';
+    if (o.status !== 'done') return o.status;
+  }
+  return o.coloursMissing ? 'colours' : null;
 }
 
 function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtras | null }) {
@@ -399,20 +463,62 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   const alwaysGuess = settings?.reader_always_guess === true;
   const [selection, setSelection] = useState<Selection | null>(null);
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const [showTr, setShowTr] = useState(false);
   const finished = text.finished_at !== null;
 
-  const translations = useMemo(() => {
-    if (!showTr || !sentenceRows) return null;
-    return tokens.paragraphs.map((p) => {
-      const parts: string[] = [];
-      for (let s = p.firstSentence; s < p.endSentence; s++) {
-        const tr = sentenceRows[s]?.tr.trim();
-        if (tr) parts.push(tr);
-      }
-      return parts.length ? parts.join(' ') : null;
-    });
-  }, [showTr, sentenceRows, tokens]);
+  // ---- Turkish and the parts of the sentences (decision 0095). "Türkçe" turns the text in its
+  // place and is off at every opening; "Renkler" is remembered on this device.
+  const [turkish, setTurkish] = useState(false);
+  const [openSentence, setOpenSentence] = useState<number | null>(null);
+  const [legendOpen, setLegendOpen] = useState(false);
+  const stored = useLiveQuery(() => analysedSentences(text.id), [text.id]);
+  const analysed = useMemo(
+    () => shownSentences(sentences, stored ?? new Map(), sentenceRows?.map((r) => r?.tr)),
+    [sentences, stored, sentenceRows],
+  );
+  const missing = useMemo(() => missingTurkish(sentences, analysed), [sentences, analysed]);
+  const anyParts = useMemo(() => analysed.some((a) => a?.parts), [analysed]);
+  const run = useAnalysis(text.id);
+  // Only the user's own text is sent for its Turkish; a library text comes with it.
+  const own = text.kind !== 'graded';
+  // The marks rest once there are colours to see in their place.
+  const coloured = prefs.colours && anyParts;
+  const note =
+    stored !== undefined && (turkish || prefs.colours)
+      ? noteFor({ status: run.status, own, missing, coloursMissing: prefs.colours && !anyParts })
+      : null;
+  // A library text opened before its colours were made: fetched again, nothing of the user's goes
+  // out. A text the user brought is never asked for here.
+  const { ask } = run;
+  const refresh = !own && prefs.colours && stored !== undefined && !anyParts;
+  useEffect(() => {
+    if (refresh) ask({ from: 0 });
+  }, [refresh, ask]);
+  // A text the app wrote gets its Turkish without a tap; when that was interrupted (the app was
+  // closed, no connection), once more at this opening.
+  const askedAgain = useRef(false);
+  const goOn = needsNoTap(text) && stored !== undefined && missing > 0;
+  useEffect(() => {
+    if (!goOn || askedAgain.current) return;
+    askedAgain.current = true;
+    ask({ from: 0 });
+  }, [goOn, ask]);
+  const askText = () => run.ask({ from: visibleSentence() ?? 0 });
+  const askSentence = (s: number) => run.ask({ from: s, max: SENTENCE_ASK });
+  const progress = { done: sentences.length - missing, total: sentences.length };
+  const toggleTurkish = () => {
+    setSelection(null);
+    setOpenSentence(null);
+    if (!turkish && own && missing > 0) askText();
+    setTurkish(!turkish);
+  };
+  const toggleColours = () => {
+    const on = !prefs.colours;
+    if (on && own && (missing > 0 || !anyParts)) askText();
+    if (on && !prefs.coloursExplained) setLegendOpen(true);
+    setPrefs({ colours: on, coloursExplained: prefs.coloursExplained || on });
+  };
+  const storedTitle = useLiveQuery(() => analysedTitle(text.id), [text.id]);
+  const titleTr = turkish ? (storedTitle ?? titleTurkish(text.title, analysed)) : null;
 
   // ---- encounters: once per note per text (recordReaderEncounters keeps the per-text list).
   // The knowledge model reloads when a card is added, so a word added while reading (from the
@@ -569,7 +675,7 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   const pressedWord = useRef(0);
   useEffect(() => {
     const onDown = (e: PointerEvent) => {
-      if ((e.target as Element | null)?.closest?.('[data-testid="reader-text"] [data-t]'))
+      if ((e.target as Element | null)?.closest?.('[data-testid="reader-text"] :is([data-t], [role="button"])'))
         pressedWord.current = Date.now();
     };
     // A key (Escape) always closes.
@@ -590,10 +696,12 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
     const active = document.activeElement;
     if (!active || active === document.body || active.closest('[role="dialog"]'))
       document
-        .querySelector<HTMLElement>('[data-testid="reader-text"] button[aria-expanded="true"]')
+        .querySelector<HTMLElement>('[data-testid="reader-text"] [aria-expanded="true"]')
         ?.focus({ preventScroll: true });
     setSelection(null);
+    setOpenSentence(null);
   }, []);
+  const onSentence = useCallback((s: number) => setOpenSentence((cur) => (cur === s ? null : s)), []);
   const onWord = useCallback(
     (i: number) => {
       const tok = tokens.tokens[i];
@@ -639,9 +747,27 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
         after: selection.end < sen.endToken && selection.end - selection.first < 6,
       },
       phrase,
-      translation: sentenceRows?.[first.sentence]?.tr ?? null,
     };
-  }, [selection, k, tokens, view, text.body, sentenceRows]);
+  }, [selection, k, tokens, view, text.body]);
+
+  // ---- the sentence of the sheet: the tapped word's, or the one tapped in the Turkish text.
+  const shown = selection ? tokens.tokens[selection.first]!.sentence : openSentence;
+  const inSentence = shown !== null && (turkish || prefs.view === 'sentence');
+  const shownMissing = inSentence && stored !== undefined && !analysed[shown];
+  // The open sentence has the same line and button in its sheet: once is enough.
+  const topNote = shownMissing ? null : note;
+  // Asked for once in this text, the next sentences need no tap of their own; the daily limit
+  // is not knocked on again.
+  const askedHere = run.status !== 'idle' && run.status !== 'limit' && run.status !== 'signin';
+  const askShown = useRef(askSentence);
+  useEffect(() => {
+    askShown.current = askSentence;
+  });
+  useEffect(() => {
+    if (shownMissing && askedHere && shown !== null) askShown.current(shown);
+    // Once per sentence shown: how the asking ends must not start it again.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown, shownMissing]);
 
   // ---- a daily story's target words, drawn in bold (İP8).
   const targets = useMemo(() => {
@@ -689,23 +815,28 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   const minutes = Math.round(text.read_ms / 60_000);
 
   // The tapped word stays in sight above its sheet (the sheet covers the lower part).
+  const held = selection
+    ? `[data-t="${selection.first}"]`
+    : openSentence !== null
+      ? `#reader-s-${openSentence}`
+      : null;
   useEffect(() => {
-    if (!selection) return;
+    if (!held) return;
     const id = requestAnimationFrame(() => {
-      const el = document.querySelector<HTMLElement>(`[data-t="${selection.first}"]`);
+      const el = document.querySelector<HTMLElement>(held);
       if (!el) return;
       const r = el.getBoundingClientRect();
-      if (r.bottom > window.innerHeight * 0.42)
-        window.scrollBy({ top: r.top - Math.max(TOP_BAR + 16, window.innerHeight * 0.22) });
+      // The sentence view is the taller of the two.
+      if (r.bottom > window.innerHeight * (inSentence ? 0.27 : 0.42))
+        window.scrollBy({ top: r.top - Math.max(topBar() + 16, window.innerHeight * (inSentence ? 0.12 : 0.22)) });
     });
     return () => cancelAnimationFrame(id);
-  }, [selection]);
+  }, [held, inSentence]);
 
   const toggleListen = () => {
     if (listen.current !== null) return listen.stop();
-    const from = selection
-      ? tokens.tokens[selection.first]!.sentence
-      : sentenceAt(tokens, visibleOffset(tokens) ?? offset.current);
+    const from =
+      shown ?? sentenceAt(tokens, visibleOffset(tokens) ?? offset.current);
     if (!listen.start(from)) toast({ title: t('reader.listen.noVoice'), tone: 'danger' });
   };
 
@@ -732,7 +863,18 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   const listening = listen.current !== null;
   return (
     <>
-      <TopBar>
+      <TopBar
+        note={
+          topNote && (
+            <AnalysisNote
+              state={topNote}
+              sending={own}
+              progress={missing > 0 ? progress : undefined}
+              onAsk={askText}
+            />
+          )
+        }
+      >
         <DropdownMenu
           label={t('reader.more')}
           trigger={
@@ -744,17 +886,10 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
             />
           }
           items={[
-            ...(sentenceRows
-              ? [
-                  {
-                    label: showTr ? t('reader.translation.hide') : t('reader.translation.show'),
-                    onSelect: () => setShowTr((v) => !v),
-                  },
-                ]
-              : []),
             ...(toAdd.length > 0
               ? [{ label: t('reader.summary.cta'), onSelect: () => setNewWordsOpen(true) }]
               : []),
+            { label: t('reader.top.legend'), onSelect: () => setLegendOpen(true) },
             { label: t('reader.options.open'), onSelect: () => setOptionsOpen(true) },
           ]}
         />
@@ -767,23 +902,42 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
           aria-pressed={listening}
           data-testid="reader-listen"
         />
+        <div className="ml-1 flex flex-wrap justify-end gap-1.5">
+          <TopSwitch
+            on={prefs.colours}
+            label={t('reader.top.colours')}
+            onToggle={toggleColours}
+            testId="reader-colours"
+          />
+          <TopSwitch
+            on={turkish}
+            label={t('reader.top.turkish')}
+            onToggle={toggleTurkish}
+            testId="reader-turkish"
+          />
+        </div>
       </TopBar>
 
+      <KeepPlace
+        stamp={`${turkish}|${coloured}|${topNote ?? ''}|${turkish || coloured ? missing : ''}|${prefs.size}`}
+        find={holdSentence}
+      />
       <article
         className={cn(
-          'mx-auto max-w-(--page-reading) px-7 pt-5 sm:px-6 sm:pt-10',
-          selection ? 'pb-[60dvh]' : 'pb-[max(3rem,env(safe-area-inset-bottom))]',
+          // KeepPlace holds the place itself; the browser's own anchoring would move it twice.
+          'mx-auto max-w-(--page-reading) px-7 pt-5 [overflow-anchor:none] sm:px-6 sm:pt-10',
+          shown !== null ? 'pb-[72dvh]' : 'pb-[max(3rem,env(safe-area-inset-bottom))]',
         )}
       >
         <h1
-          lang="en"
+          lang={titleTr ? 'tr' : 'en'}
           className={cn(
             'font-serif font-normal text-balance text-ink [overflow-wrap:anywhere]',
             // A long article headline takes the smaller size, so it stays two or three lines.
-            text.title.length > 40 ? 'text-sheet' : 'text-page',
+            (titleTr ?? text.title).length > 40 ? 'text-sheet' : 'text-page',
           )}
         >
-          {text.title}
+          {titleTr ?? text.title}
         </h1>
         <p className="mt-3 mb-7 text-ui text-fg-muted">
           {t('reader.words', { count: words })}
@@ -800,11 +954,24 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
           )}
         </p>
 
-        {highlight && <FirstLegend />}
+        {highlight && !turkish && !coloured && <FirstLegend />}
 
         {text.story && <StoryGlossary story={text.story} />}
 
-        {text.body.trim() ? (
+        {!text.body.trim() ? (
+          <p className="text-body text-fg-muted">{t('reader.emptyBody')}</p>
+        ) : turkish ? (
+          <TurkishBody
+            text={tokens}
+            sentences={sentences}
+            analysed={analysed}
+            coloured={coloured}
+            open={openSentence}
+            speaking={listen.current}
+            onSentence={onSentence}
+            fontScale={TEXT_SCALE[prefs.size]}
+          />
+        ) : (
           <ReaderBody
             body={text.body}
             text={tokens}
@@ -815,10 +982,9 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
             fontScale={TEXT_SCALE[prefs.size]}
             onWord={onWord}
             targets={targets}
-            translations={translations}
+            coloured={coloured ? analysed : null}
+            marked={inSentence ? shown : null}
           />
-        ) : (
-          <p className="text-body text-fg-muted">{t('reader.emptyBody')}</p>
         )}
 
         {text.story && <StoryEnd story={text.story} />}
@@ -925,6 +1091,26 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
 
       <WordSheet
         pick={pick}
+        view={prefs.view}
+        onView={(next) => {
+          setPrefs({ view: next });
+          if (next === 'sentence' && shown !== null && !analysed[shown]) askSentence(shown);
+        }}
+        sentence={
+          shown === null || (selection && !pick)
+            ? null
+            : {
+                en: sentences[shown] ?? '',
+                analysed: analysed[shown] ?? null,
+                note: (
+                  <AnalysisNote
+                    state={noteFor({ status: run.status, own, missing: 1, coloursMissing: false }) ?? 'error'}
+                    sending={own}
+                    onAsk={() => askSentence(shown)}
+                  />
+                ),
+              }
+        }
         glosses={textGlosses}
         voice={voice}
         alwaysGuess={alwaysGuess}
@@ -944,6 +1130,17 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
         words={toAdd}
         glosses={textGlosses}
       />
+
+      <Sheet open={legendOpen} onOpenChange={setLegendOpen} title={t('reader.top.legend')}>
+        <div className="flex flex-col gap-5 pb-1">
+          <p className="text-body text-fg">{t('reader.colours.intro')}</p>
+          <PartLegend />
+          <p className="text-meta text-fg-muted">{t('reader.colours.later')}</p>
+          <Button size="lg" fullWidth onClick={() => setLegendOpen(false)}>
+            {t('reader.colours.ok')}
+          </Button>
+        </div>
+      </Sheet>
 
       <Sheet open={optionsOpen} onOpenChange={setOptionsOpen} title={t('reader.options.title')}>
         <div className="flex flex-col gap-6 pb-1">

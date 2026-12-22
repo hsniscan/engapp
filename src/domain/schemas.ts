@@ -18,6 +18,8 @@ import type {
   UserContent,
   WeeklyReport,
 } from './types';
+import { sentencePartSchema, sentencePartsSchema } from '../../supabase/functions/_shared/analysis-contract';
+import type { StoredParts, UserSentences } from './sentenceAnalysis';
 import { MAX_TEXT_CHARS, READING_OFFSET_MAX, TEXT_KINDS, type EncounterRow, type ReaderText } from './texts';
 
 const millis = z.number().int();
@@ -62,6 +64,13 @@ export const noteSchema: z.ZodType<Note> = z.object({
   level_override: z.enum(['A1', 'A2', 'B1', 'B2', 'C1', 'C2']).nullable().default(null),
 });
 
+// A long sentence is asked for in pieces: its parts are many more than one answer's.
+const storedPartListSchema = z.array(sentencePartSchema).min(1).max(1000);
+const storedPartsSchema: z.ZodType<StoredParts> = z.object({
+  k: z.string().min(1).max(40),
+  parts: storedPartListSchema,
+});
+
 export const senseSchema: z.ZodType<Sense> = z.object({
   ...synced,
   note_id: id,
@@ -74,6 +83,8 @@ export const senseSchema: z.ZodType<Sense> = z.object({
   source_sentence: z.string().nullable(),
   // Absent in backups and server rows from before the column existed.
   source_sentence_tr: z.string().nullable().default(null),
+  // v0.7 (decision 0095); optional, not defaulted (older backups keep their checksum).
+  source_sentence_parts: storedPartsSchema.nullish().catch(null),
   span: z.tuple([z.number().int(), z.number().int()]).nullable(),
   source_id: id.nullable(),
 });
@@ -301,6 +312,7 @@ export const lexiconExampleSchema: z.ZodType<LexiconExample> = z.object({
     .nullable()
     .optional()
     .catch(null),
+  parts: sentencePartsSchema.nullish().catch(null),
 });
 
 /** decks.filter is kept as raw JSON here; domain/deckFilter.ts parses it for evaluation. */
@@ -460,4 +472,21 @@ export const encounterRowSchema: z.ZodType<EncounterRow> = z.object({
   source: z.enum(['review', 'reader', 'story']),
   n: z.number().int().min(0),
   device_id: z.string().min(1).max(100),
+});
+
+// ------------------------------------------------------------------ v0.7 sentences (decision 0095)
+
+/** A chunk of analysed sentences of one of the user's texts; bad parts only drop the parts. */
+export const userSentencesSchema: z.ZodType<UserSentences> = z.object({
+  ...synced,
+  text_id: id,
+  sentences: z
+    .array(
+      z.object({
+        en: z.string().min(1).max(20_000),
+        tr: z.string().min(1).max(40_000),
+        parts: storedPartListSchema.nullable().catch(null),
+      }),
+    )
+    .max(50),
 });

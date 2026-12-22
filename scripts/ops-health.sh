@@ -2,7 +2,8 @@
 # Prints public.ops_health() (migration 20261103000400, decision 0060), and once deployed
 # public.ops_storage_health() (20261106000510, decision 0075) and public.ops_health_reliability()
 # (20261106000620, decision 0076: backup age, pg_cron's GitHub dispatches, users' errors,
-# edge-function failures, AI fallbacks and quota refusals). Fails when a check says 'fail', so
+# edge-function failures, AI fallbacks and quota refusals) and public.ops_parts_health()
+# (20261223000100, decision 0095: the sentence-parts job and its trial). Fails when a check says 'fail', so
 # the workflow run turns red and GitHub e-mails the owner. 'warn' rows become workflow warnings,
 # except the checks in ESCALATE (default: db_size), whose warning e-mails too.
 # DB_URL_FILE: the file scripts/supabase-db-url.sh wrote. The run log of a public repository is
@@ -12,7 +13,7 @@ set -euo pipefail
 ESCALATE="${ESCALATE:-db_size}"
 url="$(cat "$DB_URL_FILE")"
 sql='select check_name, status, detail from public.ops_health()'
-for fn in ops_storage_health ops_health_reliability; do
+for fn in ops_storage_health ops_health_reliability ops_parts_health; do
   has=$(PGCONNECT_TIMEOUT=15 psql "$url" -v ON_ERROR_STOP=1 -qAt \
     -c "select to_regprocedure('public.${fn}()') is not null")
   if [ "$has" = "t" ]; then

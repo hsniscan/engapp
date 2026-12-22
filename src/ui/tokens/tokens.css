@@ -97,6 +97,17 @@
   --hero-action-fg: light-dark(#1b2547, #1b2547);
   --streak-flame: light-dark(#f0c36d, #f0c36d);
 
+  /* Parts of a sentence, the same colour in English and Turkish (ADR 0095): özne, yüklem, nesne,
+     yer ve yön, zaman ve durum. Backgrounds only, pale on purpose. Hue alone does not tell them
+     apart for everyone: özne and yer ve yön are darker, zaman ve durum is the lightest, so every
+     two differ by ΔE ≥ 8 also with protan, deutan and tritan sight, and the body text (--fg)
+     keeps at least 7:1 on each. scripts/check-contrast.ts checks both. */
+  --part-s: light-dark(#c5d1ff, #294490);
+  --part-v: light-dark(#ffd9ce, #63322d);
+  --part-o: light-dark(#fff0b8, #503d11);
+  --part-y: light-dark(#e8d2ef, #563a70);
+  --part-z: light-dark(#dcf8ff, #1e4054);
+
   /* Brand: the stress tick on the logo tile */
   --logo-tick: light-dark(#aebcec, #aebcec);
 

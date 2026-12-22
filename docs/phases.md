@@ -3,7 +3,7 @@
 Where the product stands, release by release. The plan for v0.1 is `docs/plan-v0.1.md`; later
 releases are described by their decision records in `docs/decisions/` (the "Decisions" column
 gives the approximate range; each record names its release).
-Current version: **0.6.0** (`package.json`).
+Current version: **0.7.0** (`package.json`).
 
 ## Releases
 
@@ -18,9 +18,7 @@ Current version: **0.6.0** (`package.json`).
 | v0.5.2 | Çam | 2026-11-02 (#28) | Review fixes and the redesign of every screen on the "Çam" design system; on-demand AI pictures and sentences removed; server hardening | 0060–0070 |
 | v0.5.3 | Öğren ve doldur | 2026-11-06 (#31) | Study ladder and rescue path, first run, library audio and levels, example sentences and phrases | 0071–0077 |
 | v0.6.0 | Gece | 2026-12-22 | Turkish-learner level corrections, daily study is word study only, deck session size, browser-review fixes; pictures removed; every screen in the "Gece" look, three places, two answers | 0078–0094 |
-
-After v0.6.0 (no version bump): the pictures and everything that made them deleted from the server
-(decision 0093).
+| v0.7.0 | Cümle | 2026-12-22 | Turkish of every text in its place, sentence parts coloured alike in both languages, "Cümle yapısı" practice, missing Turkish of card sentences | 0093, 0095 |
 
 ## Open
 

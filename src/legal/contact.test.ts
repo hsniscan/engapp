@@ -36,3 +36,12 @@ describe('contact', () => {
     });
   }
 });
+
+describe('what sends a text of the user to the AI (decision 0095)', () => {
+  it('both policies name every button that does', () => {
+    for (const doc of [privacyTr, privacyEn]) {
+      const text = JSON.stringify(doc);
+      for (const button of ['Türkçe', 'Renkler', 'Cümle']) expect(text).toContain(`\\"${button}\\"`);
+    }
+  });
+});

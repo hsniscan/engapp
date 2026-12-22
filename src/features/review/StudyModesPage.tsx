@@ -1,5 +1,6 @@
 // "Çalış" (ADR 0092): the daily study, Kelime çalışma, on one pale field with the one button;
-// Üretim, Boşluk doldurma and Dikte follow under "Ekstra çalışma" as plain rows (ADR 0079). The
+// Üretim, Boşluk doldurma, Dikte and Cümle yapısı (ADR 0095) follow under "Ekstra çalışma" as
+// plain rows (ADR 0079). The
 // numbers are Bugün's (ADR 0055). "Dikte" is listed only when this device can read the example
 // sentences. A new user with no words gets an empty state instead of a start button.
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -13,6 +14,7 @@ import { openAddSheet } from '@/features/add/addSheetStore';
 import { READY_DECKS_HREF } from '@/features/decks/deckUi';
 import { Button, buttonClasses, Card, EmptyState, ListGroup, PageFrame, Skeleton } from '@/ui';
 import { reconcileDictationCards } from '@/data/dictation';
+import { PartsRow } from '@/features/parts/PartsRow';
 import { useAppSettings } from '@/features/settings/useAppSettings';
 import { useNow } from '@/features/settings/useNow';
 import { formatClock } from '@/features/stats/format';
@@ -142,19 +144,20 @@ export function StudyModesPage() {
               </>
             )}
           </Card>
-          {study.extraModes.length > 0 && (
-            <section aria-labelledby="study-extra-title">
-              <h2 id="study-extra-title" className="px-2 text-body font-semibold text-fg">
-                {t('extraStudy.title')}
-              </h2>
-              <p className="mt-0.5 px-2 text-ui text-fg-muted">{t('extraStudy.body')}</p>
-              <ListGroup plain aria-labelledby="study-extra-title" className="mt-2">
-                {study.extraModes.map((m) => (
+          <section aria-labelledby="study-extra-title">
+            <h2 id="study-extra-title" className="px-2 text-body font-semibold text-fg">
+              {t('extraStudy.title')}
+            </h2>
+            <p className="mt-0.5 px-2 text-ui text-fg-muted">{t('extraStudy.body')}</p>
+            <ListGroup plain aria-labelledby="study-extra-title" className="mt-2">
+              {[
+                ...study.extraModes.map((m) => (
                   <ModeRow key={m} mode={m} count={counts[m]} testId={`study-mode-${m}`} />
-                ))}
-              </ListGroup>
-            </section>
-          )}
+                )),
+                <PartsRow key="parts" />,
+              ]}
+            </ListGroup>
+          </section>
         </div>
       ) : (
         <Card aria-busy="true" padding="lg">

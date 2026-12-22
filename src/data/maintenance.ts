@@ -34,6 +34,7 @@ import {
   weeklyReportSchema,
   readerTextSchema,
   encounterRowSchema,
+  userSentencesSchema,
 } from '../domain/schemas';
 import {
   type Card,
@@ -46,6 +47,8 @@ import {
   type Settings,
   type WeeklyReport,
 } from '../domain/types';
+import type { ReaderText } from '../domain/texts';
+import type { UserSentences } from '../domain/sentenceAnalysis';
 import { emptyFsrs } from '../domain/fsrs';
 import { db, STAGE_RULE_NOTICE_KEY } from './db';
 import { compactGuestOutbox, compactOutbox } from './outbox';
@@ -70,6 +73,7 @@ const MUTABLE: MutableTable[] = [
   'known_terms',
   'texts',
   'encounters',
+  'user_sentences',
 ];
 const allSyncedTables = () => [
   db.content_feedback,
@@ -87,6 +91,7 @@ const allSyncedTables = () => [
   db.weekly_reports,
   db.texts,
   db.encounters,
+  db.user_sentences,
 ];
 
 // ------------------------------------------------------------------ recompute
@@ -299,6 +304,7 @@ const rowSchemas = {
   weekly_reports: weeklyReportSchema,
   texts: readerTextSchema,
   encounters: encounterRowSchema,
+  user_sentences: userSentencesSchema,
 } satisfies Record<MutableTable | InsertOnlyRemote, z.ZodType>;
 
 /**
@@ -319,6 +325,7 @@ export async function applyRemoteRows(
   await writeTx([...allSyncedTables(), db.report_drafts], now, async (w) => {
     const touchedCards = new Set<Id>();
     const touchedTerms = new Set<string>();
+    const textsTouched = new Set<Id>();
     // New FSRS parameters from another device (v0.3 İP4): every card is replayed with them.
     let paramsChanged = false;
     for (const table of [
@@ -402,15 +409,40 @@ export async function applyRemoteRows(
           paramsChanged = true;
         }
         if (table === 'cards') touchedCards.add(row.id);
+        if (table === 'texts' && (merged as ReaderText).deleted_at !== null) textsTouched.add(row.id);
+        if (table === 'user_sentences') textsTouched.add((row as UserSentences).text_id);
         if (table === 'notes') touchedTerms.add((row as Note).term_norm);
       }
     }
+    if (textsTouched.size) await buryOrphanSentences(w, textsTouched);
     result.recomputedCards = await recomputeCardsIn(w, paramsChanged ? 'all' : touchedCards);
     await flagDuplicates(w, touchedTerms);
   });
   if (logsArrived) await rebuildDailyActivity(now);
   if (gradedWithoutBody.length) await fillGradedBodies(gradedWithoutBody);
   return result;
+}
+
+/**
+ * Sentences whose text is deleted on this device go with it (decision 0095): the text was deleted
+ * by an app version that does not know them, they arrived after the deletion, or a restored
+ * backup deleted the text without knowing them. Stamped just after their own HLC: when the text
+ * and its sentences are brought back somewhere ("Geri al"), that is later and wins.
+ */
+async function buryOrphanSentences(w: SyncWriter, textIds: Iterable<Id> | 'all'): Promise<void> {
+  const rows =
+    textIds === 'all'
+      ? await db.user_sentences.toArray()
+      : await db.user_sentences.where('text_id').anyOf([...new Set(textIds)]).toArray();
+  const live = rows.filter((r) => r.deleted_at === null);
+  if (live.length === 0) return;
+  const deletedAt = new Map<Id, Millis>();
+  for (const t of await db.texts.bulkGet([...new Set(live.map((r) => r.text_id))]))
+    if (t && t.deleted_at !== null) deletedAt.set(t.id, t.deleted_at);
+  await w.putManyDerived(
+    'user_sentences',
+    live.flatMap((r) => (deletedAt.has(r.text_id) ? [{ ...r, deleted_at: deletedAt.get(r.text_id)! }] : [])),
+  );
 }
 
 /**
@@ -496,6 +528,7 @@ async function readTables(): Promise<BackupTables> {
     weekly_reports: await db.weekly_reports.toArray(),
     texts: await db.texts.toArray(),
     encounters: await db.encounters.toArray(),
+    user_sentences: await db.user_sentences.toArray(),
   }));
 }
 
@@ -649,7 +682,7 @@ async function restoreBackupNow(
   const terms = new Set<string>();
   for (const table of MUTABLE) {
     // content_feedback / user_content (before schema_version 5), decks (before 7),
-    // known_terms (before 8) and texts / encounters (before 11) are absent in older files:
+    // known_terms (before 8), texts / encounters (before 11) and user_sentences (before 12) are absent in older files:
     // such a file says nothing about them, so overwrite leaves the local rows alone.
     const fromFile = tables[table] as MutableRows[MutableTable][] | undefined;
     const incoming = fromFile ?? [];
@@ -704,6 +737,8 @@ async function restoreBackupNow(
       }
     }
   }
+
+  await writeTx([db.texts, db.user_sentences], now, (w) => buryOrphanSentences(w, 'all'));
 
   for (const chunk of chunks(tables.review_logs, chunkSize)) {
     await writeTx([db.review_logs], now, async (w) => {

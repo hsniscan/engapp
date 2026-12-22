@@ -22,6 +22,9 @@ export const MARK_CLASS: Record<WordMark, string> = {
 /** The chosen word, in place of its mark. */
 export const SELECTED_CLASS = `${BOX} bg-accent text-accent-fg`;
 
+/** The same on a coloured part, where the word is inline text. */
+export const SELECTED_INLINE_CLASS = 'rounded-sm bg-accent px-1 py-0.5 text-accent-fg';
+
 /** The hidden description each marked word points at (aria-describedby). */
 export const MARK_DESCRIPTION_ID = {
   new: 'reader-mark-new',

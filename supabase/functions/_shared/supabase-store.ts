@@ -167,6 +167,17 @@ export class SupabaseAiStore implements AiStore {
     check(await this.db.rpc('ai_refund', { p_user: userId }), 'ai_refund');
   }
 
+  async consumeOwn(userId: string, feature: string, limit: number): Promise<UsageResult> {
+    return check(
+      await this.db.rpc('ai_consume_own', { p_user: userId, p_feature: feature, p_limit: limit }),
+      'ai_consume_own',
+    ) as UsageResult;
+  }
+
+  async refundOwn(userId: string, feature: string): Promise<void> {
+    check(await this.db.rpc('ai_refund_own', { p_user: userId, p_feature: feature }), 'ai_refund_own');
+  }
+
   async findTerms(norms: string[]): Promise<LexTerm[]> {
     if (norms.length === 0) return [];
     return check(

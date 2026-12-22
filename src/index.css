@@ -74,6 +74,11 @@
   --color-hero-action: var(--hero-action);
   --color-hero-action-fg: var(--hero-action-fg);
   --color-streak-flame: var(--streak-flame);
+  --color-part-s: var(--part-s);
+  --color-part-v: var(--part-v);
+  --color-part-o: var(--part-o);
+  --color-part-y: var(--part-y);
+  --color-part-z: var(--part-z);
   --color-stage-new: var(--stage-new);
   --color-stage-learning: var(--stage-learning);
   --color-stage-consolidating: var(--stage-consolidating);

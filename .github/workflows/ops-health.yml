@@ -78,7 +78,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          for wf in db-backup.yml ops-health.yml level-jobs.yml graded.yml word-bank.yml tts-pregen.yml; do
+          for wf in db-backup.yml ops-health.yml level-jobs.yml graded.yml sentence-parts.yml word-bank.yml tts-pregen.yml; do
             gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$wf/enable" >/dev/null \
               || echo "::warning::Could not switch $wf on"
           done

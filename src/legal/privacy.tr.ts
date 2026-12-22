@@ -57,7 +57,7 @@ export const privacyTr: LegalDocument = {
             'seviye testi sonuçların, bildiğin kelimeler, haftalık rapor özetlerin (sayılar ve varsa AI yorumu);',
             'ayarların: saat dilimi, günün başlangıç saati, seviye, ilgi alanların, hedeflerin, bildirim tercihin;',
             'içe aktardığın kaynakların adı, dosya adı ve sayfa sayısı (bu kaynak listesinde metnin kendisi tutulmaz);',
-            'kaydettiğin okuma metinleri: yapıştırdığın, PDF\'den, bağlantıdan (makale), altyazı dosyasından ya da fotoğraftan aldığın metinlerin tamamı, başlıkları ve varsa kaynak adresleri, okuma ilerlemen, okuma süren ve metne verdiğin geri bildirim; Bugünün hikâyeleri ve kütüphane metinlerindeki okuma durumun da bunlara dahildir;',
+            'kaydettiğin okuma metinleri: yapıştırdığın, PDF\'den, bağlantıdan (makale), altyazı dosyasından ya da fotoğraftan aldığın metinlerin tamamı, başlıkları ve varsa kaynak adresleri, okuma ilerlemen, okuma süren ve metne verdiğin geri bildirim; Bugünün hikâyeleri, kütüphane metinlerindeki okuma durumun ve metinlerinin istediğin Türkçesi de bunlara dahildir;',
             'okurken ve çalışırken kelimelerinle günde kaç kez karşılaştığının sayıları.',
           ],
         },
@@ -72,6 +72,9 @@ export const privacyTr: LegalDocument = {
         },
         {
           p: '**Bugünün hikâyesi.** Hikâye istediğinde sunucuya yalnızca o günün 5–8 kelimesi (kartlarındaki sözlük biçimleriyle), seviyen, seçtiğin okuma zorluğu ve en fazla üç ilgi alanın gider; metinlerin, cümlelerin ve anlamların gitmez. Sunucu hikâyeyi Anthropic Claude ile yazdırır, sana gönderir ve saklamaz; yalnızca günde kaç hikâye istediğin sayılır. Hikâye senin metnin olarak cihazına kaydedilir ve yalnızca kendi hesabınla eşitlenir.',
+        },
+        {
+          p: '**Metinlerin ve kart cümlelerin Türkçesi.** Kendi eklediğin bir metnin cümleleri ve başlığı, yalnızca o metinde "Türkçe", "Renkler" ya da "Cümle" seçeneğine dokunduğunda; kartlarındaki cümleler (varsa Türkçeleriyle), yalnızca "Türkçe ve renkleri hazırla" dediğinde; uygulamanın senin için yazdığı hikâye ve metinlerin cümleleri ve başlığı ise yazıldıktan hemen sonra (yarıda kaldıysa metni açtığında), Türkçeleri ve cümle ögeleri çıkarılsın diye sunucumuza ve oradan Anthropic Claude\'a (Claude kullanılamadığında Google Gemini\'ye) gider. Cümlelerle birlikte adın, metnin kaynağı ya da kartın gönderilmez; sunucu bu istekte cümleleri saklamaz. Sonuç senin verin olarak cihazına kaydedilir, yalnızca kendi hesabınla eşitlenir, metni ya da kartı silince silinir ve ortak tablolara yazılmaz. Kütüphane metinlerinin Türkçesi hazır gelir; onlar için bir şey gönderilmez.',
         },
         {
           p: '**Kullanım sayaçları.** Günlük AI ve sesli okuma hakkını uygulamak için gün başına kaç çağrı yaptığın sayılır.',
@@ -125,7 +128,7 @@ export const privacyTr: LegalDocument = {
             "**Supabase** (veritabanı, giriş, sunucu fonksiyonları): hesabın ve öğrenme verilerin. Sunucular Avrupa Birliği'nde, İrlanda bölgesindedir.",
             '**Cloudflare** (web sitesinin barındırılması): uygulama dosyalarını sunarken IP adresin ve tarayıcı bilgin gibi teknik bağlantı verilerini işler. **Cloudflare R2** (dosya deposu): ortak sözlüğün ses dosyaları ve veritabanının şifrelenmiş yedekleri.',
             '**Google**: Google ile giriş; profil fotoğrafın Google\'ın sunucusundan yüklenir. **Google ML Kit** (yalnızca Android uygulamasında "Fotoğraftan metin" kullanınca): yukarıda anlatılan kullanım ve performans bilgisi; fotoğraf ve metin gönderilmez. **Google Gemini** (AI yedeği ve sesli okuma): Claude\'un aylık bütçesi dolduğunda ya da Claude yanıt vermediğinde, aşağıda Claude için sayılan aynı AI istekleri Gemini ile işlenir; hazır ses dosyası olmayan, sesli okunacak kelime ya da cümle de Gemini\'ye gider.',
-            "**Anthropic Claude** (AI): kart çıkarmak için gönderdiğin metin parçaları, elle eklediğin kelime, temalara ayırma için kelimelerin ve kısa İngilizce tanımları, haftalık rapor yorumu için yalnızca sayılar. **Anthropic Claude** (Bugünün hikâyesi): yalnızca yukarıda sayılan kelime listesi, seviye, zorluk ve ilgi alanları.",
+            "**Anthropic Claude** (AI): kart çıkarmak için gönderdiğin metin parçaları, elle eklediğin kelime, temalara ayırma için kelimelerin ve kısa İngilizce tanımları, haftalık rapor yorumu için yalnızca sayılar, Türkçesi ve cümle ögeleri için yukarıda anlatılan cümleler. **Anthropic Claude** (Bugünün hikâyesi): yalnızca yukarıda sayılan kelime listesi, seviye, zorluk ve ilgi alanları.",
             '**Tarayıcıların bildirim servisleri** (Google, Mozilla, Apple, Microsoft): web bildirimlerini açtıysan, şifreli hatırlatma metni ("Bugün 12 kart çalışmaya hazır" gibi).',
           ],
         },
@@ -175,7 +178,7 @@ export const privacyTr: LegalDocument = {
           ],
         },
         {
-          p: 'Silinenler: kartların ve kelimelerin, okuma metinlerin ve karşılaşma sayıların, çalışma geçmişin ve istatistiklerin, ayarların, raporların, hata raporların, bildirim kayıtların, AI önbelleğin, AI ve eşitleme sayaçların, aylık AI harcama tutarın, eski sürümlerdeki görsel cevapların ve seçimlerin (yöneticiysen yönetici kaydın da), ardından hesabının kendisi. Silme geri alınamaz; istersen önce **Profil → Ayarlar → Yedek ve veri** bölümünden JSON yedeğini indir.',
+          p: 'Silinenler: kartların ve kelimelerin, okuma metinlerin, onların Türkçesi ve karşılaşma sayıların, çalışma geçmişin ve istatistiklerin, ayarların, raporların, hata raporların, bildirim kayıtların, AI önbelleğin, AI ve eşitleme sayaçların, aylık AI harcama tutarın, eski sürümlerdeki görsel cevapların ve seçimlerin (yöneticiysen yönetici kaydın da), ardından hesabının kendisi. Silme geri alınamaz; istersen önce **Profil → Ayarlar → Yedek ve veri** bölümünden JSON yedeğini indir.',
         },
         {
           p: 'Misafir modundaki veriler yalnızca cihazındadır: **Profil → Ayarlar → Hesap ve eşitleme → Bu cihazdaki verileri sil** ile ya da uygulamayı kaldırarak silebilirsin.',

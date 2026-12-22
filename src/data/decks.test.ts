@@ -283,6 +283,8 @@ describe('Dexie v8 upgrade', () => {
       'cards',
       'texts',
       'encounters',
+      'senses',
+      'user_sentences',
     ]);
     d.close();
     await d.delete();

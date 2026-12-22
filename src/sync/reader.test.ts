@@ -1,11 +1,16 @@
 // The reader's synced tables (texts → user_texts, encounters → user_encounters; decision 0043)
 // through the sync engine and the data layer. FakeServer mirrors 20261101000100_reader.sql.
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   addNoteWithSenses,
+  analysedSentences,
   answerCard,
   db,
   deleteText,
+  editSense,
+  fillCardTurkish,
+  setAnalyseForTests,
+  setPullForTests,
   getEncounterSummary,
   getSettings,
   getText,
@@ -20,6 +25,9 @@ import {
   setTextFinished,
   updateSettings,
 } from '@/data';
+import { applyRemoteRows } from '@/data/maintenance';
+import { writeTx } from '@/data/writer';
+import { encodeHlc } from '@/domain/hlc';
 import { CardState, Rating, type Card } from '@/domain/types';
 import { resetDb } from '@/test/db';
 import { localTableName, serverTableName } from './api';
@@ -50,6 +58,151 @@ const sync = (server: FakeServer, now: number) => runSync(server, { now: () => n
 let server: FakeServer;
 beforeEach(() => {
   server = new FakeServer(USER);
+});
+
+describe('the fill of card sentences and real edits (decision 0095)', () => {
+  const answer = (tr: string) =>
+    setAnalyseForTests(async (req) => ({
+      prompt_version: 'v', model: 'm', usage: null,
+      sentences: req.sentences.map((s) => ({ i: s.i, tr: s.tr ?? tr, parts: null })),
+    }));
+  // The fill runs on the real clock: after B's edit (T + 3 min), before the syncs that follow.
+  beforeEach(() => void vi.useFakeTimers({ toFake: ['Date'], now: T + 3.5 * MIN }));
+  afterEach(() => {
+    vi.useRealTimers();
+    setAnalyseForTests(null);
+    setPullForTests(null);
+  });
+  const card = () =>
+    addNoteWithSenses({ term: 'walk', senses: [{ meaning_tr: 'yürümek', source_sentence: 'I went for a walk.' }] }, T);
+  const sense = async () => (await db.senses.toArray())[0]!;
+
+  it('an edit made on another device before the fill, but not synced yet, wins', async () => {
+    let a = await newDevice('dev-a');
+    a = await onDevice(a, async () => {
+      await card();
+      await sync(server, T + MIN);
+    });
+    let b = await newDevice('dev-b');
+    b = await onDevice(b, async () => {
+      await sync(server, T + 2 * MIN);
+      // Offline: a corrected meaning and an own translation.
+      await editSense((await sense()).id, { meaning_tr: 'yürüyüş', source_sentence_tr: 'Kendi çevirim.' }, T + 3 * MIN);
+    });
+    a = await onDevice(a, async () => {
+      answer('Yürüyüşe çıktım.');
+      setPullForTests(async () => {});
+      expect(await fillCardTurkish()).toBe('done');
+      expect((await sense()).source_sentence_tr).toBe('Yürüyüşe çıktım.');
+      await sync(server, T + 4 * MIN);
+      expect(await db.outbox.count()).toBe(0);
+    });
+    b = await onDevice(b, async () => {
+      await sync(server, T + 5 * MIN);
+      expect(await sense()).toMatchObject({ meaning_tr: 'yürüyüş', source_sentence_tr: 'Kendi çevirim.' });
+    });
+    await onDevice(a, async () => {
+      await sync(server, T + 6 * MIN);
+      expect(await sense()).toMatchObject({ meaning_tr: 'yürüyüş', source_sentence_tr: 'Kendi çevirim.' });
+    });
+    void b;
+  });
+
+  it('without another edit the fill reaches the other device', async () => {
+    let a = await newDevice('dev-a');
+    a = await onDevice(a, async () => {
+      await card();
+      await sync(server, T + MIN);
+    });
+    let b = await newDevice('dev-b');
+    b = await onDevice(b, () => sync(server, T + 2 * MIN).then(() => {}));
+    await onDevice(a, async () => {
+      answer('Yürüyüşe çıktım.');
+      setPullForTests(async () => {});
+      await fillCardTurkish();
+      await sync(server, T + 4 * MIN);
+    });
+    await onDevice(b, async () => {
+      await sync(server, T + 5 * MIN);
+      expect((await sense()).source_sentence_tr).toBe('Yürüyüşe çıktım.');
+    });
+  });
+
+  it('pulls before it asks: what another device filled in is not paid for again', async () => {
+    let a = await newDevice('dev-a');
+    a = await onDevice(a, async () => {
+      await card();
+      await sync(server, T + MIN);
+    });
+    const b = await newDevice('dev-b');
+    await onDevice(b, async () => {
+      await sync(server, T + 2 * MIN);
+      await editSense((await sense()).id, { source_sentence_tr: 'Kendi çevirim.' }, T + 3 * MIN);
+      await sync(server, T + 3 * MIN);
+    });
+    await onDevice(a, async () => {
+      setAnalyseForTests(async () => Promise.reject(new Error('must not ask')));
+      setPullForTests(async () => void (await sync(server, T + 4 * MIN)));
+      expect(await fillCardTurkish()).toBe('done');
+      expect((await sense()).source_sentence_tr).toBe('Kendi çevirim.');
+    });
+  });
+});
+
+describe('user_sentences (decision 0095)', () => {
+  const analysed = (textId: string) => ({ text_id: textId, sentences: [{ en: 'I went for a walk.', tr: 'Yürüyüşe çıktım.', parts: null }] });
+  const add = (textId: string, now: number) =>
+    writeTx([db.user_sentences], now, (w) => w.put('user_sentences', { ...w.base(), ...analysed(textId) }));
+
+  it('reach the user’s other device, and go everywhere when the text is deleted', async () => {
+    let a = await newDevice('dev-a');
+    let id = '';
+    a = await onDevice(a, async () => {
+      id = await saveText({ kind: 'paste', title: 'Walk', body: 'I went for a walk.' }, T);
+      await add(id, T + 1);
+      await sync(server, T + MIN);
+      expect(await db.outbox.count()).toBe(0);
+    });
+    let b = await newDevice('dev-b');
+    b = await onDevice(b, async () => {
+      await sync(server, T + 2 * MIN);
+      expect((await analysedSentences(id)).get(0)?.tr).toBe('Yürüyüşe çıktım.');
+      await deleteText(id, T + 3 * MIN);
+      await sync(server, T + 4 * MIN);
+    });
+    await onDevice(a, async () => {
+      await sync(server, T + 5 * MIN);
+      expect((await db.user_sentences.toArray()).map((r) => r.deleted_at !== null)).toEqual([true]);
+    });
+    void b;
+  });
+
+  it('a row that arrives after its text was deleted here is deleted too, and an undo still wins', async () => {
+    await newDevice('dev-a');
+    const id = await saveText({ kind: 'paste', title: 'Walk', body: 'I went for a walk.' }, T);
+    await add(id, T + 1);
+    const row = (await db.user_sentences.toArray())[0]!;
+    await deleteText(id, T + 2);
+    await db.user_sentences.clear();
+    await applyRemoteRows({ user_sentences: [row] }, T + 60 * MIN);
+    const gone = (await db.user_sentences.toArray())[0]!;
+    expect(gone.deleted_at).toBe(T + 2);
+    // Stamped just after the row itself, so a restore made elsewhere since then is later.
+    expect(gone.hlc > row.hlc).toBe(true);
+    expect(gone.hlc < encodeHlc({ ms: T + 3, counter: 0, node: '' })).toBe(true);
+  });
+
+  it('wait in the outbox, without failed attempts, until the server knows the table', async () => {
+    await newDevice('dev-a');
+    server.registry.delete('user_sentences');
+    const id = await saveText({ kind: 'paste', title: 'Walk', body: 'I went for a walk.' }, T);
+    await add(id, T + 1);
+    await sync(server, T + MIN);
+    expect((await db.outbox.toArray()).map((o) => [o.table, o.attempts])).toEqual([['user_sentences', 0]]);
+    server.registry.add('user_sentences');
+    await sync(server, T + 60 * MIN);
+    expect(await db.outbox.count()).toBe(0);
+  });
 });
 
 describe('texts', () => {

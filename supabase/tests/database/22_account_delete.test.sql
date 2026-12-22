@@ -72,6 +72,8 @@ begin
     values (gen_random_uuid(), u, '2026-10-19', '{}', 'dev1', 1, h);
   insert into public.user_texts (id, user_id, kind, title, body, created_at, updated_at, hlc)
     values (gen_random_uuid(), u, 'paste', 'My text', 'A private text I read.', 1, 1, h);
+  insert into public.user_sentences (id, user_id, text_id, sentences, created_at, updated_at, hlc)
+    values (gen_random_uuid(), u, gen_random_uuid(), '[{"en": "A private text I read.", "tr": "Okuduğum özel metin.", "parts": null}]', 1, 1, h);
   insert into public.user_encounters (id, user_id, note_id, day, source, n, device_id, created_at, updated_at, hlc)
     values (note::text || '|2026-11-01|reader|dev1', u, note, '2026-11-01', 'reader', 1, 'dev1', 1, 1, h);
   insert into public.ai_usage (user_id, day) values (u, current_date);
