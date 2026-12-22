@@ -313,6 +313,21 @@ describe('Add sheet (decision 0092): one field', () => {
     expect(readPastedText(router.state.location.state)).toBe('give up - vazgeçmek\nbank - kıyı');
   });
 
+  it('a text whose lines look like a list can still be opened as a text', async () => {
+    const text = 'Chapter 1 - The start\nChapter 2 - The end';
+    const router = renderShell();
+    openSheet();
+    type(text);
+    const card = within(sheet()).getByTestId('add-list-result');
+    expect(within(card).getAllByRole('button').map((b) => b.textContent)).toEqual([
+      'Listeyi aç',
+      'Metin olarak aç',
+    ]);
+    fireEvent.click(within(card).getByRole('button', { name: 'Metin olarak aç' }));
+    await waitFor(() => expect(router.state.location.search).toBe('?tab=paste'));
+    expect(readPastedText(router.state.location.state)).toBe(text);
+  });
+
   it('a link opens the article page with its address; a guest is told what it needs', async () => {
     const router = renderShell();
     openSheet();

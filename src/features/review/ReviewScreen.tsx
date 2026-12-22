@@ -136,6 +136,8 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   // Move focus sensibly for keyboard users after showing the answer and answering.
   useEffect(() => {
     const target = focusAfter.current;
+    // The next card is still being read: the focus waits for it.
+    if (target === 'show' && !currentId) return;
     focusAfter.current = null;
     if (target === 'ratings') ratingGroupRef.current?.focus({ preventScroll: true });
     else if (target === 'show') showAnswerRef.current?.focus();
@@ -196,16 +198,18 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       if (editOpenRef.current || leechRef.current || target?.closest(KEY_SCOPE_IGNORE)) return;
       const s = stateRef.current;
       if (e.key === ' ' || e.code === 'Space') {
-        // A focused button or link keeps its native Space activation.
-        if (target?.closest('button, a')) return;
+        // A focused button or link keeps its native Space activation; "Cevabı göster" is the
+        // shortcut itself (a native click would count as a tap, tapGuard).
+        const control = target?.closest('button, a');
+        if (control && control !== showAnswerRef.current) return;
         if (s.phase === 'card' && !s.flipped && s.current && flipsWithSpace(s.current.view)) {
           e.preventDefault();
-          session.flip('flip', 'key');
+          if (session.flip('flip', 'key')) focusAfter.current = 'ratings';
         }
       } else if (e.key >= '1' && e.key <= '4') {
         if (s.phase === 'card' && s.flipped) {
           e.preventDefault();
-          session.answer(Number(e.key) as RatingValue, 'key');
+          if (session.answer(Number(e.key) as RatingValue, 'key')) focusAfter.current = 'show';
         }
       } else if (e.key === 'z' || e.key === 'Z' || e.code === 'KeyZ') {
         if (s.canUndo) {
@@ -267,6 +271,8 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
           studyMode={studyMode}
           ahead={ahead}
           deckId={deckId}
+          deckNew={deckNew}
+          deckSeed={deckSeed}
           deckName={deckName ?? null}
           canUndo={state.canUndo}
           onUndo={() => void doUndo()}

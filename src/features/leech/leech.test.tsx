@@ -68,6 +68,11 @@ async function answerWhen(term: string, key: string) {
       return;
     }
     await press('3');
+    // The answered card stays on screen until its log is stored: on a busy machine the next round
+    // read it again and gave its answer to the other word.
+    await waitFor(() =>
+      expect(screen.queryByText(shown.textContent!, { selector: 'p[lang="en"]' })).not.toBeInTheDocument(),
+    );
   }
   throw new Error(`${term} never showed`);
 }

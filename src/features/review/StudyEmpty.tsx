@@ -1,12 +1,12 @@
 // A session with nothing to study now (ADR 0092): the same language as the end screen, on the
 // page itself. A serif headline, one line, one wide button; the other ways to study are plain
 // rows and the × at the top is the way out. While learning steps wait it says when they come
-// back ("9 kelime 10 dk sonra"), never "bitti", and turns into "Devam et" by itself.
+// back ("9 kelime 10 dk sonra"), never "bitti", and turns into "3 kelime hazır" by itself.
 import { useLiveQuery } from 'dexie-react-hooks';
 import type { TFunction } from 'i18next';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
+import { Link, useLocation } from 'react-router';
 import { db, getSettings, getStudyQueues } from '@/data';
 import { DEFAULT_LEARN_AHEAD_MS } from '@/domain/queue';
 import { STUDY_MODE_CARD_TYPES, type StudyMode } from '@/domain/studyMode';
@@ -28,6 +28,9 @@ export interface StudyEmptyProps {
   ahead: boolean;
   /** A deck-scoped session (Desteler → "Çalış"). */
   deckId?: Id;
+  /** With `deckId`: the session's size and shuffle, so the count is that session's (ADR 0080). */
+  deckNew?: number;
+  deckSeed?: number;
   deckName: string | null;
   canUndo: boolean;
   onUndo: () => void;
@@ -37,11 +40,14 @@ export function StudyEmpty({
   studyMode,
   ahead,
   deckId,
+  deckNew,
+  deckSeed,
   deckName,
   canUndo,
   onUndo,
 }: StudyEmptyProps) {
   const { t } = useTranslation();
+  const { pathname, search } = useLocation();
   const [wakeAt, setWakeAt] = useState<number | null>(null);
   // v0.5.2: when the next learning step falls due while this screen is open (or the app comes
   // back), the screen offers to go on ("Devam et") instead of staying on "9 dk sonra".
@@ -54,10 +60,12 @@ export function StudyEmpty({
       getNextDue(now, studyMode && !ahead ? STUDY_MODE_CARD_TYPES[studyMode] : undefined),
       getSettings(),
       db.notes.filter((n) => n.deleted_at === null).first(),
-      deckId ? getStudyQueues({ deckId }, now).then((q) => q[studyMode ?? 'word']) : null,
+      deckId
+        ? getStudyQueues({ deckId, deckNew, deckSeed }, now).then((q) => q[studyMode ?? 'word'])
+        : null,
     ]);
     return { next, deck, tz: cfgOf(settings).timezone, hasWords: !!anyNote, now };
-  }, [studyMode, ahead, deckId, tick]);
+  }, [studyMode, ahead, deckId, deckNew, deckSeed, tick]);
   const nextAt = info?.deck
     ? info.deck.nextLearningDue
     : info?.next.kind === 'later'
@@ -70,7 +78,11 @@ export function StudyEmpty({
   const { counts } = study;
   const modes = studyMode ? [studyMode] : study.modes;
   const resumeCount =
-    ahead || deckId || !info.hasWords ? 0 : modes.reduce((n, m) => n + modeLeft(counts[m]), 0);
+    ahead || !info.hasWords
+      ? 0
+      : info.deck
+        ? info.deck.items.length
+        : modes.reduce((n, m) => n + modeLeft(counts[m]), 0);
   const waiting = ahead
     ? 0
     : info.deck
@@ -82,13 +94,15 @@ export function StudyEmpty({
     ? t('review.noCardsTitle')
     : waits
       ? waitingTitle(t, waiting, nextAt, info.now)
-      : ahead
-        ? t('review.aheadEmptyTitle')
-        : deckId
-          ? t('study.empty.deck', { name: deckName ?? '' })
-          : studyMode
-            ? emptyTitle(t, studyMode)
-            : t('review.emptyTitle');
+      : resumeCount > 0
+        ? t('study.empty.ready', { count: resumeCount })
+        : ahead
+          ? t('review.aheadEmptyTitle')
+          : deckId
+            ? t('study.empty.deck', { name: deckName ?? '' })
+            : studyMode
+              ? emptyTitle(t, studyMode)
+              : t('review.emptyTitle');
   const line = !info.hasWords
     ? t('review.noCardsBody')
     : waits
@@ -104,8 +118,9 @@ export function StudyEmpty({
     ? { to: '/add', label: t('review.addCards'), testId: 'study-add' }
     : resumeCount > 0
       ? {
-          to: `/study?mode=${studyMode ?? 'mixed'}`,
-          label: t('study.empty.resume', { count: resumeCount }),
+          // A deck session goes on as it was: its deck, size and shuffle are in the address.
+          to: deckId ? `${pathname}${search}` : `/study?mode=${studyMode ?? 'mixed'}`,
+          label: t('study.empty.resume'),
           testId: 'study-resume',
         }
       : study.ready > 0

@@ -211,6 +211,10 @@ function SheetBody({
             <Button size="lg" fullWidth onClick={() => openText(input.text, LIST_HREF)}>
               {t('addSheet.text.openList')}
             </Button>
+            {/* "Chapter 1 - The start" looks like a word and its meaning too. */}
+            <Button variant="ghost" className="self-center" onClick={() => openText(input.text)}>
+              {t('addSheet.text.asText')}
+            </Button>
           </Panel>
         ) : input.kind === 'link' ? (
           <LinkPanel url={input.url} onOpen={() => openLink(input.url)} />

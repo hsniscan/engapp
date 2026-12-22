@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addNoteWithSenses, answerCard, db, ensureSettings, getStudyQueue } from '@/data';
+import { createDeck } from '@/data/decks';
 import { reconcileDictationCards } from '@/data/dictation';
 import { Rating } from '@/domain/types';
 import { manualClock } from '@/test/clock';
@@ -9,6 +10,7 @@ import { resetDb } from '@/test/db';
 import { renderRoute } from '@/test/ui';
 import { ReviewScreen } from './ReviewScreen';
 import { StudyModesPage } from './StudyModesPage';
+import { StudyRoute } from './StudyRoute';
 
 const DAY = 86_400_000;
 const clock = manualClock();
@@ -425,6 +427,59 @@ describe('only learning steps wait (audit 2026-12-22)', () => {
     expect(screen.queryByText(/bitti/i)).toBeNull();
     expect(screen.getByTestId('study-waiting')).toBeInTheDocument();
     expect(screen.queryByTestId('study-resume')).toBeNull();
+  });
+
+  /** The waiting step falls due while the screen is open. */
+  const fallsDue = () =>
+    db.cards.filter((c) => !c.suspended && c.reps > 0).modify({ due: Date.now() - 1000 });
+  const heading = () => screen.getByRole('heading', { level: 1 });
+
+  it.each(['word', 'mixed'])('when they fall due (%s) the title says so, not "bitti"', async (mode) => {
+    await oneWaits();
+    renderRoute(<StudyRoute />, { path: '/study', url: `/study?mode=${mode}` });
+    await screen.findByTestId('study-waiting');
+    await fallsDue();
+    const resume = await screen.findByTestId('study-resume');
+    expect(heading()).toHaveTextContent(/^1 kelime hazır$/);
+    expect(resume).toHaveTextContent(/^Devam et$/);
+    expect(resume).toHaveAttribute('href', `/study?mode=${mode}`);
+    expect(screen.queryByText(/bitti/i)).toBeNull();
+  });
+
+  it('a deck session counts its own words and goes back to the same session', async () => {
+    await oneWaits();
+    // Ready too, but not in the deck.
+    await addNoteWithSenses({ term: 'brave', senses: [{ meaning_tr: 'cesur' }] });
+    const note = (await db.notes.toArray()).find((n) => n.term === 'patient')!;
+    await db.notes.update(note.id, { tags: ['iş'] });
+    const deck = await createDeck({ name: 'İş', filter: { v: 1, tags: ['iş'] } });
+    const url = `/study?mode=word&deck=${deck.id}&new=5&seed=7`;
+    renderRoute(<StudyRoute />, { path: '/study', url });
+    await screen.findByTestId('study-waiting');
+    expect(screen.queryByTestId('study-resume')).toBeNull();
+    await fallsDue();
+    const resume = await screen.findByTestId('study-resume');
+    expect(heading()).toHaveTextContent(/^1 kelime hazır$/);
+    expect(resume).toHaveAttribute('href', url);
+    expect(screen.queryByText(/kelime kalmadı/)).toBeNull();
+  });
+});
+
+describe('focus after a key answer', () => {
+  it.each(['1', '2', '3', '4'])('%s: on the next card\'s "Cevabı göster", and Space goes on at once', async (key) => {
+    await db.cards.toCollection().modify({ suspended: true });
+    for (const term of ['patient', 'brave', 'gentle'])
+      await addNoteWithSenses({ term, senses: [{ meaning_tr: `${term} anlamı` }] });
+    renderRoute(<ReviewScreen studyMode="word" />, { path: '/study' });
+    const show = () => screen.getByRole('button', { name: 'Cevabı göster' });
+    await waitFor(() => expect(document.querySelector('[data-flipped="false"]')).not.toBeNull());
+    fireEvent.keyDown(document.body, { key: ' ' });
+    await waitFor(() => expect(document.querySelector('[data-flipped="true"]')).not.toBeNull());
+    fireEvent.keyDown(document.body, { key });
+    await waitFor(() => expect(document.querySelector('[data-flipped="false"]')).not.toBeNull());
+    await waitFor(() => expect(show()).toHaveFocus());
+    fireEvent.keyDown(show(), { key: ' ' });
+    await waitFor(() => expect(document.querySelector('[data-flipped="true"]')).not.toBeNull());
   });
 });
 

@@ -18,7 +18,7 @@ describe('ThemesPage without groups', () => {
     expect(
       await screen.findByRole('heading', { level: 2, name: 'Grup bulunamadı' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('Birkaç kelime daha ekleyince yeniden dene.')).toBeInTheDocument();
+    expect(screen.getByText('Birkaç kelime daha ekledikten sonra yeniden dene.')).toBeInTheDocument();
     // No dead "Kaydedilecek grup yok" button under it.
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['Geri']);
     await userEvent.click(screen.getByRole('button', { name: 'Geri' }));

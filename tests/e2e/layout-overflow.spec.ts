@@ -129,6 +129,13 @@ test('selection bar at 160 % text: every action on screen, the last row stays re
     expect(box.x + box.width).toBeLessThanOrEqual(360);
   }
   expect(await sideways(page)).toBeLessThanOrEqual(0);
+  // On a short phone too, and before any scrolling, the whole bar is above the tab bar.
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.evaluate(() => window.scrollTo(0, 0));
+  const nav = (await page.getByRole('navigation', { name: 'Ana gezinme' }).boundingBox())!;
+  const top = (await bar.boundingBox())!;
+  expect(top.y + top.height).toBeLessThanOrEqual(nav.y);
+  await page.setViewportSize({ width: 360, height: 780 });
   // Scrolled to the end the bar rests under the list, not over its last checkbox.
   // (Rows off screen get their real height only when they come near: scroll until it settles.)
   await expect

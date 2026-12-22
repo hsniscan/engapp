@@ -76,12 +76,14 @@ export function PracticeScreen() {
       if (target?.closest(KEY_SCOPE_IGNORE)) return;
       const s = stateRef.current;
       if (e.key === ' ' || e.code === 'Space') {
-        if (target?.closest('button, a')) return;
+        // "Cevabı göster" is the shortcut itself (a native click would count as a tap, tapGuard).
+        const control = target?.closest('button, a');
+        if (control && control !== showRef.current) return;
         e.preventDefault();
-        if (s.phase === 'card' && !s.flipped) session.flip('key');
+        if (s.phase === 'card' && !s.flipped && session.flip('key')) focusAfter.current = 'answers';
       } else if ((e.key === '1' || e.key === '2') && s.phase === 'card' && s.flipped) {
         e.preventDefault();
-        session.answer(e.key === '1' ? 'unknown' : 'known', 'key');
+        if (session.answer(e.key === '1' ? 'unknown' : 'known', 'key')) focusAfter.current = 'show';
       }
     };
     window.addEventListener('keydown', onKey);

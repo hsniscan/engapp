@@ -395,8 +395,9 @@
       "productionBody": "Kelime çalışmada başka bir günde de doğru bildiğin kelimeler burada açılır.",
       "deck": "“{{name}}” destesinde bugünlük kelime kalmadı",
       "waitingHint": "Bu ekran açık kalırsa hazır olunca devam edebilirsin.",
-      "resume_one": "Devam et ({{count}} kelime hazır)",
-      "resume_other": "Devam et ({{count}} kelime hazır)"
+      "ready_one": "{{count}} kelime hazır",
+      "ready_other": "{{count}} kelime hazır",
+      "resume": "Devam et"
     },
     "ownExample": "Senin örneğin",
     "meaning": "Anlamı",
@@ -2227,7 +2228,7 @@
     },
     "wiktionary": {
       "name": "Wiktionary",
-      "what": "Phrasal verb listesi Wiktionary'nin “English phrasal verbs” kategorisinden alındı; hangilerinin öğretileceğine Tatoeba ve Simple English Wikipedia'daki kullanım sıklığına bakılarak karar verildi. Anlamlar ve örnekler Engapp'indir.",
+      "what": "Deyimsel fiil (phrasal verb) listesi Wiktionary'nin “English phrasal verbs” kategorisinden alındı; hangilerinin öğretileceğine Tatoeba ve Simple English Wikipedia'daki kullanım sıklığına bakılarak karar verildi. Anlamlar ve örnekler Engapp'indir.",
       "license": "CC BY-SA 4.0",
       "cite": "Wiktionary, the free dictionary (en.wiktionary.org), Category:English phrasal verbs; Simple English Wikipedia (simple.wikipedia.org)."
     },
@@ -2640,7 +2641,7 @@
     "savedNotes_other": "{{count}} kelime etiketlendi.",
     "saveFailed": "Etiketler kaydedilemedi. Tekrar dene.",
     "signInTitle": "Giriş yap",
-    "noGroupsBody": "Birkaç kelime daha ekleyince yeniden dene."
+    "noGroupsBody": "Birkaç kelime daha ekledikten sonra yeniden dene."
   },
   "anki": {
     "title": "Anki'den taşı",
@@ -2942,11 +2943,11 @@
       },
       "falseFriends": "Yanıltıcı benzerler",
       "phrases": {
-        "phrasal": "Phrasal verb'ler",
+        "phrasal": "Deyimsel fiiller",
         "collocation": "Kalıp ifadeler"
       },
       "phrasesLevel": {
-        "phrasal": "{{level}} phrasal verb'ler",
+        "phrasal": "{{level}} deyimsel fiiller",
         "collocation": "{{level}} kalıp ifadeler"
       }
     },
@@ -2957,11 +2958,11 @@
       "levelPos": "{{level}} seviyesindeki {{pos}}, en sık kullanılandan başlayarak.",
       "falseFriends": "Türkçedeki benzeriyle karıştırılan İngilizce kelimeler.",
       "phrases": {
-        "phrasal": "Fiille küçük bir kelimenin birleşip yeni anlam kazandığı ifadeler: give up, find out.",
+        "phrasal": "Fiille küçük bir kelimenin birleşip yeni anlam kazandığı ifadeler (phrasal verb): give up, find out.",
         "collocation": "İngilizcede birlikte söylenen kelimeler: make a decision, pay attention."
       },
       "phrasesLevel": {
-        "phrasal": "{{level}} seviyesindeki phrasal verb'ler, en sık kullanılandan başlayarak.",
+        "phrasal": "{{level}} seviyesindeki deyimsel fiiller, en sık kullanılandan başlayarak.",
         "collocation": "{{level}} seviyesindeki kalıp ifadeler, en sık kullanılandan başlayarak."
       }
     },

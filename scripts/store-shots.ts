@@ -143,6 +143,7 @@ try {
         await data.ensureSettings();
         await data.updateSettings({
           interests: ['travel', 'business', 'technology'],
+          goals: { day_minutes: 10 }, // no "set a goal" note on Bugün
           last_backup_at: Date.now() - 86_400_000,
         });
       },
@@ -153,9 +154,15 @@ try {
       ['sb-bikcjlomrjaxymifxogi-auth-token', JSON.stringify(session)],
     );
     await page.goto(`${base}/`);
-    await page
-      .getByRole('status', { name: 'Eşitleme durumu: Eşitlendi' })
-      .waitFor({ timeout: 60_000 });
+    // The first sync cycle (push of the guest data, then pull) has finished.
+    await page.waitForFunction(
+      async (dataPath) => {
+        const data = await import(/* @vite-ignore */ dataPath);
+        return Boolean(await data.getMeta('last_sync_at'));
+      },
+      '/src/data/index.ts',
+      { timeout: 60_000, polling: 500 },
+    );
     // The one-time prompts (level test offer, last week's report) answered, like a settled user.
     await page.evaluate(
       async ([dataPath, levelPath]) => {
@@ -188,18 +195,28 @@ try {
     await page.getByRole('button', { name: 'Okuyucuda aç' }).click();
     await page.waitForURL(/\/oku\//);
     await page.getByTestId('reader-text').waitFor();
+    // The one-time colour legend closed, so the text and its marked words fill the screen.
+    await page.getByRole('button', { name: 'Renk açıklamasını kapat' }).click();
+    await page.getByTestId('reader-legend').waitFor({ state: 'detached' });
     await shoot(page, '5-reader', theme);
+
+    // Oku before the second paste, so that its list does not show the same text twice.
+    await page.goto(`${base}/oku`);
+    await shoot(page, '7-read', theme);
 
     await page.goto(`${base}/add?tab=paste`);
     await page.getByLabel('İngilizce metin').fill(SAMPLE_TEXT);
     await page.getByLabel('Başlık').fill('Şehirler ve iklim');
-    await page.getByRole('button', { name: /Bu metindeki kelimeleri çıkar/ }).click();
+    await page.getByRole('button', { name: /Metindeki yeni kelimeleri bul/ }).click();
     await page.waitForURL(/\/import\//, { timeout: 60_000 });
     await page.getByTestId('smart-summary').waitFor({ timeout: 60_000 });
+    await settle(page);
+    // Past the summary, to the found words themselves.
+    await page.getByText('Metni oku', { exact: true }).evaluate((el) => {
+      const scroller = document.scrollingElement!;
+      scroller.scrollTop += el.getBoundingClientRect().bottom;
+    });
     await shoot(page, '6-words-from-text', theme);
-
-    await page.goto(`${base}/oku`);
-    await shoot(page, '7-read', theme);
 
     await page.goto(`${base}/progress`);
     await shoot(page, '8-progress', theme);
@@ -217,9 +234,10 @@ try {
 
   await page.goto(`${base}/`); // same origin: the app's fonts and tokens are available
   await page.setViewportSize({ width: 1024, height: 500 });
-  await page.evaluate((mark) => {
-    document.documentElement.dataset.theme = 'light';
-    document.body.innerHTML = `
+  await page.evaluate(
+    (mark) => {
+      document.documentElement.dataset.theme = 'light';
+      document.body.innerHTML = `
       <div id="fg" style="position:fixed;inset:0;display:flex;align-items:center;gap:56px;
         padding:0 72px;background:var(--canvas);color:var(--fg);font-family:var(--font-sans, system-ui)">
         <div style="flex:none;width:208px;height:208px">${mark}</div>
@@ -233,7 +251,9 @@ try {
           </div>
         </div>
       </div>`;
-  }, markSvg({ tile: 'rounded' }).replace('<svg ', '<svg width="208" height="208" '));
+    },
+    markSvg({ tile: 'rounded' }).replace('<svg ', '<svg width="208" height="208" '),
+  );
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(400);
   await page.screenshot({ path: join(gfxDir, 'feature-graphic-1024x500.png') });

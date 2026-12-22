@@ -797,100 +797,114 @@ function BulkBar({
     };
   }, [shown]);
 
+  // A sticky bar cannot rise above the panel's top, and on a short phone with large text there is
+  // less room under that than the bar is high: its end stayed under the tab bar until the list was
+  // scrolled. The empty margin and the negative one let it rise further; they add 1rem in all.
   return (
-    <div className="pointer-events-none sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 mt-4 flex justify-center md:bottom-4">
-      <div
-        ref={bar}
-        role="region"
-        aria-label={t('library.bulk.label')}
-        aria-busy={busy}
-        aria-hidden={!shown || undefined}
-        className={cn(
-          'flex w-full max-w-xl flex-wrap items-center gap-1 rounded-4xl bg-surface-raised py-1.5 pr-2 pl-1.5 shadow-overlay',
-          shown ? 'pointer-events-auto animate-pop-in' : 'invisible',
-        )}
-      >
-        {/* One line at normal text size; larger text puts what does not fit on a second one. */}
-        <div className="flex flex-auto items-center">
-          <IconButton icon="x" label={t('library.bulk.clear')} onClick={onClear} disabled={busy} />
-          <p className="tabular text-ui font-semibold whitespace-nowrap text-fg" aria-live="polite">
-            {progress ? (
-              t('library.bulk.progress', { done: progress.done, total: progress.total })
-            ) : (
-              <>
-                {/* Phones: "2 seçili" fits beside the actions; the full sentence is still read. */}
-                <span aria-hidden="true" className="sm:hidden">
-                  {t('library.bulk.countShort', { count: n })}
-                </span>
-                <span className="max-sm:sr-only">{t('library.bulk.count', { count: n })}</span>
-              </>
-            )}
-          </p>
-        </div>
-        <Button
-          variant="secondary"
-          size="sm"
-          disabled={busy || n === 0}
-          onClick={() => setTagging(true)}
+    <>
+      <div aria-hidden="true" className="mb-52" />
+      <div className="pointer-events-none sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 -mt-48 flex justify-center md:bottom-4">
+        <div
+          ref={bar}
+          role="region"
+          aria-label={t('library.bulk.label')}
+          aria-busy={busy}
+          aria-hidden={!shown || undefined}
+          className={cn(
+            'flex w-full max-w-xl flex-wrap items-center gap-1 rounded-4xl bg-surface-raised py-1.5 pr-2 pl-1.5 shadow-overlay',
+            shown ? 'pointer-events-auto animate-pop-in' : 'invisible',
+          )}
         >
-          {t('library.bulk.tag')}
-        </Button>
-        <div className="ml-auto flex items-center">
-          <IconButton
-            icon="check"
-            label={t('library.bulk.markKnown')}
+          {/* One line at normal text size; larger text puts what does not fit on a second one. */}
+          <div className="flex flex-auto items-center">
+            <IconButton
+              icon="x"
+              label={t('library.bulk.clear')}
+              onClick={onClear}
+              disabled={busy}
+            />
+            <p
+              className="tabular text-ui font-semibold whitespace-nowrap text-fg"
+              aria-live="polite"
+            >
+              {progress ? (
+                t('library.bulk.progress', { done: progress.done, total: progress.total })
+              ) : (
+                <>
+                  {/* Phones: "2 seçili" fits beside the actions; the full sentence is still read. */}
+                  <span aria-hidden="true" className="sm:hidden">
+                    {t('library.bulk.countShort', { count: n })}
+                  </span>
+                  <span className="max-sm:sr-only">{t('library.bulk.count', { count: n })}</span>
+                </>
+              )}
+            </p>
+          </div>
+          <Button
+            variant="secondary"
+            size="sm"
             disabled={busy || n === 0}
-            onClick={() => void markKnown()}
-          />
-          <IconButton
-            icon={allSuspended ? 'refresh' : 'pause'}
-            label={allSuspended ? t('library.bulk.unsuspend') : t('common.suspend')}
-            disabled={busy || n === 0}
-            onClick={() => void suspend(!allSuspended)}
-          />
-          <IconButton
-            icon="trash"
-            label={t('library.bulk.delete', { count: n })}
-            onClick={() => {
-              setFrozenN(n);
-              setConfirm(true);
-            }}
-            disabled={busy || n === 0}
-            className="hover:text-danger-text"
-          />
+            onClick={() => setTagging(true)}
+          >
+            {t('library.bulk.tag')}
+          </Button>
+          <div className="ml-auto flex items-center">
+            <IconButton
+              icon="check"
+              label={t('library.bulk.markKnown')}
+              disabled={busy || n === 0}
+              onClick={() => void markKnown()}
+            />
+            <IconButton
+              icon={allSuspended ? 'refresh' : 'pause'}
+              label={allSuspended ? t('library.bulk.unsuspend') : t('common.suspend')}
+              disabled={busy || n === 0}
+              onClick={() => void suspend(!allSuspended)}
+            />
+            <IconButton
+              icon="trash"
+              label={t('library.bulk.delete', { count: n })}
+              onClick={() => {
+                setFrozenN(n);
+                setConfirm(true);
+              }}
+              disabled={busy || n === 0}
+              className="hover:text-danger-text"
+            />
+          </div>
+          {!progress && selected.size > n && (
+            <p className="basis-full px-4 pb-1 text-caption font-normal text-fg-muted">
+              {t('library.bulk.hidden', { count: selected.size - n })}
+            </p>
+          )}
         </div>
-        {!progress && selected.size > n && (
-          <p className="basis-full px-4 pb-1 text-caption font-normal text-fg-muted">
-            {t('library.bulk.hidden', { count: selected.size - n })}
-          </p>
-        )}
+        <TagSheet open={tagging} onOpenChange={setTagging} notes={chosen.map((r) => r.note)} />
+        <ConfirmDialog
+          open={confirm}
+          onOpenChange={setConfirm}
+          title={t('library.bulk.confirmTitle', { count: frozenN })}
+          description={
+            progress
+              ? t('library.bulk.progress', { done: progress.done, total: progress.total })
+              : t('library.deleteBody')
+          }
+          confirmLabel={t('common.delete')}
+          busy={busy}
+          onConfirm={async () => {
+            const ids = chosen.map((r) => r.note.id);
+            const res = await run(() => bulkSoftDeleteNotes(ids, { onProgress }));
+            setConfirm(false);
+            if (!res) return;
+            onClear();
+            toast.undo({
+              title: t('library.bulk.deleted', { count: res.ids.length }),
+              undoLabel: t('ui.undo'),
+              onUndo: () =>
+                void restoreNotes(res.ids, res.at).catch((e) => logError(e, 'Library.deleteUndo')),
+            });
+          }}
+        />
       </div>
-      <TagSheet open={tagging} onOpenChange={setTagging} notes={chosen.map((r) => r.note)} />
-      <ConfirmDialog
-        open={confirm}
-        onOpenChange={setConfirm}
-        title={t('library.bulk.confirmTitle', { count: frozenN })}
-        description={
-          progress
-            ? t('library.bulk.progress', { done: progress.done, total: progress.total })
-            : t('library.deleteBody')
-        }
-        confirmLabel={t('common.delete')}
-        busy={busy}
-        onConfirm={async () => {
-          const ids = chosen.map((r) => r.note.id);
-          const res = await run(() => bulkSoftDeleteNotes(ids, { onProgress }));
-          setConfirm(false);
-          if (!res) return;
-          onClear();
-          toast.undo({
-            title: t('library.bulk.deleted', { count: res.ids.length }),
-            undoLabel: t('ui.undo'),
-            onUndo: () =>
-              void restoreNotes(res.ids, res.at).catch((e) => logError(e, 'Library.deleteUndo')),
-          });
-        }}
-      />
-    </div>
+    </>
   );
 }

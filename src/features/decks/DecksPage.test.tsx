@@ -200,11 +200,11 @@ describe('Hazır desteler (was Keşfet → Desteler)', () => {
     ]);
     open();
     const section = await screen.findByRole('region', { name: 'Kalıplar' });
-    const phrasal = within(section).getByRole('link', { name: /^Phrasal verb'ler/ });
+    const phrasal = within(section).getByRole('link', { name: /^Deyimsel fiiller/ });
     expect(phrasal).toHaveAttribute('href', '/decks/suggested/phrasal-verbs');
     expect(phrasal.textContent).toMatch(/give up, find out/);
     // One level chip per level that has phrases, when there is more than one.
-    expect(within(section).getByRole('link', { name: /^A2 phrasal verb'ler/ })).toHaveAttribute(
+    expect(within(section).getByRole('link', { name: /^A2 deyimsel fiiller/ })).toHaveAttribute(
       'href',
       '/decks/suggested/phrasal-verbs-a2',
     );

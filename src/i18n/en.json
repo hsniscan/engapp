@@ -395,8 +395,9 @@
       "productionBody": "Words you also know on another day in word study open up here.",
       "deck": "Nothing left today in “{{name}}”",
       "waitingHint": "Keep this screen open and you can go on when they are ready.",
-      "resume_one": "Go on ({{count}} word ready)",
-      "resume_other": "Go on ({{count}} words ready)"
+      "ready_one": "{{count}} word ready",
+      "ready_other": "{{count}} words ready",
+      "resume": "Go on"
     },
     "ownExample": "Your example",
     "meaning": "Meaning",

@@ -1,5 +1,6 @@
 import { addWord, expect, reviewAll, test, WORDS } from './support/app.ts';
 import { FakeBackend } from './support/backend.ts';
+import { TAP_GUARD_MS } from '../../src/domain/tapGuard.ts';
 
 // Real conditions: the service worker serves the app shell and lazy route chunks offline.
 test.use({ serviceWorkers: 'allow' });
@@ -36,6 +37,7 @@ test('offline: review, add a card and open stats; back online the outbox is push
   expect(reviewed).toBeGreaterThan(0);
   await expect(page.locator('#summary-title')).toHaveText(/^(Bugünlük|Şimdilik)\s+bu kadar$/);
 
+  await page.waitForTimeout(TAP_GUARD_MS); // a tap right after the end screen appears is ignored
   await page.getByRole('link', { name: 'Bitir', exact: true }).click();
   await page.getByRole('button', { name: 'Ekle', exact: true }).first().click();
   const addSheet = page.getByRole('dialog', { name: 'Ekle' });

@@ -74,7 +74,7 @@ Bilerek yazılmayanlar: "en iyi", "1 numara", "garantili", kullanıcı sayısı,
 | --- | --- |
 | Uygulama simgesi (512×512) | `graphics/icon-512.png` |
 | Öne çıkan grafik (1024×500) | `graphics/feature-graphic-1024x500.png` |
-| Telefon ekran görüntüleri (1080×1920; Play en az 2, en çok 8 ister) | `screenshots/1-…8-*-light.png` sırayla (Bugün, kart önü, kart arkası, Kelimelerim, okuyucu, metinden kelimeler, Keşfet, İlerleme). v0.5.2'den önceki `1-home…6-settings` görüntüleri eski dört sekmeli tasarımı gösterir: yeni tasarımdan sonra betikle yeniden üret, eskilerini sil |
+| Telefon ekran görüntüleri (1080×1920; Play en az 2, en çok 8 ister) | `screenshots/1-…8-*-light.png` sırayla (Bugün, kart sorusu, kart cevabı, Kelimeler, okuyucu, metinden kelimeler, Oku, İlerleme); koyu tema için aynı adlar `-dark` ile |
 
 Ekran görüntüleri sahte bir demo hesabıyla (Deniz Yılmaz, deniz@example.com) ve tohumlanmış demo
 verisiyle üretilir; gerçek kişi ya da gerçek veri yoktur. Yeniden üretmek için:

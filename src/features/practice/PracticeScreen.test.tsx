@@ -48,6 +48,15 @@ it('a double tap on "Cevabı göster" does not answer, one on "Bildim" does not 
   expect(flipped()).toBe(true);
 });
 
+it.each(['1', '2'])('after the key %s the focus is on the new card, and Space goes on at once', async (key) => {
+  await press(' ');
+  await press(key);
+  await waitFor(() => expect(flipped()).toBe(false));
+  await waitFor(() => expect(show()).toHaveFocus());
+  await act(() => void fireEvent.keyDown(show(), { key: ' ' }));
+  expect(flipped()).toBe(true);
+});
+
 it('the keys answer at once', async () => {
   await press(' ');
   expect(flipped()).toBe(true);
