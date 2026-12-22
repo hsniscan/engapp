@@ -198,6 +198,8 @@ describe('Kelime | Cümle', () => {
     const { view } = await open();
     await user.click(screen.getByRole('button', { name: 'Renkler' }));
     await user.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Tamam' }));
+    // Behind the open legend nobody can tap a word: wait until it has gone.
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     await user.click(word('boat'));
     await user.click(within(await screen.findByRole('dialog')).getByRole('radio', { name: 'Cümle' }));
     await screen.findByTestId('sentence-tr');
