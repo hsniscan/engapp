@@ -16,7 +16,7 @@ import {
 import type { Note } from '@/domain/types';
 import type { UserWordSets } from '@/data';
 import { posLabel } from '@/features/cards/labels';
-import { Button, cn, Icon, IconButton, Spinner, Surface, toast } from '@/ui';
+import { Button, Icon, IconButton, Spinner, Surface, toast } from '@/ui';
 import { addFamilyWord } from './addFamilyWord';
 import { useDismissedMorphemes, useMorphology, useUserWords } from './hooks';
 import { MORPHOLOGY_ASSET } from './morphologyAsset';
@@ -58,7 +58,7 @@ function SourceNote() {
       href={LICENSE_URL}
       target="_blank"
       rel="noreferrer"
-      className="self-start text-xs text-fg-muted underline-offset-2 hover:underline"
+      className="self-start text-meta text-fg-muted underline-offset-2 hover:underline"
     >
       {t('family.source')}
     </a>
@@ -89,11 +89,11 @@ function WordFamily({
     <Section>
       {(headingId) => (
         <>
-          <div className="flex flex-col gap-0.5">
-            <h3 id={headingId} className="text-ui font-semibold text-fg">
+          <div className="flex flex-col gap-1.5">
+            <h3 id={headingId} className="font-serif text-word font-normal text-ink">
               {t('family.title')}
             </h3>
-            {family && <p className="text-sm text-fg-muted">{t('family.hint')}</p>}
+            {family && <p className="text-ui text-fg-muted">{t('family.hint')}</p>}
           </div>
           {family && <WordChips members={family.members} />}
           {parts.length > 0 && <Parts parts={parts} />}
@@ -124,20 +124,20 @@ function MorphemeWords({ index, note, words }: { index: MorphologyIndex; note: N
     <Section>
       {(headingId) => (
         <>
-          <div className="flex flex-col gap-0.5">
-            <h3 id={headingId} className="text-ui font-semibold text-fg">
+          <div className="flex flex-col gap-1.5">
+            <h3 id={headingId} className="font-serif text-word font-normal text-ink">
               {t('family.yourWords')}
             </h3>
-            {explanation && <p className="text-sm text-fg-muted">{explanation}</p>}
+            {explanation && <p className="text-ui text-fg-muted">{explanation}</p>}
           </div>
           {mine.length ? (
             <WordChips members={mine.map((w) => ({ lemma: w.term, pos: null, carded: true, self: false }))} />
           ) : (
-            <p className="text-sm text-fg-muted">{t('family.noYourWords', { kind: t(`family.kind.${m.kind}`) })}</p>
+            <p className="text-ui text-fg-muted">{t('family.noYourWords', { kind: t(`family.kind.${m.kind}`) })}</p>
           )}
           {others.length > 0 && (
             <>
-              <h4 className="text-sm font-medium text-fg-muted">{t('family.otherWords')}</h4>
+              <h4 className="text-ui font-medium text-fg-muted">{t('family.otherWords')}</h4>
               <WordChips members={others.map((lemma) => ({ lemma, pos: null, carded: false, self: false }))} />
             </>
           )}
@@ -186,13 +186,10 @@ function WordChips({ members }: { members: { lemma: string; pos: string | null; 
             <span
               lang="en"
               aria-current={m.self || undefined}
-              className={cn(
-                'inline-flex h-9 items-center gap-1.5 rounded-control bg-surface-sunken px-3 font-serif text-[1.0625rem] font-semibold text-fg',
-                m.self && 'ring-1 ring-border-strong ring-inset',
-              )}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-accent-soft px-4 font-serif text-lead text-ink"
             >
               {m.lemma}
-              {m.pos && <span className="font-sans text-xs font-normal text-fg-muted">{posLabel(t, m.pos)}</span>}
+              {m.pos && <span className="font-sans text-meta font-normal text-fg-muted">{posLabel(t, m.pos)}</span>}
             </span>
           </li>
         ) : (
@@ -203,7 +200,7 @@ function WordChips({ members }: { members: { lemma: string; pos: string | null; 
               disabled={busy !== null}
               aria-label={t(busy === m.lemma ? 'family.adding' : 'family.addWord', { word: m.lemma })}
               onClick={() => void add(m.lemma)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-control border border-dashed border-border px-3 font-serif text-[1.0625rem] text-fg-muted transition-colors hover:border-border-strong hover:text-fg disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-field px-4 font-serif text-lead text-fg-muted transition-colors hover:bg-field-hover hover:text-fg disabled:opacity-60"
             >
               {m.lemma}
               {busy === m.lemma ? <Spinner size={16} /> : <Icon name="plus" size={14} />}
@@ -216,7 +213,7 @@ function WordChips({ members }: { members: { lemma: string; pos: string | null; 
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="inline-flex h-9 items-center px-2 text-sm font-medium text-accent-text hover:underline"
+            className="inline-flex h-11 items-center px-2 text-ui font-medium text-accent-text hover:underline"
           >
             {expanded ? t('family.showLess') : t('family.showMore', { count: rest })}
           </button>
@@ -230,16 +227,16 @@ function Parts({ parts }: { parts: MorphemeEntry[] }) {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-1.5">
-      <h4 className="text-sm font-medium text-fg-muted">{t('family.parts')}</h4>
+      <h4 className="text-ui font-medium text-fg-muted">{t('family.parts')}</h4>
       <ul className="flex flex-col gap-1">
         {parts.map((m) => {
           const { meaning } = morphemeMeaning(m);
           return (
-            <li key={m.id} className="flex flex-wrap items-baseline gap-x-2 text-[0.9375rem]">
-              <span lang="en" className="font-serif font-semibold text-fg">
+            <li key={m.id} className="flex flex-wrap items-baseline gap-x-2 text-ui">
+              <span lang="en" className="font-serif text-lead text-ink">
                 {m.form}
               </span>
-              <span className="text-xs text-fg-muted">{t(`family.kind.${m.kind}`)}</span>
+              <span className="text-meta text-fg-muted">{t(`family.kind.${m.kind}`)}</span>
               <span className="text-fg">{meaning}</span>
             </li>
           );
@@ -271,7 +268,7 @@ function Suggestion({ morpheme, words }: { morpheme: MorphemeEntry; words: strin
   return (
     <Surface tone="flat" padding="sm" className="flex flex-col gap-2 px-4" data-testid="morpheme-suggestion">
       <div className="flex items-start gap-2">
-        <p className="flex-1 text-[0.9375rem] text-fg">
+        <p className="flex-1 text-ui text-fg">
           {t('family.suggest', {
             form: morpheme.form,
             kind: t(`family.kindOf.${morpheme.kind}`),

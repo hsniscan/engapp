@@ -86,7 +86,7 @@ describe('Bugün', () => {
     await answerCard({ card_id: second!.card_id, rating: 4, duration_ms: 5000 });
     const done = await screen.findByTestId('today-hero-done');
     expect(within(done).getByRole('heading', { name: 'Bugünlük tamam' })).toBeInTheDocument();
-    expect(within(done).getByText('0 tekrar · 2 yeni kart')).toBeInTheDocument();
+    expect(within(done).getByText('2 yeni kart')).toBeInTheDocument();
     expect(within(done).getByRole('status')).toHaveTextContent(/Sıradaki çalışma|Yarın/);
     expect(screen.queryByRole('link', { name: /Devam et|başla/ })).toBeNull();
     expect(await db.daily_activity.count()).toBe(1);

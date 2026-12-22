@@ -12,6 +12,7 @@ import {
   exampleState,
   feedbackRowId,
   selectedContexts,
+  showsExampleTr,
   type ExampleState,
   type SenseExamples,
 } from '../domain/examples';
@@ -82,7 +83,7 @@ export async function getSenseExamples(lexiconSenseId: Id, now: Millis = Date.no
     lexiconSenseId,
     band,
     selected,
-    trVisible: settings.example_tr_visible === true,
+    trVisible: showsExampleTr(settings),
     examples: buildSenseExamples(rows, state, band, selected),
   };
 }

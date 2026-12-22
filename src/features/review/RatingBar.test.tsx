@@ -68,7 +68,9 @@ describe('RatingBar: after a checked answer', () => {
     tap(go);
     expect(onAnswer.mock.calls).toEqual([[suggested, false]]);
     // Nothing left to judge.
-    expect(screen.queryByRole('group')).toBeNull();
+    expect(screen.queryByRole('group', { name: 'Hatırladın mı?' })).toBeNull();
+    // The result has a name, for the focus it takes.
+    expect(screen.getByRole('group', { name: 'Sonuç' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Bildim' })).toBeNull();
   });
 
@@ -86,6 +88,14 @@ describe('RatingBar: after a checked answer', () => {
     tap(screen.getByRole('button', { name: 'Aslında bildim' }));
     expect(onAnswer).toHaveBeenLastCalledWith(Rating.Good, false);
     expect(onAnswer).toHaveBeenCalledTimes(2);
+  });
+
+  it('"neredeyse" can go either way: "Aslında bildim" raises it, "Aslında bilemedim" is Tekrar', () => {
+    const { onAnswer } = show({ suggested: Rating.Hard, raise: Rating.Good });
+    expect(screen.getAllByTestId('rating-correct').map((b) => b.textContent)).toEqual(['Aslında bildim', 'Aslında bilemedim']);
+    tap(screen.getByRole('button', { name: 'Aslında bildim' }));
+    tap(screen.getByRole('button', { name: 'Aslında bilemedim' }));
+    expect(onAnswer.mock.calls).toEqual([[Rating.Good, false], [Rating.Again, false]]);
   });
 
   it('Enter goes on with the result', () => {

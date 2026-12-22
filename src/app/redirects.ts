@@ -42,6 +42,9 @@ export function legacyRedirect(pathname: string, search = ''): string | null {
       return withParams('/study/more', new URLSearchParams(search));
     case '/kelime-bankasi':
       return withParams('/decks', merge(search, { tab: 'bank' }));
+    case '/library':
+      // "Tüm kelimelerim" is the first view of Kelimeler; its filters and ?note= go along.
+      return withParams('/decks', moved(search, 'tab', {}));
     case '/stats':
       // ?tab=rapor (the weekly report) keeps working on İlerleme.
       return withParams('/progress', new URLSearchParams(search));
@@ -73,6 +76,7 @@ export function legacyRedirect(pathname: string, search = ''): string | null {
 export const LEGACY_PATHS = [
   'review',
   'more',
+  'library',
   'stats',
   'kelime-bankasi',
   'settings/profile',

@@ -35,7 +35,7 @@ export function Chip({
         'disabled:pointer-events-none disabled:opacity-45',
         selected
           ? 'bg-accent text-accent-fg'
-          : 'bg-surface text-fg hover:bg-surface-hover',
+          : 'bg-field text-fg hover:bg-field-hover',
         className,
       )}
       {...rest}
@@ -43,7 +43,7 @@ export function Chip({
       {icon && <Icon name={icon} size={16} />}
       {children}
       {count != null && (
-        <span className={cn('tabular', selected ? 'opacity-75' : 'text-fg-muted')}>
+        <span className={cn(selected ? 'opacity-75' : 'text-fg-muted')}>
           {count.toLocaleString('tr-TR')}
         </span>
       )}

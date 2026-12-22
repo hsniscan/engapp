@@ -34,19 +34,21 @@ test('offline: review, add a card and open stats; back online the outbox is push
   await page.getByTestId('start-study').click();
   const reviewed = await reviewAll(page, '3');
   expect(reviewed).toBeGreaterThan(0);
-  await expect(page.getByRole('heading', { name: 'Oturum tamamlandı' })).toBeVisible();
+  await expect(page.locator('#summary-title')).toHaveText(/^(Bugünlük|Şimdilik)\s+bu kadar$/);
 
   await page.getByRole('link', { name: 'Bitir', exact: true }).click();
   await page.getByRole('button', { name: 'Ekle', exact: true }).first().click();
-  await page.getByRole('dialog', { name: 'Ekle' }).getByTestId('add-way-word').click();
+  const addSheet = page.getByRole('dialog', { name: 'Ekle' });
+  await addSheet.getByTestId('add-other-ways').click();
+  await addSheet.getByTestId('add-way-word').click();
   await expect(page).toHaveURL(/\/add$/);
   await addWord(page, WORDS[2]!);
 
   // İlerleme is reached from the top of Profil (v0.5.1).
   await page.getByRole('link', { name: 'Profil', exact: true }).first().click();
-  await page.getByRole('link', { name: 'İlerleme: tümünü gör' }).click();
+  await page.getByRole('link', { name: /^İlerleme/ }).click();
   await expect(page.getByRole('heading', { name: 'İlerleme', level: 1 })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Devamlılık' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Seri' })).toBeVisible();
   await expect(page.getByRole('grid', { name: /Günlük tekrar takvimi/ })).toBeVisible();
 
   const localLogs: string[] = await page.evaluate(async () => {

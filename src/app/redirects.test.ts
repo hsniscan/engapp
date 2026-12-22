@@ -7,6 +7,7 @@ describe('old addresses', () => {
     expect(legacyRedirect('/review')).toBe('/study?mode=word');
     expect(legacyRedirect('/more')).toBe('/study/more');
     expect(legacyRedirect('/kelime-bankasi')).toBe('/decks?tab=bank');
+    expect(legacyRedirect('/library')).toBe('/decks');
     expect(legacyRedirect('/stats')).toBe('/progress');
     expect(legacyRedirect('/settings/profile')).toBe('/settings/ilgi-alanlari');
     expect(legacyRedirect('/kitaplik')).toBe('/oku');
@@ -33,6 +34,14 @@ describe('old addresses', () => {
     expect(legacyRedirect('/decks', '?tab=bank')).toBeNull();
     expect(legacyRedirect('/decks', '?tab=mine')).toBeNull();
     expect(legacyRedirect('/decks', '')).toBeNull();
+  });
+
+  it('sends Tüm kelimelerim to Benim with its filters and open word', () => {
+    expect(legacyRedirect('/library', '?note=abc')).toBe('/decks?note=abc');
+    expect(legacyRedirect('/library/', '?state=learning&tag=su')).toBe('/decks?state=learning&tag=su');
+    expect(legacyRedirect('/library', '?deck=d1&q=hat')).toBe('/decks?deck=d1&q=hat');
+    // Never another view, whatever the old address says.
+    expect(legacyRedirect('/library', '?tab=bank&find=1')).toBe('/decks?find=1');
   });
 
   it('keeps the query string (report tab, word bank filters)', () => {

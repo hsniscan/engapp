@@ -8,17 +8,17 @@
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
 import { AddFlowPage } from '@/features/add/ui';
-import { ListGroup, ListRow, Tabs, type IconName } from '@/ui';
+import { ListGroup, ListRow, Tabs } from '@/ui';
 import { addTabPanels } from './addTabs';
 import { ManualAddForm } from './ManualAddForm';
 
 type TextTab = 'paste' | 'pdf';
 const isTextTab = (v: string | null): v is TextTab => v === 'paste' || v === 'pdf';
 
-const OTHER_WAYS: { to: string; icon: IconName; key: 'link' | 'photo' | 'subtitle' }[] = [
-  { to: '/makale', icon: 'link', key: 'link' },
-  { to: '/fotograf', icon: 'camera', key: 'photo' },
-  { to: '/altyazi', icon: 'captions', key: 'subtitle' },
+const OTHER_WAYS: { to: string; key: 'link' | 'photo' | 'file' }[] = [
+  { to: '/makale', key: 'link' },
+  { to: '/fotograf', key: 'photo' },
+  { to: '/altyazi', key: 'file' },
 ];
 
 /** The other text sources, one tap away (each ends on the same two choices). */
@@ -28,7 +28,7 @@ function OtherWays() {
     <nav aria-label={t('add.otherWays')} className="mt-8">
       <ListGroup label={t('add.otherWays')}>
         {OTHER_WAYS.map((w) => (
-          <ListRow key={w.key} to={w.to} leadingIcon={w.icon} title={t(`addSheet.text.${w.key}`)} />
+          <ListRow key={w.key} to={w.to} title={t(`addSheet.text.${w.key}`)} />
         ))}
       </ListGroup>
     </nav>

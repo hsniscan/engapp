@@ -69,8 +69,8 @@ export function ContrastBack({ view }: { view: CardView }) {
     <div className="flex w-full max-w-md flex-col gap-4" data-testid="contrast-back">
       <div className="grid grid-cols-1 gap-2 text-left min-[400px]:grid-cols-2">
         {sides.map((s) => (
-          <div key={s.sense.id} className="flex min-w-0 flex-col gap-1 rounded-control bg-surface-sunken px-3 py-2.5">
-            <p lang="en" className="font-serif text-title font-semibold break-words text-fg">
+          <div key={s.sense.id} className="flex min-w-0 flex-col gap-1 rounded-card bg-surface px-5 py-4">
+            <p lang="en" className="font-serif text-word break-words text-ink">
               {s.term}
             </p>
             <p className="text-lead font-medium text-fg">{s.sense.meaning_tr_override ?? s.sense.meaning_tr}</p>
@@ -83,7 +83,7 @@ export function ContrastBack({ view }: { view: CardView }) {
         ))}
       </div>
       {card?.difference && (
-        <div className="flex flex-col items-center gap-1 border-t border-border pt-3">
+        <div className="flex flex-col items-center gap-1 pt-1">
           <p lang="tr" className="text-ui text-fg">
             {card.difference}
           </p>

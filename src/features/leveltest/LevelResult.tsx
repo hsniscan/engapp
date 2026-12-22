@@ -9,7 +9,7 @@ import { LEVELS, levelIndex, type TestResult } from '@/domain/levelTest';
 import type { CefrLevel } from '@/domain/types';
 import { formatDuration, formatPercent } from '@/features/stats/format';
 import { requestSync } from '@/sync';
-import { Button, buttonClasses, Card, cn, Icon, toast } from '@/ui';
+import { Button, buttonClasses, cn, toast } from '@/ui';
 import { levelDative, pct } from './levelText';
 import { LevelLadder } from './LevelTile';
 
@@ -48,37 +48,31 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
       });
   };
   const retake = () =>
-    void navigate(fromOnboarding ? '/level-test?from=onboarding' : '/level-test', { replace: true });
+    void navigate(fromOnboarding ? '/level-test?from=onboarding' : '/level-test', {
+      replace: true,
+    });
 
   return (
     <div
-      className="flex flex-1 flex-col gap-5 pt-4 md:pt-8"
+      className="flex flex-1 flex-col gap-8 pt-10 md:pt-16"
       data-testid="level-result"
       data-reliable={result.reliable}
     >
-      <div className="flex flex-col gap-1">
-        <p className="text-meta text-fg-muted">
-          {t('levelTest.resultTitle')}
-        </p>
-        <p className="mt-1 text-ui text-fg-muted">
+      <div className="flex flex-col gap-2 px-2">
+        <p className="text-ui text-fg-muted">
           {result.reliable ? t('levelTest.resultLevel') : t('levelTest.unreliableLevel')}
         </p>
-        <p className="flex items-baseline gap-3">
+        <p className="flex flex-wrap items-baseline gap-x-4 font-serif font-normal">
           <span
-            className={cn(
-              'tabular text-7xl font-semibold',
-              result.reliable ? 'text-fg' : 'text-fg-muted',
-            )}
+            className={cn('text-7xl', result.reliable ? 'text-ink' : 'text-fg-muted')}
             data-testid="result-level"
           >
             {result.level}
           </span>
-          <span className="text-heading text-fg-muted">
-            {t(`settings.levels.${result.level}`)}
-          </span>
+          <span className="text-heading text-fg-muted">{t(`settings.levels.${result.level}`)}</span>
         </p>
         {applied && (
-          <p className="mt-3 text-ui font-medium text-fg" role="status">
+          <p className="mt-2 text-lead text-fg" role="status">
             {outcome.firstTest
               ? t('levelTest.resultFirst', { level: result.level })
               : from === result.level
@@ -87,7 +81,7 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
           </p>
         )}
         {result.reliable && (
-          <p className="mt-1 text-ui text-fg-muted">
+          <p className="text-body text-fg-muted">
             {next === null
               ? t('levelTest.atTop')
               : t(
@@ -105,17 +99,13 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
       {!result.reliable && result.unreliableReason && (
         <section
           aria-labelledby="unreliable-title"
-          className="flex flex-col gap-3 rounded-card border border-warn/40 bg-warn-soft p-4 sm:p-5"
+          className="flex flex-col gap-3 rounded-card bg-field p-6"
           data-testid="result-unreliable"
         >
-          <h2
-            id="unreliable-title"
-            className="flex items-center gap-2 font-semibold text-warn-text"
-          >
-            <Icon name="alert" size={18} />
+          <h2 id="unreliable-title" className="font-serif text-word font-normal text-ink">
             {t('levelTest.unreliableTitle')}
           </h2>
-          <p className="text-ui text-fg">
+          <p className="text-body text-fg">
             {t(`levelTest.unreliable.${result.unreliableReason}`, {
               pct: formatPercent(result.falseAlarm),
             })}
@@ -125,9 +115,11 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
               <p className="text-ui text-fg-muted">
                 {t('levelTest.unreliableKept', { level: from })}
               </p>
-              <div className="flex flex-col gap-2 sm:flex-row">
-                <Button onClick={retake}>{t('levelTest.retake')}</Button>
-                <Button variant="secondary" onClick={useAnyway}>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <Button wrap onClick={retake}>
+                  {t('levelTest.retake')}
+                </Button>
+                <Button variant="ghost" wrap onClick={useAnyway}>
                   {t('levelTest.useAnyway')}
                 </Button>
               </div>
@@ -137,26 +129,35 @@ export function LevelResult({ outcome }: { outcome: LevelTestOutcome }) {
       )}
 
       {(result.reliable || applied) && (
-        <Card className="flex flex-col gap-2">
-          <span className="text-meta text-fg-muted">{t('levelTest.ladder')}</span>
+        <section className="flex flex-col gap-4 px-2">
+          <h2 className="font-serif text-word font-normal text-ink">{t('levelTest.ladder')}</h2>
           <LevelLadder level={result.level} ratios={result.ratios} />
-        </Card>
+        </section>
       )}
 
-      {result.reliable && outcome.marked > 0 && (
-        <p className="text-meta text-fg-muted">
-          {t('levelTest.markedKnown', { count: outcome.marked })}
+      <div className="flex flex-col gap-1 px-2 text-ui text-fg-muted">
+        {result.reliable && outcome.marked > 0 && (
+          <p>{t('levelTest.markedKnown', { count: outcome.marked })}</p>
+        )}
+        <p>
+          {t('levelTest.duration', {
+            count: outcome.questions,
+            time: formatDuration(outcome.durationMs),
+          })}
         </p>
-      )}
-      <p className="text-caption text-fg-subtle">
-        {t('levelTest.duration', {
-          count: outcome.questions,
-          time: formatDuration(outcome.durationMs),
-        })}
-      </p>
+      </div>
 
-      <div className="mt-auto flex flex-col gap-2 pt-4">
-        <Link to="/" replace className={buttonClasses({ size: 'lg', fullWidth: true })}>
+      <div className="mt-auto flex flex-col gap-2 pt-4 md:mt-0">
+        <Link
+          to="/"
+          replace
+          className={buttonClasses({
+            // While the result waits for a decision, "take it again" is the main action.
+            variant: result.reliable || applied ? 'primary' : 'secondary',
+            size: 'lg',
+            fullWidth: true,
+          })}
+        >
           {fromOnboarding ? t('levelTest.continue') : t('levelTest.home')}
         </Link>
         {(result.reliable || applied) && (

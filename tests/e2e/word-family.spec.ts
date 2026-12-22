@@ -16,7 +16,7 @@ test('word family, root card and false-friend warning work offline-first for a g
     await addWord(page, w);
 
   // Word detail → "Aile".
-  await page.goto('/library');
+  await page.goto('/decks');
   await page.getByRole('button', { name: /^inspect/ }).click();
   const dialog = page.getByRole('dialog');
   const family = dialog.getByTestId('family-section');
@@ -43,9 +43,12 @@ test('word family, root card and false-friend warning work offline-first for a g
   await expect(page.getByLabel('İngilizce kelime ya da kalıp')).toHaveValue('inspection');
 
   // The root card's detail lists the user's words with the root.
-  await page.goto('/library');
+  await page.goto('/decks');
   await page.getByRole('button', { name: /^-spect-/ }).click();
   await expect(page.getByRole('dialog').getByTestId('family-section')).toContainText('inspect');
+  // A root card has no word type to choose, also in the edit form.
+  await page.getByRole('dialog').getByRole('button', { name: 'Düzenle' }).click();
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Kaydet' })).toBeVisible();
   await expect(page.getByRole('dialog').getByRole('group', { name: 'Tür' })).toHaveCount(0);
 
   // Review until the "actually" card's back: the warning shows with icon and text.

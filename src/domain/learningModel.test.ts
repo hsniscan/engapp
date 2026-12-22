@@ -18,9 +18,16 @@ import {
 } from './fsrs';
 import { GRAD_CAP, RAMP_CAPS, RAMP_EPOCH } from './fsrsConfig';
 import { replayCard } from './recompute';
-import { becameLearned, cardStage, stageChangeLabel, stageProgress, type WordStage } from './stages';
+import { becameLearned, cardStage, STAGE_LABEL_TR, stageLevel, stageProgress, type WordStage } from './stages';
 import { makeLog } from '../test/factories';
 import { CardState, type CardStateValue, type FsrsFields, Rating, type RatingValue } from './types';
+
+/** The stage an answer moves the card to, as an arrow (test notation only; Öğreniyor has none). */
+function stageChangeLabel(from: WordStage, to: WordStage): string | null {
+  const [a, b] = [stageLevel(from), stageLevel(to)];
+  if (a === b || (b > a && to === 'learning')) return null;
+  return b > a ? `↑ ${STAGE_LABEL_TR[to]}` : '↓ yeniden öğren';
+}
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -429,15 +436,6 @@ describe('stages (spec 2.2)', () => {
     expect(stageProgress(card(CardState.Review, 4, 10))).toEqual({ step: 2, of: 3 });
     expect(stageProgress(card(CardState.Learning, 0, 1))).toEqual({ step: 0, of: 3 });
     expect(stageProgress(card(CardState.Review, 6, 100))).toEqual({ step: 3, of: 3 });
-  });
-
-  it('arrow lines only when the stage changes; reaching Öğreniyor gets none', () => {
-    expect(stageChangeLabel('new', 'learning')).toBeNull();
-    expect(stageChangeLabel('learning', 'consolidating')).toBe('↑ Pekişiyor');
-    expect(stageChangeLabel('consolidating', 'learned')).toBe('↑ Öğrenildi');
-    expect(stageChangeLabel('learned', 'mastered')).toBe('↑ Kalıcı');
-    expect(stageChangeLabel('mastered', 'learning')).toBe('↓ yeniden öğren');
-    expect(stageChangeLabel('learned', 'learned')).toBeNull();
   });
 });
 

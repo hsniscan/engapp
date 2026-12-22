@@ -69,18 +69,6 @@ export function stageProgress(card: StageInput): { step: number; of: number } {
 }
 
 /**
- * Second line under an answer button when the answer changes the stage: "↑ Pekişiyor",
- * "↑ Öğrenildi", "↑ Kalıcı" when it rises, "↓ yeniden öğren" when it falls; null otherwise.
- */
-export function stageChangeLabel(from: WordStage, to: WordStage): string | null {
-  const a = stageLevel(from);
-  const b = stageLevel(to);
-  if (a === b) return null;
-  if (b > a) return to === 'learning' ? null : `↑ ${STAGE_LABEL_TR[to]}`;
-  return '↓ yeniden öğren';
-}
-
-/**
  * The answer made the card Öğrenildi for the first time (session summary: "Bugün 3 kelime
  * Öğrenildi'ye geçti"; count recognition cards only).
  */

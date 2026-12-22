@@ -5,7 +5,7 @@
 // layer, and review logs are only read.
 import { nextStudyState, NEW_STUDY_STATE } from './retention';
 import { effectiveLogs } from './recompute';
-import { type Card, CardState, type Id, Rating, type ReviewLog, type Sense } from './types';
+import { type Card, CardState, type Id, Rating, type ReviewLog, type Sense, isRemovedCard } from './types';
 
 /** A card forgotten this many times (Again while in Review) is a leech. Anki uses 8 (plan: 6). */
 export const LEECH_LAPSES = 6;
@@ -92,12 +92,12 @@ export interface LeechEntry {
  * already), most lapses first, then the most recent lapse.
  */
 export function listLeeches(
-  cards: readonly Pick<Card, 'id' | 'note_id' | 'deleted_at' | 'suspended'>[],
+  cards: readonly Pick<Card, 'id' | 'note_id' | 'card_type' | 'deleted_at' | 'suspended'>[],
   logsByCard: ReadonlyMap<Id, readonly ReviewLog[]>,
 ): LeechEntry[] {
   const out: LeechEntry[] = [];
   for (const c of cards) {
-    if (c.deleted_at !== null || c.suspended) continue;
+    if (c.deleted_at !== null || c.suspended || isRemovedCard(c)) continue;
     const logs = logsByCard.get(c.id) ?? [];
     let state = NEW_STUDY_STATE;
     let lapses = 0;

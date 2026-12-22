@@ -1,5 +1,5 @@
-// A suggested deck (/decks/suggested/:key, docs/design.md §4.9): what it is, how much of it the
-// learner already has, its level spread, "Kelimelerime ekle" and the words with their status.
+// A ready-made deck (/decks/suggested/:key, docs/design.md §4.9): what it is, how much of it the
+// learner already has, "Kelimelerime ekle" and the words with their status.
 // "Ekle" only adds words the learner neither knows nor has (data/deckHub.addSuggestedDeck);
 // the new cards then come a few a day through the normal queue and its smart order.
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -21,13 +21,10 @@ import {
 } from '@/domain/suggestedDecks';
 import type { WordBankEntry } from '@/domain/wordBank';
 import {
-  Badge,
   Button,
-  Card,
   Chip,
   ChipRow,
   EmptyState,
-  Eyebrow,
   ListGroup,
   ListRow,
   PageFrame,
@@ -36,12 +33,9 @@ import {
   StatTile,
   buttonClasses,
   toast,
-  type BadgeTone,
 } from '@/ui';
-import { posLabel } from '@/features/cards/labels';
 import { BankMissing } from './DeckCatalog';
-import { READY_DECKS_HREF, levelColor, nf } from './deckUi';
-import { SegBar } from './parts';
+import { READY_DECKS_HREF, nf } from './deckUi';
 import {
   falseFriendLemmas,
   parseSuggestedKey,
@@ -54,18 +48,15 @@ import {
 
 const PAGE = 50;
 
-/** One chip per row badge (STATUS), so a chip counts exactly the rows that carry its badge. */
+/** One chip per status word on the rows, so a chip counts exactly the rows that show its word. */
 type Filter = 'all' | DeckWordStatus;
 
-const STATUS: Record<
-  DeckWordStatus,
-  { tone: BadgeTone; key: 'sLearned' | 'sStudying' | 'sKnown' | 'sNew' }
-> = {
-  learned: { tone: 'success', key: 'sLearned' },
-  studying: { tone: 'accent', key: 'sStudying' },
-  known: { tone: 'success', key: 'sKnown' },
-  new: { tone: 'outline', key: 'sNew' },
-};
+const STATUS = {
+  learned: 'sLearned',
+  studying: 'sStudying',
+  known: 'sKnown',
+  new: 'sNew',
+} as const satisfies Record<DeckWordStatus, string>;
 
 export function SuggestedDeckPage() {
   const { t } = useTranslation();
@@ -76,8 +67,6 @@ export function SuggestedDeckPage() {
     return (
       <PageFrame back={back} title={t('deckHub.suggested.notFound')} hideTitle>
         <EmptyState
-          tone="card"
-          icon="search"
           title={t('deckHub.suggested.notFound')}
           description={t('deckHub.suggested.notFoundBody')}
           action={
@@ -128,7 +117,6 @@ function SuggestedBody({
   const frame = (children: ReactNode) => (
     <PageFrame
       back={back}
-      eyebrow={t(`deckHub.kind.${spec.kind}`)}
       title={title}
       description={specBody(t, spec)}
     >
@@ -210,11 +198,11 @@ function SuggestedBody({
 
   return frame(
     <div className="flex flex-col gap-8">
-      <Card padding="lg" className="flex flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <div
           role="group"
           aria-label={t('deckHub.suggested.status')}
-          className="grid grid-cols-3 divide-x divide-border [&>*]:px-3 [&>*:first-child]:pl-0"
+          className="flex flex-wrap gap-x-10 gap-y-3 px-2"
         >
           <StatTile bare value={nf.format(progress.total)} label={t('deckHub.detail.statWords')} />
           <StatTile
@@ -225,40 +213,14 @@ function SuggestedBody({
           <StatTile bare value={nf.format(progress.fresh)} label={t('deckHub.suggested.freshLabel')} />
         </div>
 
-        {spec.kind !== 'level' &&
-          spec.kind !== 'levelPos' &&
-          !(spec.kind === 'phrases' && spec.level) &&
-          progress.total > 0 && (
-          <div className="flex flex-col gap-2">
-            <Eyebrow as="h2">{t('deckHub.suggested.levels')}</Eyebrow>
-            <SegBar
-              height={10}
-              label={levels.map((l) => `${l} ${nf.format(spread[l])}`).join(', ')}
-              parts={CEFR.map((l) => ({ value: spread[l], color: levelColor(l) }))}
-            />
-            <ul aria-hidden="true" className="flex flex-wrap gap-x-4 gap-y-1.5">
-              {levels.map((l) => (
-                <li key={l} className="flex items-center gap-1.5 text-meta text-fg-muted">
-                  <span
-                    className="size-2.5 rounded-full ring-1 ring-border-strong/40 ring-inset"
-                    style={{ background: levelColor(l) }}
-                  />
-                  {l}
-                  <span className="tabular font-semibold text-fg">{nf.format(spread[l])}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           {progress.fresh > 0 && (
             <Button
               size="lg"
               fullWidth
-              leadingIcon={adding ? undefined : 'plus'}
               loading={adding !== null}
               onClick={() => void add()}
+              className="sm:max-w-sm"
             >
               {adding
                 ? t('deckHub.suggested.adding', { done: adding.done, total: adding.total })
@@ -270,46 +232,56 @@ function SuggestedBody({
           {myDeck && (
             <Link
               to={`/decks/${encodeURIComponent(myDeck.id)}`}
-              className={buttonClasses({ variant: 'secondary', size: 'lg', fullWidth: true })}
+              className={buttonClasses({
+                variant: 'secondary',
+                size: 'lg',
+                fullWidth: true,
+                className: 'sm:max-w-sm',
+              })}
             >
               {t('deckHub.suggested.openMine')}
             </Link>
           )}
-          <p className="flex flex-wrap items-center justify-between gap-x-3 text-meta text-fg-muted">
-            <span>
-              {t('deckHub.suggested.pace', { perDay: perDay ?? '…' })}
-              {' · '}
-              {progress.fresh > 0 && days
-                ? t('deckHub.suggested.paceBody', { count: progress.fresh, days })
-                : t('deckHub.suggested.paceNone')}
-            </span>
-            <Link
-              to="/settings/calisma"
-              className={buttonClasses({ variant: 'ghost', size: 'sm', className: '-mr-2' })}
-            >
-              {t('deckHub.suggested.paceChange')}
-            </Link>
-          </p>
-          <p className="text-meta text-fg-muted">
-            {t('deckHub.suggested.skipNote', {
-              known: nf.format(progress.known),
-              carded: nf.format(carded),
-            })}
-          </p>
+          <div className="flex flex-col gap-1 px-2 text-meta text-fg-muted">
+            {progress.fresh > 0 && days ? (
+              <p>
+                {t('deckHub.suggested.paceLine', { perDay, days })}{' '}
+                <Link
+                  to="/settings/calisma"
+                  className="relative text-accent-text underline underline-offset-4 after:absolute after:-inset-3 after:content-['']"
+                >
+                  {t('deckHub.suggested.paceChange')}
+                </Link>
+              </p>
+            ) : (
+              progress.fresh === 0 && <p>{t('deckHub.suggested.paceNone')}</p>
+            )}
+            {progress.known + carded > 0 && progress.fresh > 0 && (
+              <p>
+                {t('deckHub.suggested.skipNote', {
+                  known: nf.format(progress.known),
+                  carded: nf.format(carded),
+                })}
+              </p>
+            )}
+            {levels.length > 1 && (
+              <p>{levels.map((l) => `${l} ${nf.format(spread[l])}`).join(', ')}</p>
+            )}
+          </div>
         </div>
-      </Card>
+      </div>
 
       <section aria-labelledby="sd-words" className="flex flex-col">
         <SectionHeader
           id="sd-words"
           title={t('deckHub.detail.wordsTitle')}
-          description={scan ? t('deckHub.suggested.scanBody') : t('deckHub.suggested.order')}
+          className="px-2"
+          description={scan ? t('deckHub.suggested.scanBody') : undefined}
           action={
             progress.fresh > 0 ? (
               <Button
                 variant={scan ? 'tonal' : 'ghost'}
                 size="sm"
-                leadingIcon="check"
                 aria-pressed={scan}
                 onClick={() => {
                   setScan((s) => !s);
@@ -339,17 +311,18 @@ function SuggestedBody({
             </ChipRow>
           )}
           {visible.length === 0 ? (
-            <EmptyState tone="placeholder" compact title={t('deckHub.suggested.empty')} />
+            <EmptyState compact title={t('deckHub.suggested.empty')} />
           ) : (
-            <ListGroup aria-label={t('deckHub.suggested.words')}>
+            <ListGroup plain aria-label={t('deckHub.suggested.words')}>
               {visible.map((w) => {
                 const s = statusOf(w);
                 return (
                   <ListRow
                     key={w.id}
                     term
+                    gutter="page"
                     title={w.lemma}
-                    description={`${w.cefr} · ${posLabel(t, w.pos)} · ${w.senses.map((x) => x.meaning_tr).join(', ')}`}
+                    description={w.senses.map((x) => x.meaning_tr).join(', ')}
                     trailing={
                       scan && s === 'new' ? (
                         <Button
@@ -361,7 +334,9 @@ function SuggestedBody({
                           {t('deckHub.suggested.markKnown')}
                         </Button>
                       ) : (
-                        <Badge tone={STATUS[s].tone}>{t(`deckHub.suggested.${STATUS[s].key}`)}</Badge>
+                        <span className="shrink-0 text-ui text-fg-muted">
+                          {t(`deckHub.suggested.${STATUS[s]}`)}
+                        </span>
                       )
                     }
                   />

@@ -83,6 +83,8 @@ export async function discardLocalData(userId: string): Promise<void> {
   const keep = new Set(['meta', 'ref_cache', 'word_bank', 'graded_catalog', 'graded_bodies']);
   await db.transaction('rw', db.tables, async () => {
     for (const t of db.tables) if (!keep.has(t.name)) await t.clear();
+    // The pace belongs to the person who gave those answers.
+    await db.meta.delete(META.paceSamples);
     await setMeta(META.userId, userId);
     await setMeta(META.syncCursor, 0);
     await setMeta(META.lexiconCursor, 0);

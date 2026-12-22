@@ -32,8 +32,8 @@ const errorKey = {
 
 function Side({ side }: { side: ContrastDraftSide }) {
   return (
-    <div className="flex min-w-0 flex-col gap-1 rounded-control bg-surface-sunken px-3 py-2.5">
-      <p lang="en" className="font-serif text-title font-semibold break-words text-fg">
+    <div className="flex min-w-0 flex-col gap-1 rounded-card bg-surface px-5 py-4">
+      <p lang="en" className="font-serif text-word break-words text-ink">
         {side.term}
       </p>
       <p className="text-ui text-fg">{side.meaning}</p>

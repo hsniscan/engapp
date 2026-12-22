@@ -3,7 +3,7 @@
 // fast the answer came (domain/pace.ts knewItRating). No interval and no colour code to weigh.
 // After a checked answer (typed, picked from choices, dictated) there is nothing left to judge:
 // one "Devam" applies the result, and a quiet line under it corrects the check ("Aslında
-// bildim"). "Son cevabı geri al" is always at the top of the screen.
+// bildim"; a typing slip, "neredeyse", can go either way). "Son cevabı geri al" is always at the top of the screen.
 // Keys: Enter = Devam; 1 = Bilemedim, 2–4 = the exact Zor / İyi / Kolay (ReviewScreen).
 import { forwardRef, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -19,14 +19,18 @@ export interface RatingBarProps {
   knew: RatingValue;
   /** The result of a checked answer; absent when the learner judges alone. */
   suggested?: RatingValue | null;
+  /** "Neredeyse": the rating "Aslında bildim" raises the result to (domain raisedRating). */
+  raise?: RatingValue | null;
   /** One short line on why a checked answer counts as it does. */
   reason?: string | null;
 }
 
-const answerClass = 'h-16 min-w-0 flex-1 px-3 text-lead';
+const answerClass = 'min-h-16 min-w-0 flex-1 px-2 text-lead';
+// Large text on a phone: the words need the room, the icons go.
+const iconClass = 'hidden @[20rem]:block';
 
 export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function RatingBar(
-  { onAnswer, knew, suggested, reason },
+  { onAnswer, knew, suggested, raise, reason },
   ref,
 ) {
   const { t } = useTranslation();
@@ -47,10 +51,22 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
   }, [suggested, onAnswer]);
 
   if (checked) {
-    const missed = suggested === R.Again;
-    const other = missed ? R.Good : R.Again;
+    // What the learner may say instead of the check.
+    const corrections: { rating: RatingValue; label: string }[] =
+      suggested === R.Again
+        ? [{ rating: R.Good, label: t('study.actuallyDid') }]
+        : [
+            ...(raise != null ? [{ rating: raise, label: t('study.actuallyDid') }] : []),
+            { rating: R.Again, label: t('study.actuallyDidNot') },
+          ];
     return (
-      <div ref={ref} tabIndex={-1} className="flex flex-col items-center gap-1 outline-none">
+      <div
+        ref={ref}
+        tabIndex={-1}
+        role="group"
+        aria-label={t('study.result.label')}
+        className="flex flex-col items-center gap-1 outline-none"
+      >
         {reason && (
           <p className="pb-1 text-center text-meta text-fg-muted" data-testid="rating-reason">
             {reason}
@@ -65,15 +81,20 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
         >
           {t('study.next')}
         </button>
-        <button
-          type="button"
-          data-testid="rating-correct"
-          data-rating={nameOf(other)}
-          onClick={(e) => onAnswer(other, e.detail === 0)}
-          className="min-h-11 rounded-full px-5 text-ui text-fg-muted hover:bg-hover hover:text-fg"
-        >
-          {t(missed ? 'study.actuallyDid' : 'study.actuallyDidNot')}
-        </button>
+        <div className="flex flex-wrap justify-center gap-x-2">
+          {corrections.map(({ rating, label }) => (
+            <button
+              key={rating}
+              type="button"
+              data-testid="rating-correct"
+              data-rating={nameOf(rating)}
+              onClick={(e) => onAnswer(rating, e.detail === 0)}
+              className="min-h-11 rounded-full px-4 text-ui text-fg-muted hover:bg-hover hover:text-fg"
+            >
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
     );
   }
@@ -84,7 +105,7 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
       tabIndex={-1}
       role="group"
       aria-label={t('study.askSelf')}
-      className="flex gap-2.5 outline-none"
+      className="@container flex gap-2.5 outline-none"
     >
       <button
         type="button"
@@ -92,7 +113,7 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
         onClick={(e) => onAnswer(R.Again, e.detail === 0)}
         className={buttonClasses({ variant: 'tonal', className: answerClass })}
       >
-        <Icon name="x" size={21} strokeWidth={2} />
+        <Icon name="x" size={21} strokeWidth={2} className={iconClass} />
         {t('study.didNot')}
       </button>
       <button
@@ -102,7 +123,7 @@ export const RatingBar = forwardRef<HTMLDivElement, RatingBarProps>(function Rat
         onClick={(e) => onAnswer(knew, e.detail === 0)}
         className={cn(buttonClasses({ className: answerClass }))}
       >
-        <Icon name="check" size={21} strokeWidth={2} />
+        <Icon name="check" size={21} strokeWidth={2} className={iconClass} />
         {t('study.did')}
       </button>
     </div>

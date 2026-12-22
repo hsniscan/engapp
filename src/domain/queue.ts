@@ -41,7 +41,7 @@
 // Every study mode and the mixed session apply it, from the same card set.
 import { relativeOverdueness } from './catchup';
 import { type NewOrderInput, type NewReason, selectNewCards } from './newOrder';
-import { type Card, CardState, type CardType, type Id, type Millis } from './types';
+import { type Card, CardState, type CardType, type Id, isRemovedCard, type Millis } from './types';
 
 export type QueueCard = Pick<
   Card,
@@ -230,7 +230,7 @@ export interface QueueResult {
  */
 export function isStudiable(c: QueueCard, now?: Millis): boolean {
   if (now !== undefined && c.rest_until != null && now < c.rest_until) return false;
-  return c.deleted_at === null && !c.suspended && c.unlocked;
+  return c.deleted_at === null && !c.suspended && c.unlocked && !isRemovedCard(c);
 }
 
 function isLearning(c: QueueCard): boolean {

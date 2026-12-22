@@ -27,9 +27,11 @@ async function axe(page: Page, label: string) {
 }
 
 test('guest imports an Anki deck with its history; a second import adds nothing', async ({ page }) => {
-  // v0.5.1: reached from the Add sheet's "İçe aktar" group.
+  // Reached from the Add sheet's "Diğer yollar" (ADR 0092).
   await page.goto('/');
   await page.getByRole('navigation', { name: 'Ana gezinme' }).getByRole('button', { name: 'Ekle' }).first().click();
+  await expect(page.getByTestId('add-way-anki')).toBeHidden();
+  await page.getByTestId('add-other-ways').click();
   await page.getByTestId('add-way-anki').click();
   await expect(page).toHaveURL(/\/import\/anki$/);
   await expect(page.getByRole('heading', { name: "Anki'den taşı", level: 1 })).toBeVisible();
@@ -40,9 +42,9 @@ test('guest imports an Anki deck with its history; a second import adds nothing'
   await expect(page.getByText('Boşluk doldurma (cloze) notları aktarılmaz: 1 not.')).toBeVisible();
   const preview = page.getByTestId('anki-preview');
   await expect(preview.getByRole('listitem')).toHaveCount(3);
-  await expect(preview.getByRole('listitem').first()).toContainText('reluctant — isteksiz, gönülsüz');
+  await expect(preview.getByRole('listitem').first()).toContainText(/reluctant\s*isteksiz, gönülsüz/);
   await expect(preview.getByRole('listitem').first()).toContainText('She was reluctant to leave.');
-  await expect(preview.getByRole('listitem').nth(1)).toContainText('give up — vazgeçmek; bırakmak');
+  await expect(preview.getByRole('listitem').nth(1)).toContainText(/give up\s*vazgeçmek; bırakmak/);
 
   // Swapping the fields changes the preview; choosing the same field twice is refused.
   await page.getByRole('combobox', { name: 'Türkçe anlam' }).click();

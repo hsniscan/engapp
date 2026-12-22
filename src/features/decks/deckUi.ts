@@ -4,8 +4,6 @@ import type { TFunction } from 'i18next';
 import { type DeckFilter, soleDeckTag } from '@/domain/deckFilter';
 import { type DeckProgress, knownShare } from '@/domain/suggestedDecks';
 import { openAddSheet } from '@/features/add/addSheetStore';
-import type { CefrLevel } from '@/domain/types';
-import { stageColor, type UiStage } from '@/ui';
 
 export const nf = new Intl.NumberFormat('tr-TR');
 export const pct = (part: number, total: number) => (total ? Math.round((part / total) * 100) : 0);
@@ -59,19 +57,5 @@ export const READY_DECKS_HREF = '/decks?tab=ready';
  * argument (v0.5.1 Add rework); a sheet without groups ignores it and opens as usual.
  */
 export const openImportSheet = () => openAddSheet('import');
-
-
-/** CEFR levels on the stage ramp: A1 the deepest swatch, C1/C2 the lightest. */
-const LEVEL_STAGE: Record<CefrLevel, UiStage> = {
-  A1: 'mastered',
-  A2: 'learned',
-  B1: 'consolidating',
-  B2: 'learning',
-  C1: 'new',
-  C2: 'new',
-};
-
-/** Swatch colour of a CEFR level (a non-text mark; the level name is always written next to it). */
-export const levelColor = (level: CefrLevel) => stageColor[LEVEL_STAGE[level]];
 
 

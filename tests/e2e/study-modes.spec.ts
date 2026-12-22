@@ -61,9 +61,10 @@ test('study modes: separate sessions, typed Üretim answer above the keyboard, c
   await input.fill('zzzz');
   await input.press('Enter');
   await expect(page.getByText('Bu sefer olmadı')).toBeVisible();
-  await expect(page.getByText(/Önerimiz:/)).toContainText('Tekrar');
-  // The rating bar is fixed at the bottom while the result scrolls.
-  const bar = page.getByRole('group', { name: /Ne kadar iyi hatırladın\?/ });
+  // The check's result is what "Devam" applies (ADR 0092): a wrong answer is Tekrar.
+  await expect(page.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'again');
+  // The answer bar is fixed at the bottom while the result scrolls.
+  const bar = page.getByRole('group', { name: 'Sonuç', exact: true });
   const barBox = await bar.boundingBox();
   expect(barBox!.y + barBox!.height).toBeLessThanOrEqual(480);
   await page.setViewportSize({ width: 390, height: 844 });
@@ -75,6 +76,7 @@ test('study modes: separate sessions, typed Üretim answer above the keyboard, c
   await expect(page.locator('[data-card-type="cloze"]')).toBeVisible();
   const choices = page.getByRole('group', { name: 'Seçenekler' }).getByRole('button');
   await expect(choices.first().or(page.getByTestId('answer-input'))).toBeVisible();
+  await page.waitForTimeout(450); // a tap right after a new card is ignored (ADR 0092)
   if (await choices.count()) {
     await expect(choices).toHaveCount(4);
     await choices.first().click();
@@ -82,8 +84,8 @@ test('study modes: separate sessions, typed Üretim answer above the keyboard, c
     await page.getByTestId('answer-input').fill('x');
     await page.getByRole('button', { name: 'Kontrol et' }).click();
   }
-  await expect(page.getByText(/Önerimiz:/)).toBeVisible();
   await expect(page.getByTestId('rating-continue')).toBeVisible();
+  await expect(page.getByTestId('rating-continue')).toHaveAttribute('data-rating', /^(again|hard|good)$/);
   await page.locator('body').press('3');
 
   // Kelime çalışma shows recognition cards only.

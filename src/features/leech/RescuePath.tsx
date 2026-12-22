@@ -13,7 +13,7 @@ import { normalizeTerm } from '@/domain/normalize';
 import { falseFriendOfRow, falseFriendsFor, mergeFalseFriends, type FalseFriendNote } from '@/domain/pairNotes';
 import { useFalseFriendIndex, useMorphology, useUserWords } from '@/features/family/hooks';
 import { useMnemonicView } from '@/features/mnemonics';
-import { Button, Card, Eyebrow, Icon, toast } from '@/ui';
+import { Button, Card, toast } from '@/ui';
 
 export function RescuePath({ view }: { view: CardView }) {
   const type = view.note.term_type;
@@ -56,11 +56,11 @@ function RescueBody({ view, senseId }: { view: CardView; senseId: string | null 
     body = (
       <p>
         {t('leech.rescue.falseFriend', { term, tr: ff.tr_word })}{' '}
-        <span lang="en" className="font-serif font-semibold">
+        <span lang="en" className="font-serif text-lead text-ink">
           {term}
         </span>{' '}
         = {ff.en_meaning_tr} ·{' '}
-        <span lang="tr" className="font-serif font-semibold">
+        <span lang="tr" className="font-serif text-lead text-ink">
           {ff.tr_word}
         </span>{' '}
         = {ff.tr_meaning_tr}
@@ -97,7 +97,7 @@ function RescueBody({ view, senseId }: { view: CardView; senseId: string | null 
     body = (
       <p>
         {t('leech.rescue.family')}{' '}
-        <span lang="en" className="font-serif">
+        <span lang="en" className="font-serif text-lead text-ink">
           {others
             .slice(0, 6)
             .map((m) => m.lemma)
@@ -113,12 +113,9 @@ function RescueBody({ view, senseId }: { view: CardView; senseId: string | null 
       aria-label={t('leech.rescue.label')}
       data-testid="rescue-path"
       data-path={path}
-      className="flex flex-col gap-1.5 border-warn/40 bg-warn-soft"
+      className="flex flex-col gap-1.5"
     >
-      <Eyebrow className="flex items-center gap-1.5 text-warn-text">
-        <Icon name="bulb" size={16} />
-        {t('leech.rescue.label')}
-      </Eyebrow>
+      <p className="text-ui font-semibold text-fg">{t('leech.rescue.label')}</p>
       <p className="text-meta text-fg-muted">{t('leech.rescue.lead', { count: view.card.lapses })}</p>
       <div className="text-ui text-fg">{body}</div>
     </Card>

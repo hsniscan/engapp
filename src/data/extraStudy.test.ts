@@ -3,6 +3,7 @@ import fc from 'fast-check';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { addDays, dayKeyOf } from '../domain/day';
 import { applyRating, emptyFsrs } from '../domain/fsrs';
+import type { StudyMode } from '../domain/studyMode';
 import { EXTRA_MODE_NEW_DEFAULT } from '../domain/studyPlan';
 import { CardState, Rating, type Card, type RatingValue } from '../domain/types';
 import { resetDb } from '../test/db';
@@ -63,6 +64,17 @@ async function studyAll(
     if (!next) return n;
     await answerCard({ card_id: next.card_id, rating, duration_ms: 3000 }, now + n * 1000);
     n++;
+  }
+  throw new Error('queue never emptied');
+}
+
+/** Introduce every first-time card of one mode that is allowed at `now`; returns how many. */
+async function studyMode(mode: StudyMode, now: number): Promise<number> {
+  for (let n = 0; n < 200; n++) {
+    const q = await getStudyQueue({ studyMode: mode, learnAheadMs: 0 }, now + n * 1000);
+    const next = q.items.find((i) => i.kind === 'new');
+    if (!next) return n;
+    await answerCard({ card_id: next.card_id, rating: Rating.Easy, duration_ms: 3000 }, now + n * 1000);
   }
   throw new Error('queue never emptied');
 }
@@ -141,6 +153,37 @@ describe('extra new cards', () => {
     const q = await getStudyQueue({ learnAheadMs: 0 }, T + HOUR);
     expect(q.newToday).toBe(8);
     expect(q.counts.new).toBe(0);
+  });
+});
+
+describe('"+N" after a day that went past its limit', () => {
+  it.each(['word', 'production'] as const)('%s: brings N although far more were introduced today', async (mode) => {
+    await updateSettings({ daily_new_limit: 12, study_options: { mode_new_limits: { production: 12 } } }, T - DAY);
+    await addWords(30);
+    const type = mode === 'word' ? 'recognition' : 'production';
+    if (mode === 'production') await db.cards.where('card_type').equals(type).modify({ unlocked: true });
+    expect(await db.cards.where('card_type').equals(type).count()).toBe(30);
+    expect(await studyMode(mode, T)).toBe(12);
+    // The user lowers the limit (or a deck session brought more): 10 over it now.
+    await updateSettings({ daily_new_limit: 2, study_options: { mode_new_limits: { production: 2 } } }, T + HOUR);
+    const at = T + HOUR;
+    const queue = () => getStudyQueue({ studyMode: mode, learnAheadMs: 0 }, at);
+    expect((await queue()).counts.new).toBe(0);
+    await addExtraNew(5, mode, at);
+    expect((await queue()).counts.new).toBe(5);
+    await addExtraNew(5, mode, at);
+    expect((await queue()).counts.new).toBe(10);
+  });
+
+  it('offers only words that can be served today: a look-alike held back is not counted', async () => {
+    await updateSettings({ daily_new_limit: 1 }, T - DAY);
+    for (const [term, tr] of [['begin', 'başlamak'], ['start', 'başlamak'], ['river', 'nehir'], ['cloud', 'bulut']])
+      await addNoteWithSenses({ term: term!, senses: [{ meaning_tr: tr! }] }, T - 5 * DAY);
+    expect(await studyMode('word', T)).toBe(1);
+    const offered = (await getMoreStudyOverview(T + HOUR)).newWaitingByMode.word;
+    expect(offered).toBe(2);
+    await addExtraNew(offered, 'word', T + HOUR);
+    expect((await getStudyQueue({ studyMode: 'word', learnAheadMs: 0 }, T + HOUR)).counts.new).toBe(offered);
   });
 });
 

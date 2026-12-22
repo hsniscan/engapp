@@ -16,9 +16,10 @@ import {
 } from '@/domain/retention';
 import { shouldNudgeGap } from '@/domain/progressView';
 import { practiceHref } from '@/features/extra/links';
-import { buttonClasses, Card, Select, Skeleton, Tooltip } from '@/ui';
+import { buttonClasses, EmptyState, Select, Skeleton, Tooltip } from '@/ui';
 import { formatPercent } from './format';
 import { groupLabel, weakestGroupLabel } from './groupLabel';
+import { KeySection, QuietDetails } from './KeySection';
 import { useWordStages } from './useWordStages';
 import { LearnedChart, RetentionBar, RetentionLineChart, SeriesTable } from './ProgressCharts';
 
@@ -40,13 +41,9 @@ export function ProgressPanel() {
 
   if (!view) {
     return (
-      <div aria-busy="true" className="flex flex-col gap-5">
+      <div aria-busy="true" className="px-2">
         <span className="sr-only">{t('progress.loading')}</span>
-        {Array.from({ length: 3 }, (_, i) => (
-          <Card key={i}>
-            <Skeleton lines={4} />
-          </Card>
-        ))}
+        <Skeleton lines={4} />
       </div>
     );
   }
@@ -54,20 +51,24 @@ export function ProgressPanel() {
   const { report } = view;
   const nothing =
     report.overall.n === 0 && report.series.every((p) => p.n === 0 && p.learnedTotal === 0);
+  if (nothing) {
+    return (
+      <EmptyState
+        title={t('progress.emptyTitle')}
+        description={t('progress.empty')}
+        action={
+          <Link to="/study" className={buttonClasses()}>
+            {t('stats.unlock.start')}
+          </Link>
+        }
+      />
+    );
+  }
   return (
-    <div className="flex flex-col gap-5">
-      {nothing ? (
-        <Card>
-          <p className="text-ui text-fg">{t('progress.empty')}</p>
-        </Card>
-      ) : (
-        <>
-          <GapSection view={view} />
-          <GroupsSection view={view} />
-          <SeriesSection view={view} />
-        </>
-      )}
-      <p className="text-caption text-fg-muted">{t('progress.rule')}</p>
+    <div className="grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-2 lg:items-start">
+      <GapSection view={view} />
+      <GroupsSection view={view} />
+      <SeriesSection view={view} />
     </div>
   );
 }
@@ -90,49 +91,43 @@ function GapSection({ view }: { view: ProgressView }) {
     { key: 'recognition', label: t('progress.gap.recognition'), stat: gap.recognition },
     { key: 'production', label: t('progress.gap.production'), stat: gap.production },
   ] as const;
+  const { overall } = view.report;
   return (
-    <Card as="section" aria-labelledby="gap-title">
-      <h2 id="gap-title" className="text-title font-semibold">
-        {t('progress.gap.title')}
-      </h2>
-      <dl className="mt-4 grid grid-cols-2 gap-4">
+    <KeySection
+      id="gap-title"
+      title={t('progress.gap.title')}
+      value={overall.enough && overall.rate !== null ? formatPercent(overall.rate) : undefined}
+      unit={t('progress.overallUnit')}
+      note={gap.gap === null ? t('progress.gap.sentenceFew') : undefined}
+    >
+      <ul className="flex flex-col gap-4">
         {directions.map((d) => (
-          <div key={d.key} className="flex min-w-0 flex-col">
-            <dt className="text-meta text-fg-muted">{d.label}</dt>
-            <dd className="contents">
-              <span
-                className={
-                  d.stat.enough
-                    ? 'tabular mt-1 text-heading font-semibold'
-                    : 'mt-1 text-title text-fg-muted'
-                }
-              >
-                {rateText(t, d.stat)}
+          <li key={d.key} className="flex min-w-0 flex-col gap-2">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+              <span className="text-ui text-fg">{d.label}</span>
+              <span className="tabular text-ui">
+                <span className={d.stat.enough ? 'font-semibold text-fg' : 'text-fg-muted'}>
+                  {rateText(t, d.stat)}
+                </span>
+                <span className="text-meta text-fg-muted">
+                  {' · '}
+                  {t('progress.answers', { count: d.stat.n })}
+                </span>
               </span>
-              <span className="mt-1 text-caption text-fg-muted">
-                {t('progress.answers', { count: d.stat.n })}
-              </span>
-            </dd>
-          </div>
+            </div>
+            <RetentionBar stat={d.stat} />
+          </li>
         ))}
-      </dl>
-      <p className="mt-4 text-ui text-fg">
-        {gap.gap !== null
-          ? t('progress.gap.sentence', {
-              rec: formatPercent(gap.recognition.rate!),
-              prod: formatPercent(gap.production.rate!),
-            })
-          : t('progress.gap.sentenceFew')}
-      </p>
+      </ul>
       {!nudge && ids.length > 0 ? (
-        <p className="mt-3 text-meta text-fg-muted" data-testid="gap-equal">
+        <p className="text-ui text-fg-muted" data-testid="gap-equal">
           {t('progress.gap.equal')}
         </p>
       ) : nudge ? (
-        <div className="mt-4 flex flex-col items-start gap-3">
-          <p className="text-meta text-fg-muted">
+        <div className="flex flex-col items-start gap-4">
+          <p className="text-ui text-fg-muted">
             {t('progress.gap.practiceHint')}{' '}
-            <span lang="en" className="font-serif text-fg">
+            <span lang="en" className="font-serif text-lead text-ink">
               {view.gapTerms.filter(Boolean).join(', ')}
               {ids.length > view.gapTerms.length ? '…' : ''}
             </span>
@@ -144,17 +139,19 @@ function GapSection({ view }: { view: ProgressView }) {
               tag: null,
               notes: ids,
             })}
-            className={buttonClasses({
-              className: 'h-auto! min-h-11 max-w-full py-2 text-center whitespace-normal!',
-            })}
+            className={buttonClasses({ variant: 'secondary', wrap: true })}
           >
             {t('progress.gap.practice', { count: ids.length })}
           </Link>
         </div>
       ) : (
-        <p className="mt-3 text-meta text-fg-muted">{t('progress.gap.noList')}</p>
+        <p className="text-ui text-fg-muted">{t('progress.gap.noList')}</p>
       )}
-    </Card>
+      <QuietDetails label={t('progress.howTitle')}>
+        <p>{t('progress.rule')}</p>
+        <p>{t('progress.groups.overallHint')}</p>
+      </QuietDetails>
+    </KeySection>
   );
 }
 
@@ -169,44 +166,31 @@ function GroupsSection({ view }: { view: ProgressView }) {
   const label = (g: GroupRetention) => groupLabel(t, g, view.sourceTitles);
   const dimLabel = t(`progress.groups.dimensions.${dimension}`);
   return (
-    <Card as="section" aria-labelledby="groups-title">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="groups-title" className="text-title font-semibold">
-          {t('progress.groups.title')}
-        </h2>
-        <p className="text-meta text-fg-muted">
-          {t('progress.groups.overall')}:{' '}
-          <span className="tabular text-fg">{rateText(t, report.overall)}</span>
-          {' · '}
-          {t('progress.answers', { count: report.overall.n })}
-        </p>
-      </div>
-      <p className="mt-1 text-meta text-fg-muted">{t('progress.groups.subtitle')}</p>
-      <p className="mt-1 text-caption text-fg-muted">{t('progress.groups.overallHint')}</p>
-      <p className="mt-4 text-ui text-fg">
-        {report.weakest
+    <KeySection
+      id="groups-title"
+      title={t('progress.groups.title')}
+      value={report.weakest ? formatPercent(report.weakest.rate!) : undefined}
+      note={
+        report.weakest
           ? t('progress.groups.weakest', {
               group: weakestGroupLabel(t, report.weakest, view.sourceTitles),
-              rate: formatPercent(report.weakest.rate!),
             })
-          : t('progress.groups.noWeakest')}
-        {report.weakest && report.weakest.dimension !== dimension && (
-          <>
-            {' '}
-            <button
-              type="button"
-              className="font-medium text-accent-text underline underline-offset-2"
+          : t('progress.groups.noWeakest')
+      }
+    >
+      {report.weakest && report.weakest.dimension !== dimension && (
+        <button
+          type="button"
+          className="-mt-3 flex min-h-11 w-fit items-center rounded-full text-ui font-medium text-accent-text underline-offset-4 hover:underline"
               onClick={() => setDimension(report.weakest!.dimension)}
             >
               {t('progress.groups.showWeakest', {
                 dimension: t(`progress.groups.dimensions.${report.weakest.dimension}`),
               })}
-            </button>
-          </>
-        )}
-      </p>
+        </button>
+      )}
       <Select
-        className="mt-4 max-w-72"
+        className="max-w-72"
         label={t('progress.groups.dimension')}
         value={dimension}
         onValueChange={(v) => setDimension(v as RetentionDimension)}
@@ -216,10 +200,10 @@ function GroupsSection({ view }: { view: ProgressView }) {
         }))}
       />
       {groups.length === 0 ? (
-        <p className="mt-4 text-meta text-fg-muted">{t('progress.groups.empty')}</p>
+        <p className="text-ui text-fg-muted">{t('progress.groups.empty')}</p>
       ) : (
         <ul
-          className="mt-4 flex flex-col gap-1"
+          className="-mx-2 flex flex-col gap-1"
           aria-label={t('progress.groups.listLabel', { dimension: dimLabel })}
         >
           {groups.map((g) => {
@@ -271,7 +255,7 @@ function GroupsSection({ view }: { view: ProgressView }) {
           })}
         </ul>
       )}
-    </Card>
+    </KeySection>
   );
 }
 
@@ -283,30 +267,26 @@ function SeriesSection({ view }: { view: ProgressView }) {
   const stages = useWordStages();
   const total = stages?.learnedTotal ?? series.at(-1)?.learnedTotal ?? 0;
   return (
-    <Card as="section" aria-labelledby="series-title">
-      <h2 id="series-title" className="text-title font-semibold">
-        {t('progress.series.title')}
-      </h2>
-      <div className="mt-4 grid gap-8 lg:grid-cols-2">
-        <div className="flex min-w-0 flex-col gap-2">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3">
-            <h3 className="font-medium">{t('progress.series.learnedTitle')}</h3>
-            <span className="tabular text-meta text-fg-muted">
+    <KeySection id="series-title" title={t('progress.series.title')} className="lg:col-span-2">
+      <div className="grid gap-x-16 gap-y-10 lg:grid-cols-2">
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-ui font-medium text-fg">{t('progress.series.learnedTitle')}</h3>
+            <p className="tabular text-meta text-fg-muted">
               {t('progress.series.learnedTotal', { count: total })}
-            </span>
+            </p>
           </div>
-          <p className="text-caption text-fg-muted">{t('progress.series.learnedHint')}</p>
           <LearnedChart series={series} />
         </div>
-        <div className="flex min-w-0 flex-col gap-2">
-          <h3 className="font-medium">{t('progress.series.retentionTitle')}</h3>
-          <p className="text-caption text-fg-muted">{t('progress.series.retentionHint')}</p>
+        <div className="flex min-w-0 flex-col gap-4">
+          <div className="flex flex-col gap-0.5">
+            <h3 className="text-ui font-medium text-fg">{t('progress.series.retentionTitle')}</h3>
+            <p className="text-meta text-fg-muted">{t('progress.series.retentionHint')}</p>
+          </div>
           <RetentionLineChart series={series} />
         </div>
       </div>
-      <div className="mt-4">
-        <SeriesTable series={series} />
-      </div>
-    </Card>
+      <SeriesTable series={series} />
+    </KeySection>
   );
 }

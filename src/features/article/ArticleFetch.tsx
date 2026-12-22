@@ -4,7 +4,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
-import { Button, Card, Icon, Spinner, buttonClasses } from '@/ui';
+import { Button, Spinner, buttonClasses } from '@/ui';
 import { TextResult } from './TextResult';
 import { useArticleFetch, type ArticleError } from './useArticle';
 
@@ -29,7 +29,7 @@ export function ArticleFetch({
 
   if (state.status === 'idle' || state.status === 'loading') {
     return (
-      <p role="status" className="flex items-center gap-2 text-ui text-fg-muted">
+      <p role="status" className="flex items-center gap-2 px-2 text-body text-fg-muted">
         <Spinner size={16} /> {t('article.fetching')}
       </p>
     );
@@ -38,34 +38,23 @@ export function ArticleFetch({
   if (state.status === 'error') {
     return (
       <div className="flex flex-col gap-5" data-testid="article-error">
-        <Card tone="sunken" className="flex flex-col gap-2">
-          <p className="flex items-center gap-2 text-ui font-semibold text-fg">
-            <Icon name="info" size={18} className="shrink-0 text-fg-muted" />
-            {t('article.failTitle')}
-          </p>
-          <p role="alert" className="text-ui text-fg" data-testid="article-error-message">
+        <div className="flex flex-col gap-2 px-2">
+          <h2 className="font-serif text-word font-normal text-ink">{t('article.failTitle')}</h2>
+          <p role="alert" className="text-body text-fg" data-testid="article-error-message">
             {t(`article.errors.${state.error}`)}
           </p>
-          <p className="text-meta text-fg-muted">{t('article.pasteHint')}</p>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <Link
-              to="/add?tab=paste"
-              className={buttonClasses({ variant: 'secondary' })}
-              data-testid="article-paste"
-            >
+          <p className="text-ui text-fg-muted">{t('article.pasteHint')}</p>
+          <div className="-mx-2 mt-3 flex flex-col gap-2 sm:flex-row">
+            <Link to="/add?tab=paste" className={buttonClasses()} data-testid="article-paste">
               {t('article.pasteCta')}
             </Link>
             {RETRYABLE.includes(state.error) && (
-              <Button
-                variant="ghost"
-                leadingIcon="refresh"
-                onClick={() => run(url, { retry: true })}
-              >
+              <Button variant="ghost" onClick={() => run(url, { retry: true })}>
                 {t('article.retry')}
               </Button>
             )}
           </div>
-        </Card>
+        </div>
         {fallback}
       </div>
     );
@@ -75,9 +64,9 @@ export function ArticleFetch({
   const meta = [a.byline, a.site].filter(Boolean).join(' · ') || null;
   const notes = (
     <>
-      {a.truncated && <p className="text-meta text-fg-muted">{t('article.truncated')}</p>}
+      {a.truncated && <p className="px-2 text-ui text-fg-muted">{t('article.truncated')}</p>}
       {a.lang && !a.lang.startsWith('en') && (
-        <p className="text-meta text-warn-text">{t('article.notEnglish')}</p>
+        <p className="px-2 text-ui text-fg">{t('article.notEnglish')}</p>
       )}
     </>
   );

@@ -6,6 +6,7 @@ import type { WordBankRow } from '../../../supabase/functions/_shared/wordbank-c
 import { addNoteWithSenses, db, findNoteByTerm } from '@/data';
 import { entryFromRow } from '@/domain/wordBank';
 import { setAuthStateForTesting } from '@/features/auth/session';
+import { READY_DECKS_HREF } from '@/features/decks/deckUi';
 import { resetDb } from '@/test/db';
 import { installDomPolyfills } from '@/test/ui';
 import { AppShell, TooltipProvider } from '@/ui';
@@ -14,6 +15,7 @@ import {
   closeAddSheet,
   openAddSheet,
   quickAddHref,
+  readPastedText,
   readQuickAddSenses,
   useAddSheetOpen,
 } from './addSheetStore';
@@ -44,6 +46,15 @@ const bankRow: WordBankRow = {
   retired: false,
   server_seq: 1,
 };
+
+const manySenses = [1, 2, 3, 4].map((n) => ({
+  ...bankRow.senses[0]!,
+  meaning_tr: `anlam ${n}`,
+  sense_id: SID(10 + n),
+}));
+const SIGN_IN_LINE = 'Bu kelime bu cihazda yok. Giriş yaparsan yapay zekâ anlamını bulur.';
+const LINK_SIGN_IN_LINE = 'Sayfadaki metni almak için giriş yapman gerekecek.';
+const LINK_OFFLINE_LINE = 'Sayfadaki metni almak için internet gerekiyor.';
 
 function Shell() {
   const open = useAddSheetOpen();
@@ -76,42 +87,56 @@ function renderShell(url = '/') {
 
 const sheet = () => screen.getByRole('dialog', { name: 'Ekle' });
 
-describe('Add sheet (v0.5.2): three groups', () => {
-  it('opens from the (+): Kelime ekle · Metin ekle (incl. Kelimelerimle metin) · İçe aktar', () => {
+const openSheet = () => fireEvent.click(screen.getByTestId('nav-add'));
+const type = (value: string) =>
+  fireEvent.change(screen.getByTestId('add-word-input'), { target: { value } });
+const find = () => fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
+
+describe('Add sheet (decision 0092): one field', () => {
+  it('opens from the (+): the field, four sources of a text, the rest behind "Diğer yollar"', () => {
     renderShell();
     const plus = screen.getByTestId('nav-add');
     expect(plus).toHaveAccessibleName('Ekle');
     fireEvent.click(plus);
     const s = sheet();
+    expect(within(s).getByLabelText('Kelime yaz ya da metin yapıştır')).toHaveValue('');
     expect(
       within(s)
-        .getAllByRole('heading', { level: 3 })
-        .map((h) => h.textContent),
-    ).toEqual(['Kelime ekle', 'Metin ekle', 'İçe aktar']);
-    const href = (id: string) => within(s).getByTestId(id).getAttribute('href');
-    expect(href('add-way-word')).toBe('/add');
-    expect(href('add-way-text')).toBe('/add?tab=paste');
-    expect(href('add-way-pdf')).toBe('/add?tab=pdf');
-    expect(href('add-way-article')).toBe('/makale');
-    expect(href('add-way-photo')).toBe('/fotograf');
-    expect(href('add-way-subtitle')).toBe('/altyazi');
-    expect(href('add-way-compose')).toBe('/metin-olustur');
-    expect(href('add-way-anki')).toBe('/import/anki');
-    expect(href('add-way-csv')).toBe('/import/csv');
-    expect(href('add-way-backup')).toBe('/settings/veri');
-    // Ready-made decks and the word bank live in Kelimeler; no duplicate row.
-    expect(within(s).queryByTestId('add-way-bank')).toBeNull();
-    expect(within(s).queryByTestId('add-way-decks')).toBeNull();
-    expect(within(s).queryByText('Kelime yaz')).toBeNull();
+        .getAllByRole('link')
+        .map((a) => [a.textContent, a.getAttribute('href')]),
+    ).toEqual([
+      ['Fotoğraf', '/fotograf'],
+      ['PDF', '/add?tab=pdf'],
+      ['Bağlantı', '/makale'],
+      ['Dosya', '/altyazi'],
+    ]);
+    const other = within(s).getByRole('button', { name: 'Diğer yollar' });
+    expect(other).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(other);
+    expect(other).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(s)
+        .getAllByRole('link')
+        .slice(4)
+        .map((a) => a.getAttribute('href')),
+    ).toEqual([
+      '/add',
+      READY_DECKS_HREF,
+      '/metin-olustur',
+      '/import/anki',
+      '/import/csv',
+      '/settings/veri',
+    ]);
   });
 
-  it('a word from Kelime Bankası is looked up in the sheet and becomes a card there', async () => {
+  it('a word this device knows shows by itself and becomes a card there', async () => {
     await db.word_bank.put(entryFromRow(bankRow));
     renderShell();
-    fireEvent.click(screen.getByTestId('nav-add'));
-    fireEvent.change(screen.getByTestId('add-word-input'), { target: { value: ' postponed ' } });
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
+    openSheet();
+    type(' postponed ');
+    // No button pressed: Kelime Bankası is on this device.
     expect(await within(sheet()).findByText('ertelemek')).toBeInTheDocument();
+    expect(within(sheet()).getByText('They postponed the meeting.')).toBeInTheDocument();
     // The long form stays one tap away, with the dictionary form and the found meaning
     // (part of speech, example) filled in (review 2026-11-26 #7).
     const href = within(sheet()).getByTestId('add-word-manual').getAttribute('href')!;
@@ -126,22 +151,61 @@ describe('Add sheet (v0.5.2): three groups', () => {
         lexicon_sense_id: SID(11),
       },
     ]);
-    fireEvent.click(within(sheet()).getByTestId('add-word-save'));
+    const save = within(sheet()).getByRole('button', { name: 'Kartlarıma ekle' });
+    fireEvent.click(save);
     expect(await within(sheet()).findByTestId('add-word-saved')).toHaveTextContent(
       '“postpone” kartlarına eklendi',
     );
     const found = await findNoteByTerm('postpone');
     expect(found?.senses.map((x) => x.meaning_tr)).toEqual(['ertelemek']);
+    // The next word: an empty field with the cursor in it.
+    const again = within(sheet()).getByRole('button', { name: 'Başka kelime ekle' });
+    await waitFor(() => expect(again).toHaveFocus());
+    fireEvent.click(again);
+    expect(screen.getByTestId('add-word-input')).toHaveValue('');
+    expect(screen.getByTestId('add-word-input')).toHaveFocus();
+  });
+
+  it('several meanings: the first is picked, the tapped ones become the card', async () => {
+    await db.word_bank.put(entryFromRow({ ...bankRow, senses: manySenses }));
+    renderShell();
+    openSheet();
+    type('postpone');
+    const senses = await within(sheet()).findAllByTestId('quick-sense');
+    expect(senses.map((x) => x.getAttribute('aria-pressed'))).toEqual(['true', 'false', 'false']);
+    fireEvent.click(within(sheet()).getByRole('button', { name: '1 anlam daha' }));
+    const all = within(sheet()).getAllByTestId('quick-sense');
+    expect(all).toHaveLength(4);
+    fireEvent.click(all[0]!);
+    // Nothing picked: nothing to add.
+    expect(within(sheet()).getByTestId('add-word-save')).toBeDisabled();
+    fireEvent.click(all[3]!);
+    fireEvent.click(within(sheet()).getByTestId('add-word-save'));
+    await within(sheet()).findByTestId('add-word-saved');
+    const found = await findNoteByTerm('postpone');
+    expect(found?.senses.map((x) => x.meaning_tr)).toEqual(['anlam 4']);
+  });
+
+  it('an unknown word is looked up further only when asked', async () => {
+    renderShell();
+    openSheet();
+    type('zyzzyva');
+    await new Promise((r) => setTimeout(r, 900));
+    // Typing alone brings no result and no sign-in line; the button does.
+    expect(screen.queryByTestId('add-word-result')).toBeNull();
+    expect(within(sheet()).queryByText(/giriş yap/)).toBeNull();
+    find();
+    expect(await screen.findByTestId('add-word-result')).toBeInTheDocument();
   });
 
   it('a guest’s unknown word: an honest line, and the hand-written form', async () => {
     renderShell();
-    fireEvent.click(screen.getByTestId('nav-add'));
-    fireEvent.change(screen.getByTestId('add-word-input'), { target: { value: 'zyzzyva' } });
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
-    expect(
-      await within(sheet()).findByText(/Yapay zekânın anlamını bulması için giriş yap/),
-    ).toBeInTheDocument();
+    openSheet();
+    type('zyzzyva');
+    find();
+    expect(await within(sheet()).findByTestId('signin-needed-title')).toHaveTextContent(
+      SIGN_IN_LINE,
+    );
     expect(within(sheet()).getByTestId('add-word-manual')).toHaveAttribute(
       'href',
       '/add?term=zyzzyva',
@@ -156,70 +220,101 @@ describe('Add sheet (v0.5.2): three groups', () => {
   it('a word already on the user’s cards shows its meaning, no sign-in line', async () => {
     await addNoteWithSenses({ term: 'zyzzyva', senses: [{ meaning_tr: 'bir böcek' }] });
     renderShell();
-    fireEvent.click(screen.getByTestId('nav-add'));
-    fireEvent.change(screen.getByTestId('add-word-input'), { target: { value: 'zyzzyva' } });
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
+    openSheet();
+    type('zyzzyva');
     expect(await within(sheet()).findByTestId('quick-mine')).toHaveTextContent('bir böcek');
     expect(within(sheet()).queryByText(/giriş yap/)).toBeNull();
   });
 
-  it('an already-carded meaning is shown but not picked; the button says so (ekle.md #8)', async () => {
+  it('an already-carded meaning is shown as such and cannot be added again (ekle.md #8)', async () => {
     await db.word_bank.put(entryFromRow(bankRow));
     await addNoteWithSenses({ term: 'postpone', senses: [{ meaning_tr: 'ertelemek' }] });
     renderShell();
-    fireEvent.click(screen.getByTestId('nav-add'));
-    fireEvent.change(screen.getByTestId('add-word-input'), { target: { value: 'postpone' } });
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
-    const sense = await within(sheet()).findByTestId('quick-sense');
-    expect(sense).toHaveAttribute('aria-pressed', 'false');
-    expect(sense).toBeDisabled();
-    expect(sense).toHaveTextContent('Kartlarında');
-    expect(within(sheet()).getByText('Kartlarında var')).toBeInTheDocument();
-    const save = within(sheet()).getByTestId('add-word-save');
-    expect(save).toBeDisabled();
-    expect(save).toHaveTextContent('Hepsi kartlarında');
+    openSheet();
+    type('postpone');
+    const mine = await within(sheet()).findByTestId('quick-mine');
+    expect(mine).toHaveTextContent('ertelemek');
+    expect(mine).toHaveTextContent('Kartlarında var');
+    expect(within(sheet()).queryByTestId('quick-sense')).toBeNull();
+    expect(within(sheet()).queryByTestId('add-word-save')).toBeNull();
   });
 
   it('a Turkish word: the field wants English, no sign-in wall (ekle.md #9)', async () => {
     renderShell();
-    fireEvent.click(screen.getByTestId('nav-add'));
-    // A guest is not promised an AI lookup (3.11).
-    expect(within(sheet()).getByText(/Giriş yaparsan yapay zekâ da bulur/)).toBeInTheDocument();
-    fireEvent.change(screen.getByTestId('add-word-input'), { target: { value: 'çalışmak' } });
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
+    openSheet();
+    type('çalışmak');
+    find();
     expect(await within(sheet()).findByText(/“çalışmak” Türkçe görünüyor/)).toBeInTheDocument();
     expect(within(sheet()).queryByText(/giriş yap/)).toBeNull();
     expect(within(sheet()).queryByTestId('add-word-signin')).toBeNull();
   });
 
-  it('an empty word stays in the sheet', () => {
+  it('an empty field: no button to press, and Enter stays in the sheet', () => {
     renderShell();
-    fireEvent.click(screen.getByTestId('nav-add'));
-    fireEvent.click(within(sheet()).getByRole('button', { name: 'Anlamını bul' }));
-    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    openSheet();
+    expect(within(sheet()).queryByRole('button', { name: 'Anlamını bul' })).toBeNull();
+    type('   ');
+    fireEvent.keyDown(screen.getByTestId('add-word-input'), { key: 'Enter' });
+    expect(sheet()).toBeInTheDocument();
     expect(screen.queryByTestId('add-word-result')).toBeNull();
   });
 
-  it('openAddSheet(section) brings that group into view; a click event opens it at the top', async () => {
-    const scrolled: string[] = [];
-    const spy = vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
-      this: HTMLElement,
-    ) {
-      scrolled.push(this.dataset.testid ?? '');
-    });
+  it('a pasted text goes to Metin ekle whole; Enter in it is a new line', async () => {
+    const router = renderShell();
+    openSheet();
+    const text = 'The river was high that morning.\nNobody dared to cross it before noon.';
+    type(text);
+    expect(within(sheet()).getByTestId('add-text-result')).toHaveTextContent(
+      '13 kelimelik bir metin',
+    );
+    expect(within(sheet()).queryByRole('button', { name: 'Anlamını bul' })).toBeNull();
+    fireEvent.keyDown(screen.getByTestId('add-word-input'), { key: 'Enter' });
+    expect(router.state.location.pathname).toBe('/');
+    fireEvent.click(within(sheet()).getByRole('button', { name: 'Metni aç' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(router.state.location.pathname + router.state.location.search).toBe('/add?tab=paste');
+    expect(readPastedText(router.state.location.state)).toBe(text);
+  });
+
+  it('a link opens the article page with its address; a guest is told what it needs', async () => {
+    const router = renderShell();
+    openSheet();
+    type('https://example.com/a?b=1&c=2');
+    const card = within(sheet()).getByTestId('add-link-result');
+    expect(card).toHaveTextContent('example.com');
+    expect(card).toHaveTextContent(LINK_SIGN_IN_LINE);
+    fireEvent.keyDown(screen.getByTestId('add-word-input'), { key: 'Enter' });
+    await waitFor(() => expect(router.state.location.pathname).toBe('/makale'));
+    expect(new URLSearchParams(router.state.location.search).get('url')).toBe(
+      'https://example.com/a?b=1&c=2',
+    );
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('a link while offline says so', () => {
+    const online = vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false);
     try {
       renderShell();
-      act(() => openAddSheet('import'));
-      await waitFor(() => expect(scrolled).toContain('add-sheet-import'));
-      act(() => closeAddSheet());
-      act(() => openAddSheet({ type: 'click' }));
-      expect(sheet()).toBeInTheDocument();
-      act(() => closeAddSheet());
-      act(() => openAddSheet('word'));
-      await waitFor(() => expect(screen.getByTestId('add-word-input')).toHaveFocus());
+      openSheet();
+      type('https://example.com/a');
+      expect(within(sheet()).getByTestId('add-link-result')).toHaveTextContent(LINK_OFFLINE_LINE);
     } finally {
-      spy.mockRestore();
+      online.mockRestore();
     }
+  });
+
+  it('openAddSheet(section): imports open "Diğer yollar", word puts the cursor in the field', async () => {
+    renderShell();
+    act(() => openAddSheet('import'));
+    expect(screen.getByTestId('add-other-ways')).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByTestId('add-way-anki')).toBeVisible();
+    act(() => closeAddSheet());
+    act(() => openAddSheet({ type: 'click' }));
+    expect(sheet()).toBeInTheDocument();
+    expect(screen.getByTestId('add-other-ways')).toHaveAttribute('aria-expanded', 'false');
+    act(() => closeAddSheet());
+    act(() => openAddSheet('word'));
+    await waitFor(() => expect(screen.getByTestId('add-word-input')).toHaveFocus());
   });
 
   it('builds the hand-written form’s address', () => {

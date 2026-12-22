@@ -2,27 +2,18 @@
 //   1. extra new cards (today only), 2. a practice round that never changes the schedule,
 //   3. tomorrow's reviews now (ordinary reviews).
 import { useLiveQuery } from 'dexie-react-hooks';
-import { type ReactNode, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from 'react-router';
 import { addExtraNew, getMoreStudyOverview, logError, type MoreStudyOverview } from '@/data';
 import { PRACTICE_SIZES, type PracticeSize, type PracticeSource } from '@/domain/practice';
-import {
-  Button,
-  buttonClasses,
-  Card,
-  cn,
-  Icon,
-  PageFrame,
-  SegmentedControl,
-  Select,
-  Skeleton,
-  toast,
-} from '@/ui';
+import { Button, buttonClasses, PageFrame, Select, Skeleton, toast } from '@/ui';
 import { ListenSection } from '@/features/practice/ListenSection';
 import { startLabel } from '@/features/review/modeText';
 import { useTodayStudy } from '@/features/review/studyModes';
 import { extraNewSteps, practiceHref } from './links';
+import { MoreSection } from './MoreSection';
+import { PillRadios } from './PillRadios';
 
 export function MoreStudyPage() {
   const { t } = useTranslation();
@@ -43,23 +34,20 @@ export function MoreStudyPage() {
       description={description}
     >
       {!data || !today ? (
-        <div aria-busy="true" className="flex flex-col gap-6">
+        <div aria-busy="true" className="flex flex-col gap-12 px-2">
           {[0, 1, 2].map((i) => (
-            <Card key={i} padding="lg">
-              <Skeleton lines={3} />
-            </Card>
+            <Skeleton key={i} lines={3} />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-12">
           {today.nextReady && (
             <Link
               to={`/study?mode=${today.nextReady}`}
               data-testid="more-start"
-              className={buttonClasses({ size: 'lg', fullWidth: true })}
+              className={buttonClasses({ size: 'lg', fullWidth: true, wrap: true })}
             >
               {startLabel(t, today.nextReady)}
-              <Icon name="chevron-right" size={20} />
             </Link>
           )}
           <NewCardsSection data={data} />
@@ -69,28 +57,6 @@ export function MoreStudyPage() {
         </div>
       )}
     </PageFrame>
-  );
-}
-
-function Section({
-  id,
-  title,
-  body,
-  children,
-}: {
-  id: string;
-  title: string;
-  body: ReactNode;
-  children?: ReactNode;
-}) {
-  return (
-    <Card as="section" aria-labelledby={id} padding="lg">
-      <h2 id={id} className="text-title font-semibold text-fg">
-        {title}
-      </h2>
-      <div className="mt-1 text-ui text-fg-muted">{body}</div>
-      {children && <div className="mt-5">{children}</div>}
-    </Card>
   );
 }
 
@@ -116,13 +82,13 @@ function NewCardsSection({ data }: { data: MoreStudyOverview }) {
   };
 
   return (
-    <Section
+    <MoreSection
       id="more-new"
       title={t('more.newTitle')}
       body={
         <>
           <p>{t('more.newBody')}</p>
-          <p className="mt-2 text-fg">
+          <p className="tabular mt-1 text-fg">
             {data.newPaused
               ? t('more.newPaused')
               : mode
@@ -142,12 +108,11 @@ function NewCardsSection({ data }: { data: MoreStudyOverview }) {
       }
     >
       {steps.length > 0 ? (
-        <div className="flex flex-col gap-2 sm:flex-row">
+        <div className="flex flex-wrap gap-2">
           {steps.map((n) => (
             <Button
               key={n}
-              variant="secondary"
-              className="sm:flex-1"
+              variant="tonal"
               loading={busy === n}
               disabled={busy !== null}
               onClick={() => void add(n)}
@@ -157,12 +122,11 @@ function NewCardsSection({ data }: { data: MoreStudyOverview }) {
           ))}
         </div>
       ) : (
-        <Link to="/add" className={buttonClasses({ variant: 'secondary', fullWidth: true })}>
-          <Icon name="plus" size={18} />
+        <Link to="/add" className={buttonClasses({ variant: 'tonal' })}>
           {t('more.addCards')}
         </Link>
       )}
-    </Section>
+    </MoreSection>
   );
 }
 
@@ -230,16 +194,17 @@ function PracticeSection({ data }: { data: MoreStudyOverview }) {
       ? deckPicked
       : (practice.decks[0]?.id ?? null);
   const [size, setSize] = useState<PracticeSize>(10);
+  const chosen = options.find((o) => o.value === source) ?? options[0]!;
   const nothing = options.every((o) => o.count === 0);
 
   return (
-    <Section
+    <MoreSection
       id="more-practice"
       title={t('more.practiceTitle')}
       body={<p>{t('more.practiceBody')}</p>}
     >
       {nothing ? (
-        <p className="text-ui text-fg">{t('more.practiceNone')}</p>
+        <p className="px-2 text-ui text-fg">{t('more.practiceNone')}</p>
       ) : (
         <form
           className="flex flex-col gap-5"
@@ -255,47 +220,24 @@ function PracticeSection({ data }: { data: MoreStudyOverview }) {
             );
           }}
         >
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-ui font-semibold text-fg">{t('more.sourceLegend')}</legend>
-            {options.map((o) => {
-              const selected = o.value === source;
-              const disabled = o.count === 0;
-              return (
-                <label
-                  key={o.value}
-                  className={cn(
-                    'flex min-h-14 items-center gap-3 rounded-control border px-4 py-3',
-                    'transition-[background-color,border-color] duration-(--duration-micro) ease-standard',
-                    'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
-                    disabled
-                      ? 'cursor-not-allowed border-border opacity-45'
-                      : selected
-                        ? 'cursor-pointer border-accent bg-accent-soft'
-                        : 'cursor-pointer border-border hover:border-border-strong',
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="practice-source"
-                    value={o.value}
-                    checked={selected}
-                    disabled={disabled}
-                    onChange={() => setPicked(o.value)}
-                    className="size-4 shrink-0 accent-(--accent)"
-                  />
-                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                    <span className="text-ui font-medium text-fg">{o.label}</span>
-                    <span className="text-meta text-fg-muted">{o.hint}</span>
-                  </span>
-                  {o.value !== 'tag' && o.value !== 'deck' && (
-                    <span className="tabular shrink-0 text-meta text-fg-muted">
-                      {t('more.sourceCount', { count: o.count })}
-                    </span>
-                  )}
-                </label>
-              );
-            })}
-          </fieldset>
+          <div>
+            <PillRadios
+              legend={t('more.sourceLegend')}
+              options={options.map((o) => ({
+                value: o.value,
+                label: o.label,
+                disabled: o.count === 0,
+              }))}
+              value={source}
+              onValueChange={setPicked}
+            />
+            <p aria-live="polite" className="tabular mt-2.5 px-2 text-meta text-fg-muted">
+              {source !== 'tag' &&
+                source !== 'deck' &&
+                `${t('more.sourceCount', { count: chosen.count })} · `}
+              {chosen.hint}
+            </p>
+          </div>
 
           {source === 'tag' && tag && (
             <Select
@@ -321,7 +263,7 @@ function PracticeSection({ data }: { data: MoreStudyOverview }) {
             />
           )}
 
-          <SegmentedControl
+          <PillRadios
             legend={t('more.sizeLegend')}
             options={PRACTICE_SIZES.map((n) => ({
               value: String(n),
@@ -331,12 +273,12 @@ function PracticeSection({ data }: { data: MoreStudyOverview }) {
             onValueChange={(v) => setSize(Number(v) as PracticeSize)}
           />
 
-          <Button type="submit" variant="tonal" fullWidth>
+          <Button type="submit" variant="tonal" size="lg" fullWidth wrap>
             {t('more.practiceStart')}
           </Button>
         </form>
       )}
-    </Section>
+    </MoreSection>
   );
 }
 
@@ -344,13 +286,13 @@ function AheadSection({ data }: { data: MoreStudyOverview }) {
   const { t } = useTranslation();
   const n = data.aheadCount;
   return (
-    <Section
+    <MoreSection
       id="more-ahead"
       title={t('more.aheadTitle')}
       body={
         n > 0 ? (
           <>
-            <p className="text-fg">{t('more.aheadBody', { count: n })}</p>
+            <p>{t('more.aheadBody', { count: n })}</p>
             <p className="mt-1 text-meta">{t('more.aheadNote')}</p>
           </>
         ) : (
@@ -361,11 +303,11 @@ function AheadSection({ data }: { data: MoreStudyOverview }) {
       {n > 0 && (
         <Link
           to="/study?mode=ahead"
-          className={buttonClasses({ variant: 'secondary', fullWidth: true })}
+          className={buttonClasses({ variant: 'tonal', size: 'lg', fullWidth: true, wrap: true })}
         >
           {t('more.aheadStart')}
         </Link>
       )}
-    </Section>
+    </MoreSection>
   );
 }

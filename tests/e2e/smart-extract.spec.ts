@@ -71,7 +71,11 @@ test('B1 learner: "Senin için" by level, "Kolay" closed, "Biliyorum"; the known
   await expect(page.getByRole('button', { name: /^Kolay \d+$/ })).toHaveCount(0);
   // Accessibility of the new sections, light and dark (the a11y sweep does not open a preview).
   for (const scheme of ['light', 'dark'] as const) {
+    // Loaded afresh in the theme: rows off screen (content-visibility) never finish a colour
+    // transition, so axe would read the previous theme's text colour on them.
     await page.emulateMedia({ colorScheme: scheme });
+    await page.reload();
+    await expect(page.getByText('15/21 seçili').first()).toBeVisible();
     await page.waitForTimeout(500);
     const { violations } = await new AxeBuilder({ page })
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -102,7 +106,7 @@ test('B1 learner: "Senin için" by level, "Kolay" closed, "Biliyorum"; the known
   expect(Object.keys(bodies[0] as object).sort()).toEqual(['chunk_hash', 'level', 'text']);
 
   await page.getByRole('button', { name: '14 kelimeyi ekle' }).click();
-  await expect(page).toHaveURL(/\/library/);
+  await expect(page).toHaveURL(/\/decks/);
   const list = page.getByRole('list', { name: 'Kelimeler' });
   await expect(list.getByRole('listitem')).toHaveCount(14);
   await expect(list.getByText('widespread', { exact: true })).toHaveCount(0);
@@ -158,6 +162,8 @@ test('"Kolay" is closed until opened, and show_easy_candidates opens it by defau
   await shots(page, 'preview-easy', easyToggle);
 
   await page.goto('/settings/calisma');
+  // Behind "Ayrıntılı ayarlar" (ADR 0092).
+  await page.getByRole('button', { name: 'Ayrıntılı ayarlar' }).click();
   const toggle = page.getByRole('switch', { name: /Kolay adayları açık göster/ });
   await toggle.click();
   await expect(toggle).toBeChecked();
@@ -205,8 +211,9 @@ test('vocabulary list: every entry is listed (above-level ones in their own clos
   // The list's own order inside "Senin için" (the pre-selected entries come first).
   const terms = await page
     .getByRole('list', { name: 'Senin için' })
-    .locator('li span[lang="en"].font-serif.font-semibold')
-    .allTextContents();
+    .getByTestId('candidate-row')
+    // The first English text of a row is its term.
+    .evaluateAll((rows) => rows.map((r) => r.querySelector('[lang="en"]')?.textContent));
   expect(terms.slice(0, 6)).toEqual([
     'give up',
     'come up with',

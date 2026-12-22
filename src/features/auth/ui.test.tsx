@@ -45,7 +45,7 @@ describe('AuthPage', () => {
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(
       'Kelimelerin seninle gelsin',
     );
-    expect(screen.getByText('Giriş bu sürümde kapalı')).toBeInTheDocument();
+    expect(screen.getByText(/^Giriş bu sürümde kapalı\./)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Google/ })).toBeNull();
     expect(screen.getByRole('button', { name: 'Misafir olarak devam et' })).toBeInTheDocument();
   });

@@ -7,16 +7,14 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { getSettings } from '@/data';
-import { type AnswerCheck, checkAnswer, suggestRating } from '@/domain/answerCheck';
+import { type AnswerCheck, checkAnswer, raisedRating, suggestRating } from '@/domain/answerCheck';
 import { LeechHint } from '@/features/leech';
-import { Button, cn, Eyebrow, Term } from '@/ui';
-import { Ipa } from './CardFaces';
+import { Button, cn } from '@/ui';
 import type { KindProps } from './kinds';
-import { AnswerInput, CardTextButton, LetterDiff, VerdictLine } from './ProductionStudy';
+import { AnswerInput, CardActions, CardTextButton, ResultField, ResultMeaning } from './ProductionStudy';
 import { playPronunciation, prefetchPronunciations, usePronunciationBusy } from './pronunciation';
 import { RatingBar } from './RatingBar';
-import { BackExtras, BackRegion, CardHeader, CardSurface, PosBadge } from './StudyCards';
-import { meaningOf, useModeLabel } from './study';
+import { BackExtras, BackRegion, BlankSentence, CardSurface } from './StudyCards';
 
 /** "Yavaş dinle": 70 % speed. */
 export const SLOW_RATE = 0.7;
@@ -49,7 +47,7 @@ function ListenButton({
         run(onPress);
       }}
       aria-busy={busy || undefined}
-      className={cn('flex-1', busy && 'animate-pulse')}
+      className={cn('flex-auto', busy && 'motion-safe:animate-pulse')}
     >
       {label}
     </Button>
@@ -58,7 +56,6 @@ function ListenButton({
 
 export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, ratingRef, frame, slow, knew }: KindProps) {
   const { t } = useTranslation();
-  const label = useModeLabel(view, true);
   const voice = useLiveQuery(async () => (await getSettings()).voice, []) ?? 'en-US';
   const [typed, setTyped] = useState('');
   const [check, setCheck] = useState<AnswerCheck | null>(null);
@@ -81,17 +78,17 @@ export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, rat
     playPronunciation(sentence.text, voice);
   }, [revealed, sentence.text, voice]);
 
-  const submit = (answer: string) => {
+  const submit = (answer: string, viaKeyboard = false) => {
+    if (!onReveal(viaKeyboard, 'typed')) return;
     const a = checkAnswer(answer, cloze.answer);
     const b = checkAnswer(answer, note.term);
     // The base form ("reopen" where the sentence says "reopened") is almost right. No synonyms
     // here: the user heard one particular word.
     setCheck(a.verdict !== 'correct' && b.verdict === 'correct' ? { ...a, verdict: 'close' } : a);
-    onReveal(false, 'typed');
   };
 
   const listenRow = (
-    <div className="flex gap-2">
+    <div className="flex flex-wrap gap-2">
       <ListenButton primary label={t('modes.dictation.replay')} onPress={() => play(false)} />
       <ListenButton slow label={t('modes.dictation.slow')} onPress={() => play(true)} />
     </div>
@@ -100,37 +97,25 @@ export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, rat
   if (!revealed) {
     return frame(
       <CardSurface className="min-h-full flex-1" testId="study-front">
-        <CardHeader view={view} speak={false} />
-        <div className="flex flex-1 flex-col justify-center gap-5 py-6">
-          <Eyebrow>{label}</Eyebrow>
-          <p className="text-ui text-fg-muted">{t('modes.dictation.prompt')}</p>
-          <p
-            lang="en"
-            data-testid="dictation-sentence"
-            className="font-serif text-title font-normal text-fg italic"
-          >
-            {cloze.before}
-            <span
-              className="mx-0.5 inline-block translate-y-[0.15em] border-b-2 border-dashed border-accent-text align-baseline"
-              style={{ width: `${Math.max(3, Math.min(14, [...cloze.answer].length)) * 0.62}em` }}
-            >
-              <span className="sr-only">{t('study.blank')}</span>
-            </span>
-            {cloze.after}
-          </p>
+        <div className="flex flex-col gap-5">
+          <BlankSentence
+            testId="dictation-sentence"
+            before={cloze.before}
+            answer={cloze.answer}
+            after={cloze.after}
+            filled={false}
+          />
           {listenRow}
           <LeechHint view={view} />
         </div>
-        <div className="-mx-2 flex items-center justify-end">
-          <CardTextButton tone="muted" onClick={() => submit('')}>
-            {t('study.dontKnow')}
-          </CardTextButton>
-        </div>
+        <CardActions>
+          <CardTextButton onClick={() => submit('')}>{t('study.dontKnow')}</CardTextButton>
+        </CardActions>
       </CardSurface>,
       <AnswerInput
         value={typed}
         onChange={setTyped}
-        onSubmit={() => submit(typed)}
+        onSubmit={(viaKeyboard) => submit(typed, viaKeyboard)}
         placeholder={t('modes.dictation.typeAnswer')}
         autoFocus
       />,
@@ -142,48 +127,23 @@ export function DictationStudy({ view, speech, revealed, onReveal, onAnswer, rat
   return frame(
     <BackRegion>
       <CardSurface className="min-h-full flex-1" testId="study-back">
-        <CardHeader view={view} speech={speech} />
-        <div className="flex flex-1 flex-col justify-center gap-4 pt-4">
-          <VerdictLine check={result} />
-          <p lang="en" className="font-serif text-title font-normal text-fg italic">
-            {cloze.before}
-            <mark
-              className={cn(
-                'rounded-xs px-1 font-semibold not-italic',
-                result.verdict === 'correct'
-                  ? 'bg-success-soft text-success-text'
-                  : 'bg-accent-soft text-fg',
-              )}
-            >
-              {cloze.answer}
-            </mark>
-            {cloze.after}
-          </p>
-          {sentence.tr && (
-            <p lang="tr" className="-mt-2 text-ui text-fg-muted">
-              {sentence.tr}
-            </p>
-          )}
+        <div className="flex flex-col gap-5">
+          <BlankSentence before={cloze.before} answer={cloze.answer} after={cloze.after} filled />
           {listenRow}
-          {result.verdict !== 'correct' && <LetterDiff check={result} />}
-          <div className="h-px bg-border" />
-          <div className="flex flex-col gap-1">
-            <span className="flex flex-wrap items-baseline gap-2">
-              <Term size="title" className="text-fg">
-                {note.term}
-              </Term>
-              <PosBadge view={view} />
-            </span>
-            {view.sense && (
-              <span className="text-lead font-medium text-fg">{meaningOf(view.sense)}</span>
-            )}
-            <Ipa ipa={note.ipa} />
-          </div>
+          <ResultField view={view} speech={speech} check={result}>
+            <ResultMeaning view={view} />
+          </ResultField>
         </div>
       </CardSurface>
       <BackExtras view={view} speech={speech} />
     </BackRegion>,
-    <RatingBar ref={ratingRef} knew={knew} onAnswer={onAnswer} suggested={suggested} />,
+    <RatingBar
+      ref={ratingRef}
+      knew={knew}
+      onAnswer={onAnswer}
+      suggested={suggested}
+      raise={raisedRating(result.verdict, false, { slow })}
+    />,
     t('study.scrollCard'),
   );
 }

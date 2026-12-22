@@ -1,33 +1,31 @@
 // Boşluk doldurma (v0.5.2 "Çam" card, ADR 0066): a sentence with a blank and four
 // choices from the user's own words, or a typed answer. Hints: the first letter and the
-// sentence's Turkish. The result marks the right choice and the user's pick, shows the word
-// with its meaning and pronunciation, and suggests a button.
+// sentence's Turkish. The sentence keeps its place; the result comes under it (ADR 0092): the
+// right word with its meaning, and the word the user picked instead.
 //
 // v0.5.3 (ADR 0071): tapping a choice checks it at once (A3); a right pick suggests Zor and
 // never moves the card to Öğrenildi (B2); from Öğrenildi the blank is typed only (the format
 // ladder); a very slow right answer suggests Zor (B6).
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { type AnswerCheck, checkAnswer, suggestRating } from '@/domain/answerCheck';
+import { type AnswerCheck, checkAnswer, raisedRating, suggestRating } from '@/domain/answerCheck';
 import { type ClozeChoice, pickClozeChoices } from '@/domain/clozeChoices';
 import { cardFormat } from '@/domain/formatLadder';
 import { firstLetterHint } from '@/domain/recognition';
 import { LeechHint } from '@/features/leech';
-import { cn, Eyebrow, Icon, Term } from '@/ui';
-import { Ipa, SpeakButton } from './CardFaces';
 import { useClozeAnswerMode } from './answerMode';
 import type { KindProps } from './kinds';
-import { AnswerInput, CardTextButton, LetterDiff, VerdictLine } from './ProductionStudy';
-import { RatingBar } from './RatingBar';
 import {
-  BackExtras,
-  BackRegion,
-  CardHeader,
-  CardSurface,
-  ExtraCard,
-  PosBadge,
-} from './StudyCards';
-import { loadChoiceCandidates, meaningOf, useModeLabel } from './study';
+  AnswerInput,
+  CardActions,
+  CardTextButton,
+  FirstLetter,
+  ResultField,
+  ResultMeaning,
+} from './ProductionStudy';
+import { RatingBar } from './RatingBar';
+import { BackExtras, BackRegion, BlankSentence, CardSurface } from './StudyCards';
+import { loadChoiceCandidates, meaningOf } from './study';
 import { checkTypedAnswer } from './typedCheck';
 
 /** undefined while loading; null when the collection is too small for choices. */
@@ -62,9 +60,7 @@ interface Result {
 export function ClozeStudy(kp: KindProps) {
   const { view, speech, revealed, onReveal, onAnswer, ratingRef, frame, slow, knew } = kp;
   const { t } = useTranslation();
-  const label = useModeLabel(view, false);
   const choices = useChoices(kp);
-  const [picked, setPicked] = useState<number | null>(null);
   // "Yazarak cevapla" is remembered on this device (v0.5 İP9); choices are the default.
   const [answerMode, setAnswerMode] = useClozeAnswerMode();
   const typing = answerMode === 'type';
@@ -89,122 +85,83 @@ export function ClozeStudy(kp: KindProps) {
       : a;
   };
 
-  const submit = () => {
-    if (typingMode) {
-      if (!typed.trim() || checking.current) return;
-      checking.current = true;
-      void checkTyped(typed).then((check) => {
-        setResult({ check, picked: null });
-        onReveal(false, 'typed');
-      });
-    }
+  /** An empty answer is "Bilmiyorum, göster". */
+  const submit = (answer: string, viaKeyboard = false) => {
+    if (checking.current) return;
+    checking.current = true;
+    void checkTyped(answer).then((check) => {
+      if (onReveal(viaKeyboard, 'typed')) setResult({ check, picked: null });
+      checking.current = false;
+    });
   };
 
   /** A tap on a choice checks it at once (A3: no separate "Kontrol et"). */
   const choose = (i: number) => {
-    if (!choices || result) return;
-    setPicked(i);
+    if (!choices || result || !onReveal(false, 'choice')) return;
     const right = choices[i]!.correct;
     setResult({
       check: { verdict: right ? 'correct' : 'wrong', distance: right ? 0 : 1, expected: cloze.answer, typed: choices[i]!.term },
       picked: i,
     });
-    onReveal(false, 'choice');
   };
-
-  const fill = typingMode ? null : picked !== null && choices ? choices[picked]!.term : null;
 
   if (!revealed) {
     return frame(
       <CardSurface className="min-h-full flex-1" testId="study-front">
-        <CardHeader view={view} speak={false} />
-        <div className="flex flex-1 flex-col justify-center gap-4 py-6">
-          <Eyebrow>{label}</Eyebrow>
-          <p lang="en" className="font-serif text-title font-normal text-fg italic">
-            {cloze.before}
-            {fill ? (
-              <span className="mx-0.5 inline-block min-w-26 border-b-2 border-dashed border-accent-text px-1 text-center font-semibold text-accent-text not-italic">
-                {fill}
-              </span>
-            ) : (
-              <span
-                className="mx-0.5 inline-block translate-y-[0.15em] border-b-2 border-dashed border-accent-text align-baseline"
-                style={{ width: `${Math.max(3, Math.min(14, cloze.answer.length)) * 0.62}em` }}
-              >
-                <span className="sr-only">{t('study.blank')}</span>
-              </span>
-            )}
-            {cloze.after}
-          </p>
-          {hintShown && (
-            <p className="font-serif text-title tracking-[0.18em] text-fg-muted" data-testid="first-letter">
-              <span className="sr-only">{t('review.firstLetter')} </span>
-              <span lang="en">{firstLetterHint(cloze.answer)}</span>
-            </p>
-          )}
+        <div className="flex flex-col gap-4">
+          <BlankSentence before={cloze.before} answer={cloze.answer} after={cloze.after} filled={false} />
           {trShown && sentence?.tr && (
-            <p lang="tr" className="text-ui text-fg-muted">
+            <p lang="tr" className="text-body text-fg-muted">
               {sentence.tr}
             </p>
           )}
-          <div className="-mx-2 flex flex-wrap items-center justify-between gap-1">
-            <CardTextButton icon="bulb" disabled={hintShown} onClick={() => setHintShown(true)}>
-              {t('study.firstLetter')}
-            </CardTextButton>
-            {sentence?.tr && (
-              <CardTextButton disabled={trShown} onClick={() => setTrShown(true)}>
-                {t('study.cloze.showTr')}
-              </CardTextButton>
-            )}
-          </div>
+          {hintShown && <FirstLetter hint={firstLetterHint(cloze.answer)} />}
           <LeechHint view={view} />
         </div>
-        {!typingMode && choices && (
-          <div role="group" aria-label={t('study.cloze.choices')} className="grid grid-cols-2 gap-2">
-            {choices.map((c, i) => (
-              <button
-                key={c.term}
-                type="button"
-                aria-pressed={picked === i}
-                data-testid="cloze-choice"
-                onClick={() => choose(i)}
-                className={cn(
-                  'flex min-h-14 items-center justify-center rounded-control border px-2 py-1 font-serif text-lead break-words',
-                  'transition-[background-color,border-color] duration-(--duration-micro) ease-standard motion-safe:active:scale-[0.98]',
-                  picked === i
-                    ? 'border-accent bg-accent-soft font-semibold text-fg ring-1 ring-accent ring-inset'
-                    : 'border-border bg-surface text-fg hover:border-border-strong/60 hover:bg-surface-hover',
-                )}
-              >
-                <span lang="en">{c.term}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        {choices !== null && choicesAllowed && (
-          <div className="mt-2 flex justify-center border-t border-border pt-2">
-            <CardTextButton
-              tone="muted"
-              icon={typing ? 'cards' : 'pencil'}
-              onClick={() => setTyping((v) => !v)}
-            >
+        <CardActions>
+          {!hintShown && (
+            <CardTextButton onClick={() => setHintShown(true)}>{t('study.firstLetter')}</CardTextButton>
+          )}
+          {sentence?.tr && !trShown && (
+            <CardTextButton onClick={() => setTrShown(true)}>{t('study.cloze.showTr')}</CardTextButton>
+          )}
+          {typingMode && (
+            <CardTextButton onClick={() => submit('')}>{t('study.dontKnow')}</CardTextButton>
+          )}
+          {choices !== null && choicesAllowed && (
+            <CardTextButton tone="muted" onClick={() => setTyping((v) => !v)}>
               {typing ? t('study.cloze.chooseInstead') : t('study.cloze.typeInstead')}
             </CardTextButton>
-          </div>
-        )}
+          )}
+        </CardActions>
       </CardSurface>,
       typingMode ? (
         <AnswerInput
           value={typed}
           onChange={setTyped}
-          onSubmit={submit}
+          onSubmit={(viaKeyboard) => submit(typed, viaKeyboard)}
           placeholder={t('study.cloze.typeAnswer')}
           autoFocus={typing}
         />
       ) : (
-        <p className="text-center text-meta text-fg-muted" data-testid="cloze-pick-hint">
-          {choices === undefined ? '\u00a0' : t('study.cloze.pickToCheck')}
-        </p>
+        <div
+          role="group"
+          aria-label={t('study.cloze.choices')}
+          // Two in a row; one when the text is large. The room is kept while the words load.
+          className="grid min-h-33 grid-cols-[repeat(auto-fit,minmax(min(100%,max(8.75rem,50%_-_0.625rem)),1fr))] gap-2.5"
+        >
+          {choices?.map((c, i) => (
+            <button
+              key={c.term}
+              type="button"
+              data-testid="cloze-choice"
+              onClick={() => choose(i)}
+              className="min-h-15 min-w-0 rounded-[1.875rem] bg-field px-1.5 py-1.5 font-serif text-lead wrap-break-word text-fg transition-[background-color,transform] duration-(--duration-micro) ease-standard hover:bg-field-hover motion-safe:active:scale-[0.98]"
+            >
+              <span lang="en">{c.term}</span>
+            </button>
+          ))}
+        </div>
       ),
     );
   }
@@ -214,95 +171,32 @@ export function ClozeStudy(kp: KindProps) {
   const suggested = suggestRating(r.check.verdict, hintShown, { choice, slow });
   const pickedWrong =
     r.picked !== null && choices && !choices[r.picked]!.correct ? choices[r.picked]! : null;
-  const sense = view.sense;
   const right = r.check.verdict === 'correct' || r.check.verdict === 'synonym';
   return frame(
     <BackRegion>
       <CardSurface className="min-h-full flex-1" testId="study-back">
-        <CardHeader view={view} speech={speech} />
-        <div className="flex flex-1 flex-col justify-center gap-4 pt-4">
-          <VerdictLine check={r.check} />
-          <div className="flex items-start gap-2">
-            <p lang="en" className="min-w-0 flex-1 font-serif text-title font-normal text-fg italic">
-              {cloze.before}
-              <mark
-                className={cn(
-                  'rounded-xs px-1 font-semibold not-italic',
-                  right ? 'bg-success-soft text-success-text' : 'bg-accent-soft text-fg',
-                )}
-              >
-                {cloze.answer}
-              </mark>
-              {cloze.after}
-            </p>
-            {speech.speakText && sentence && (
-              <SpeakButton
-                available={speech.available}
-                onSpeak={() => speech.speakText!(sentence.text)}
-                label={t('review.speakSentence')}
-                className="shrink-0"
-              />
-            )}
-          </div>
-          {sentence?.tr && (
-            <p lang="tr" className="-mt-2 text-ui text-fg-muted">
-              {sentence.tr}
-            </p>
-          )}
-          {r.picked !== null && choices ? (
-            <div className="grid grid-cols-2 gap-2">
-              {choices.map((c, i) => {
-                const isRight = c.correct;
-                const mine = i === r.picked;
-                return (
-                  <div
-                    key={c.term}
-                    data-choice={isRight ? 'right' : mine ? 'picked' : 'other'}
-                    className={cn(
-                      'flex min-h-14 flex-col items-center justify-center gap-px rounded-control border px-2 py-1 font-serif text-lead',
-                      isRight
-                        ? 'border-success-text bg-success-soft text-success-text'
-                        : mine
-                          ? 'border-danger-text bg-danger-soft text-danger-text'
-                          : 'border-border text-fg-muted',
-                    )}
-                  >
-                    <span lang="en" className="flex items-center gap-1.5">
-                      {(isRight || mine) && <Icon name={isRight ? 'check' : 'x'} size={16} />}
-                      {c.term}
-                    </span>
-                    {(isRight || mine) && (
-                      <span className="font-sans text-caption font-semibold">
-                        {isRight ? t('study.cloze.correctTag') : t('study.cloze.yourPick')}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            r.check.verdict !== 'correct' && <LetterDiff check={r.check} />
-          )}
-          <div className="h-px bg-border" />
-          <div className="flex flex-col gap-1">
-            <span className="flex flex-wrap items-baseline gap-2">
-              <Term size="title" className="text-fg">
-                {view.note.term}
-              </Term>
-              <PosBadge view={view} />
-            </span>
-            {sense && <span className="text-lead font-medium text-fg">{meaningOf(sense)}</span>}
-            <Ipa ipa={view.note.ipa} />
-          </div>
+        <div className="flex flex-col gap-5">
+          <BlankSentence before={cloze.before} answer={cloze.answer} after={cloze.after} filled />
+          <ResultField
+            view={view}
+            speech={speech}
+            check={r.check}
+            after={
+              pickedWrong && (
+                <p className="text-ui text-fg-muted">
+                  {t('study.cloze.pickedWord')}{' '}
+                  <span lang="en" data-choice="picked" className="font-serif text-title text-fg">
+                    {pickedWrong.term}
+                  </span>
+                  {pickedWrong.meaning && <span className="text-fg"> = {pickedWrong.meaning}</span>}
+                </p>
+              )
+            }
+          >
+            <ResultMeaning view={view} speech={speech} />
+          </ResultField>
         </div>
       </CardSurface>
-      {pickedWrong?.meaning && (
-        <ExtraCard label={t('study.cloze.pickedWord')} icon="info">
-          <p>
-            <Term className="font-semibold">{pickedWrong.term}</Term> = {pickedWrong.meaning}
-          </p>
-        </ExtraCard>
-      )}
       <BackExtras view={view} speech={speech} />
     </BackRegion>,
     <RatingBar
@@ -310,6 +204,7 @@ export function ClozeStudy(kp: KindProps) {
       knew={knew}
       onAnswer={onAnswer}
       suggested={suggested}
+      raise={raisedRating(r.check.verdict, hintShown, { choice, slow })}
       reason={choice && right ? t('study.choiceHint') : null}
     />,
     t('study.scrollCard'),

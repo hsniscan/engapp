@@ -20,7 +20,7 @@ export function AppSection() {
         <SettingsRow
           label={
             <span className="flex items-center gap-2">
-              {t('install.title')} <Badge tone="success">{t('install.installedBadge')}</Badge>
+              {t('install.title')} <Badge>{t('install.installedBadge')}</Badge>
             </span>
           }
           description={t('native.app.installed')}
@@ -29,7 +29,7 @@ export function AppSection() {
         <SettingsRow
           label={
             <span className="flex items-center gap-2">
-              {t('install.title')} <Badge tone="success">{t('install.installedBadge')}</Badge>
+              {t('install.title')} <Badge>{t('install.installedBadge')}</Badge>
             </span>
           }
           description={t('install.installed')}
@@ -46,7 +46,6 @@ export function AppSection() {
           {canInstall && (
             <Button
               variant="secondary"
-              leadingIcon="plus"
               loading={busy}
               onClick={async () => {
                 setBusy(true);

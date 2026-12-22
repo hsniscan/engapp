@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useLocation } from 'react-router';
+import { readPastedText } from '@/features/add/addSheetStore';
 import type { CaptureInput } from '@/features/add/capture';
 import { CaptureActions } from '@/features/add/CaptureActions';
 import { Button, TextArea, TextField } from '@/ui';
@@ -17,9 +19,12 @@ export interface ImportPanelProps {
  * either way.
  */
 export function TextImportPanel(_props: ImportPanelProps) {
+  // A text pasted into the Ekle sheet arrives here with the navigation (decision 0092).
+  const location = useLocation();
+  const pasted = readPastedText(location.state);
   return (
     <>
-      <TextImportForm />
+      <TextImportForm key={pasted ? location.key : 'typed'} initial={pasted} />
       <ActiveJobs />
     </>
   );
@@ -61,7 +66,6 @@ function PasteFromClipboard({ onText }: { onText: (text: string) => void }) {
       <Button
         variant="secondary"
         size="sm"
-        leadingIcon="file"
         loading={busy}
         onClick={() => void paste()}
         data-testid="paste-clipboard"
@@ -77,9 +81,9 @@ function PasteFromClipboard({ onText }: { onText: (text: string) => void }) {
   );
 }
 
-function TextImportForm() {
+function TextImportForm({ initial }: { initial: string }) {
   const { t } = useTranslation();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(initial);
   const [title, setTitle] = useState('');
   const [error, setError] = useState<string | null>(null);
 

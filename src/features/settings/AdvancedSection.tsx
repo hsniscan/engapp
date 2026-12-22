@@ -81,7 +81,7 @@ export function AdvancedSection() {
               (problems ? (
                 <Badge tone="warn">{t('integrity.badgeProblems', { count: problems })}</Badge>
               ) : (
-                <Badge tone="success">{t('integrity.badgeOk')}</Badge>
+                <Badge>{t('integrity.badgeOk')}</Badge>
               ))}
           </span>
         }
@@ -113,7 +113,6 @@ export function AdvancedSection() {
       >
         <Button
           variant="secondary"
-          leadingIcon="file"
           disabled={errorCount === 0}
           onClick={() => void downloadLog()}
         >

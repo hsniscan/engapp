@@ -1,6 +1,6 @@
 // Read-side API for screens. Safe to wrap in dexie-react-hooks' useLiveQuery.
 import { addDays, type DayKey, dayEndMs, dayKeyOf } from '../domain/day';
-import { bandFor, type CardSentence, pickRotation, rotationSentences, selectedContexts } from '../domain/examples';
+import { bandFor, type CardSentence, pickRotation, rotationSentences, selectedContexts, showsExampleTr } from '../domain/examples';
 import { leadingBankExample } from '../domain/bankExample';
 import type { WordBankEntry } from '../domain/wordBank';
 import { pickRotating, sentenceKey } from '../domain/textSentences';
@@ -8,7 +8,7 @@ import { previewIntervals, type IntervalPreview } from '../domain/fsrs';
 import { normalizeTerm } from '../domain/normalize';
 import { buildQueue, isBuriedInMode, isStudiable, siblingHolds, type QueueCounts, type QueueItem, type QueueMode } from '../domain/queue';
 import { DAILY_MODES, EXTRA_MODES, STUDY_MODE_CARD_TYPES, STUDY_MODES, studyModeOf, type StudyMode } from '../domain/studyMode';
-import { extraModeNewAllowed, shareNewBudget, shareReviewBudget } from '../domain/studyPlan';
+import { EXTRA_MODE_NEW_DEFAULT, extraModeNewAllowed, shareNewBudget, shareReviewBudget } from '../domain/studyPlan';
 import { type Cloze, firstLetterHint, lastShownSenseId, makeCloze, nextRecognitionSense } from '../domain/recognition';
 import { buildHeatmap, computeStreakSummary, type HeatmapCell, type StreakSummary } from '../domain/streak';
 import { type Card, CardState, type CardType, type Id, type LexiconSense, type Millis, type Note, type RatingValue, type Sense, type Settings } from '../domain/types';
@@ -47,6 +47,8 @@ export interface StudyQueue {
   postponed: Id[];
   /** v0.5.2: first-time cards of this mode still waiting beyond today's allowance. */
   newWaiting: number;
+  /** First-time cards the day's limit lets this queue's mode introduce, before today's extra. */
+  newLimitToday: number;
   /** v0.5.2: cards of this queue's types answered today (non-undone). */
   answeredToday: Id[];
   /** v0.5.2: reviews due today that catch-up moved to later days (not in this queue). */
@@ -86,6 +88,8 @@ export interface StudyQueueOptions {
    * of the day's budget. Absent = the daily budget, as any study.
    */
   deckNew?: number;
+  /** "What if": this many first-time cards on top of today's allowance (getMoreStudyOverview). */
+  moreNew?: number;
   /** With `deckId`: the session's shuffle seed for its new words (domain/queue.ts). */
   deckSeed?: number;
 }
@@ -234,6 +238,7 @@ function queueFromBase(base: QueueBase, opts: StudyQueueOptions): StudyQueue {
   // A deck session with a chosen size (ADR 0080): that many new words in this session.
   if (opts.deckId && typeof opts.deckNew === 'number' && mode)
     newLimit.dailyNewLimit = Math.max(0, Math.floor(opts.deckNew) - (opts.session?.new ?? 0));
+  if (opts.moreNew) newLimit.dailyNewLimit += opts.moreNew;
   const reviewCap = base.reviewCaps ? (mode ? base.reviewCaps[mode] : (load?.plan.reviewCap ?? null)) : null;
   const q = buildQueue(base.cards, {
     now,
@@ -268,6 +273,12 @@ function queueFromBase(base: QueueBase, opts: StudyQueueOptions): StudyQueue {
     load,
     postponed: q.postponed ?? [],
     newWaiting: Math.max(0, available - q.counts.new),
+    newLimitToday:
+      mode && !DAILY_MODES.includes(mode)
+        ? (settings.study_options?.mode_new_limits?.[mode as Exclude<StudyMode, 'word'>] ?? EXTRA_MODE_NEW_DEFAULT)
+        : load
+          ? load.newLimitToday
+          : settings.daily_new_limit,
     answeredToday: [...facts.reviewedCardIds].filter((id) => {
       const t = facts.typeOf.get(id);
       return !!t && (!types || types.includes(t));
@@ -476,7 +487,7 @@ export async function getCardView(cardId: Id, now: Millis = Date.now()): Promise
       }
       sentence = picked && {
         ...picked,
-        trOnTap: (picked.exampleId !== null || picked.origin === 'bank') && settings.example_tr_visible !== true,
+        trOnTap: (picked.exampleId !== null || picked.origin === 'bank') && !showsExampleTr(settings),
       };
       // A cloze card keeps its own sentence when the source sentence has no usable span
       // (as before) and no example sentence can stand in.

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ActionError,
   answerCard,
+  forgetPace,
   getCardView,
   getMixedStudyQueue,
   getSettings,
@@ -13,6 +14,7 @@ import {
   getStudyQueue,
   leechAfterAnswer,
   logError,
+  recordPace,
   rememberPostponed,
   setSuspended,
   undoAnswer,
@@ -22,8 +24,10 @@ import { asksConfusion } from '@/domain/confusables';
 import type { QueueItem, QueueKind, QueueMode } from '@/domain/queue';
 import type { StudyMode } from '@/domain/studyMode';
 import { sessionCards } from '@/domain/studyOptions';
+import { type ActionVia, isStrayTap } from '@/domain/tapGuard';
 import { type AnswerMode, Rating, type Id, type RatingValue } from '@/domain/types';
 import type { LeechNotice } from '@/features/leech';
+import { isInterrupted, watchInterruptions } from './interruptions';
 
 export const MAX_ANSWER_MS = 60_000;
 
@@ -57,7 +61,8 @@ export interface SessionState {
   flipped: boolean;
   /**
    * v0.5.3 (ADR 0071): ms from showing the card to showing its answer (the check, the pick or
-   * the flip), for the pace hint (B6); null before the flip.
+   * the flip), for the pace (B6, ADR 0092); null before the flip, and after it when the card has
+   * no pace: the learner was interrupted, or had seen the card before (undo).
    */
   revealMs: number | null;
   /** How the answer side was reached: picked from choices, typed and checked, or flipped. */
@@ -161,6 +166,11 @@ export function useReviewSession(
   const counts = useRef({ reviews: 0, new: 0 });
   const answers = useRef<SessionAnswer[]>([]);
   const shownAt = useRef(now());
+  const revealedAt = useRef(0);
+  /** The card on screen has no pace (see SessionState.revealMs). */
+  const noPace = useRef(false);
+  /** Cards the learner saw before an undo: their next showing says nothing about recall. */
+  const seen = useRef(new Set<Id>());
   const alive = useRef(true);
   /**
    * v0.5.2 "Oturum uzunluğu" (settings.study_options.session_cards): the session takes at most
@@ -239,9 +249,22 @@ export function useReviewSession(
   const remainingCount = (current: CurrentCard | null) =>
     upcoming.current.length + (current ? 1 : 0);
 
+  /** The clock of a card starts when it is put on screen. */
+  const startClock = useCallback((cardId: Id) => {
+    shownAt.current = now();
+    noPace.current = seen.current.has(cardId) || isInterrupted();
+  }, []);
+  useEffect(
+    () =>
+      watchInterruptions(() => {
+        if (!stateRef.current.flipped) noPace.current = true;
+      }),
+    [],
+  );
+
   const show = useCallback(
     (current: CurrentCard) => {
-      shownAt.current = now();
+      startClock(current.view.card.id);
       patch({
         phase: 'card',
         current,
@@ -252,7 +275,7 @@ export function useReviewSession(
       });
       prefetch();
     },
-    [patch, prefetch],
+    [patch, prefetch, startClock],
   );
 
   /** Show the next usable card from `upcoming`; returns false when none is left. */
@@ -324,20 +347,30 @@ export function useReviewSession(
     };
   }, [advance, finish, capItems, mode, studyMode, deckId, deckNew, deckSeed]);
 
-  /** Show the answer side; `mode` says how it was reached (default: a self-rated flip). */
+  /**
+   * Show the answer side; `mode` says how it was reached (default: a self-rated flip). False
+   * when nothing happened: a stray tap meant for the card before (domain/tapGuard.ts).
+   */
   const flip = useCallback(
-    (mode: AnswerMode = 'flip') => {
+    (mode: AnswerMode = 'flip', via: ActionVia = 'tap'): boolean => {
       const s = stateRef.current;
-      if (s.phase === 'card' && !s.flipped)
-        patch({ flipped: true, revealMs: Math.max(0, Math.round(now() - shownAt.current)), answerMode: mode });
+      const at = now();
+      if (s.phase !== 'card' || s.flipped || isStrayTap(via, at, shownAt.current)) return false;
+      revealedAt.current = at;
+      const revealMs = noPace.current ? null : Math.max(0, Math.round(at - shownAt.current));
+      patch({ flipped: true, revealMs, answerMode: mode });
+      return true;
     },
     [patch],
   );
 
+  /** Store the answer and go on; false when it was a stray tap meant for "Cevabı göster". */
   const answer = useCallback(
-    (rating: RatingValue) => {
+    (rating: RatingValue, via: ActionVia = 'tap'): boolean => {
       const s = stateRef.current;
-      if (s.phase !== 'card' || !s.flipped || !s.current) return;
+      if (s.phase !== 'card' || !s.flipped || !s.current) return false;
+      if (isStrayTap(via, now(), revealedAt.current)) return false;
+      const { revealMs } = s;
       const { kind } = s.current;
       const answerMode: AnswerMode = s.answerMode ?? 'flip';
       // A pick from choices never reaches Öğrenildi (B2): the summary reads its own previews.
@@ -359,6 +392,7 @@ export function useReviewSession(
       else if (kind === 'new') counts.current.new++;
       const mySeq = ++seq.current;
       forget(entry.cardId);
+      seen.current.delete(entry.cardId);
       if (stateRef.current.notice) patch({ notice: null });
 
       void enqueue(async () => {
@@ -371,6 +405,13 @@ export function useReviewSession(
             answer_mode: answerMode,
           });
           entry.logId = res.log.id;
+          await recordPace({
+            id: res.log.id,
+            type: view.card.card_type,
+            mode: answerMode,
+            rating,
+            ms: revealMs,
+          }).catch((e: unknown) => void logError(e, 'review:pace'));
           if (rating === Rating.Again) {
             const leech = await leechAfterAnswer(entry.cardId, res.log.id);
             // Only while this is still the session's last answer.
@@ -407,7 +448,7 @@ export function useReviewSession(
       const cached = next ? views.current.get(next.card_id) : undefined;
       if (next && cached && canShow(cached)) {
         upcoming.current.shift();
-        shownAt.current = now();
+        startClock(next.card_id);
         patch({
           current: { view: cached, kind: next.kind },
           flipped: false,
@@ -431,8 +472,9 @@ export function useReviewSession(
           if (!(await advance())) finish();
         });
       }
+      return true;
     },
-    [advance, enqueue, finish, forget, patch, prefetch, rebuild],
+    [advance, enqueue, finish, forget, patch, prefetch, rebuild, startClock],
   );
 
   /** Undo the session's last answer and show that card again. */
@@ -443,6 +485,7 @@ export function useReviewSession(
     if (!last?.logId) return false;
     try {
       await undoAnswer(last.logId);
+      await forgetPace(last.logId).catch((e: unknown) => void logError(e, 'review:pace'));
     } catch (e) {
       void logError(e, 'review:undo');
       return false;
@@ -454,6 +497,8 @@ export function useReviewSession(
     forget(last.cardId);
     const view = (await loadView(last.cardId)) ?? last.view;
     const prev = stateRef.current.current;
+    seen.current.add(last.cardId);
+    if (prev) seen.current.add(prev.view.card.id);
     if (prev && prev.view.card.id !== last.cardId) {
       upcoming.current.unshift({
         card_id: prev.view.card.id,
@@ -462,7 +507,6 @@ export function useReviewSession(
       });
     }
     upcoming.current = upcoming.current.filter((i) => i.card_id !== last.cardId);
-    shownAt.current = now();
     patch({ answered: answers.current.length, canUndo: false });
     show({ view, kind: last.kind });
     void enqueue(() => rebuild(mySeq));

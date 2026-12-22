@@ -2,5 +2,6 @@
 <resources>
     <!-- The app canvas in the dark theme (src/ui/tokens: canvas, dark). -->
     <color name="engapp_canvas">#0f1424</color>
-    <color name="engapp_accent">#88CDB9</color>
+    <color name="engapp_accent">#B4C1F2</color>
+    <color name="colorAccent">#B4C1F2</color>
 </resources>

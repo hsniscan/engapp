@@ -1,13 +1,13 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react';
+import { cleanup, fireEvent, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { addNoteWithSenses, applyWordBankPage, db, ensureSettings, getCardView, type CardView } from '@/data';
 import type { CardType } from '@/domain/types';
 import { setLevelDataForTests } from '@/data/levelData';
 import { parseClientLevels } from '@/domain/level';
 import { resetDb } from '@/test/db';
+import { StudyBack, StudyFront } from '@/test/studyCard';
 import { renderRoute } from '@/test/ui';
-import { CardBack, CardFront } from './CardFaces';
-import { SentencePanel } from './StudyCards';
+import { CardInfoDialog } from './CardInfo';
 
 const T = Date.UTC(2026, 9, 21, 9);
 const SENTENCE = 'I marked our anniversary on the calendar.';
@@ -46,14 +46,16 @@ describe('card faces', () => {
     const speech = { available: true, onSpeak: vi.fn(), speakText };
     const view = await viewOf('recognition');
 
-    renderRoute(<CardFront view={view} isNew={false} speech={speech} />);
+    renderRoute(<StudyFront view={view} speech={speech} />);
     expect(screen.queryByText(SENTENCE_TR)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cümleyi seslendir' })).not.toBeInTheDocument();
 
-    renderRoute(<CardBack view={view} isNew={false} speech={speech} />);
-    expect(await screen.findByText(/isim ·/)).toBeInTheDocument();
+    cleanup();
+    renderRoute(<StudyBack view={view} speech={speech} />);
+    expect(await screen.findByText('isim')).toBeInTheDocument();
+    expect(screen.getByText('a date that is remembered because a special event happened')).toHaveAttribute('lang', 'en');
     expect(screen.queryByText(/Noun/)).not.toBeInTheDocument();
-    expect(screen.getByText(SENTENCE_TR)).toHaveAttribute('lang', 'tr');
+    expect(within(screen.getByTestId('answer-field')).getByText(SENTENCE_TR)).toHaveAttribute('lang', 'tr');
     fireEvent.click(screen.getByRole('button', { name: 'Cümleyi seslendir' }));
     expect(speakText).toHaveBeenCalledWith(SENTENCE);
     expect(speech.onSpeak).not.toHaveBeenCalled();
@@ -69,12 +71,12 @@ describe('card faces', () => {
       senses: [base.senses[0]!, own],
       sense: own,
     };
-    renderRoute(<CardBack view={view} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={view} speech={speech} />);
     expect(await screen.findByText('tören günü')).toBeInTheDocument();
     expect(screen.queryByText('yıldönümü')).not.toBeInTheDocument();
     cleanup();
     // The note's own recognition card still lists every sense.
-    renderRoute(<CardBack view={{ ...view, card: base.card }} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={{ ...view, card: base.card }} speech={speech} />);
     expect(await screen.findByText('yıldönümü')).toBeInTheDocument();
     expect(screen.getByText('tören günü')).toBeInTheDocument();
   });
@@ -83,31 +85,31 @@ describe('card faces', () => {
     const speech = { available: true, onSpeak: vi.fn(), speakText: vi.fn() };
     const view = await viewOf('cloze');
 
-    renderRoute(<CardFront view={view} isNew={false} speech={speech} />);
+    renderRoute(<StudyFront view={view} speech={speech} />);
     expect(screen.queryByText(SENTENCE_TR)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Cümleyi seslendir' })).not.toBeInTheDocument();
 
-    renderRoute(<CardBack view={view} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={view} speech={speech} />);
     expect(await screen.findByText(SENTENCE_TR)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cümleyi seslendir' })).toBeInTheDocument();
   });
 
   it('production back shows the translation; a sense without one shows no line', async () => {
     const speech = { available: true, onSpeak: vi.fn(), speakText: vi.fn() };
-    renderRoute(<CardBack view={await viewOf('production')} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await viewOf('production')} speech={speech} />);
     expect(await screen.findByText(SENTENCE_TR)).toBeInTheDocument();
 
     const sense = (await db.senses.toArray())[0]!;
     await db.senses.put({ ...sense, source_sentence_tr: null });
     cleanup();
-    renderRoute(<CardBack view={await viewOf('production')} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await viewOf('production')} speech={speech} />);
     expect(await screen.findByText('yıldönümü')).toBeInTheDocument();
     expect(screen.queryByText(SENTENCE_TR)).not.toBeInTheDocument();
   });
 
   it('production front: no English gloss under the Turkish meaning (2026-11-26 #12)', async () => {
     const speech = { available: true, onSpeak: vi.fn(), speakText: vi.fn() };
-    renderRoute(<CardFront view={await viewOf('production')} isNew={false} speech={speech} />);
+    renderRoute(<StudyFront view={await viewOf('production')} speech={speech} />);
     expect(await screen.findByText('yıldönümü')).toBeInTheDocument();
     expect(screen.queryByText(/a date that is remembered/)).not.toBeInTheDocument();
   });
@@ -116,19 +118,18 @@ describe('card faces', () => {
     const speech = { available: true, onSpeak: vi.fn(), speakText: vi.fn() };
     const view = await viewOf('recognition');
     const pv = { ...view, sense: { ...view.sense!, pos: 'phrasal verb' }, senses: [{ ...view.senses[0]!, pos: 'phrasal verb' }] };
-    renderRoute(<CardBack view={pv} isNew={false} speech={speech} />);
-    expect(await screen.findByText(/deyimsel fiil ·/)).toBeInTheDocument();
+    renderRoute(<StudyBack view={pv} speech={speech} />);
+    expect(await screen.findByText('deyimsel fiil')).toBeInTheDocument();
     expect(screen.queryByText(/\(phrasal verb\)/)).not.toBeInTheDocument();
   });
 
-  it('back: a level badge that explains its source; dashed for an AI estimate', async () => {
-    const speech = { available: true, onSpeak: vi.fn(), speakText: vi.fn() };
+  it('card menu: the level with its source; dashed for an AI estimate', async () => {
     setLevelDataForTests(parseClientLevels('# @min_zipf 3\nanniversary\t3.6\tn:B1:j:A2:Türkçede yıldönümü'));
     const view = await viewOf('recognition');
-    renderRoute(<CardBack view={view} isNew={false} speech={speech} />);
-    const button = await screen.findByRole('button', { name: /Seviye A2, CEFR-J listesi/ });
-    expect(button).toHaveAttribute('data-level-source', 'cefrj');
-    fireEvent.click(button);
+    renderRoute(<CardInfoDialog view={view} revealed open onOpenChange={vi.fn()} />);
+    const badge = await screen.findByRole('img', { name: /Seviye A2, CEFR-J listesi/ });
+    expect(badge).toHaveAttribute('data-level-source', 'cefrj');
+    expect(badge.className).not.toContain('border-dashed');
     expect(await screen.findByText("CEFR-J: B1 → Türk öğrenci için A2 (yapay zekâ: Türkçede yıldönümü)")).toBeInTheDocument();
     cleanup();
 
@@ -141,9 +142,9 @@ describe('card faces', () => {
       ]),
       senses: view.senses.map((s) => ({ ...s, lexicon_sense_id: 'lex-1' })),
     };
-    renderRoute(<CardBack view={lexView} isNew={false} speech={speech} />);
-    const ai = await screen.findByRole('button', { name: /Seviye B2, Yapay zekâ tahmini/ });
-    expect(ai.querySelector('span')!.className).toContain('border-dashed');
+    renderRoute(<CardInfoDialog view={lexView} revealed open onOpenChange={vi.fn()} />);
+    const ai = await screen.findByRole('img', { name: /Seviye B2, Yapay zekâ tahmini/ });
+    expect(ai.className).toContain('border-dashed');
     setLevelDataForTests(null);
   });
 
@@ -179,14 +180,17 @@ describe('card faces', () => {
     expect(view.ownSentence).toEqual({ text: 'ugly face', span: [0, 4], tr: null });
 
     const speech = { available: true, onSpeak: vi.fn(), speakText: vi.fn() };
-    renderRoute(<CardBack view={view} isNew={false} speech={speech} />);
+    // The study card: the sentence once, under the word; its Turkish and the meaning in one field.
+    renderRoute(<StudyBack view={view} speech={speech} />);
     const own = await screen.findByTestId('own-sentence');
     expect(own).toHaveTextContent('Senin örneğin');
-    expect(own).toHaveTextContent('ugly face');
-    expect(document.body).toHaveTextContent('What an ugly old building!');
-    cleanup();
-    renderRoute(<SentencePanel view={view} speech={speech} />);
-    expect(await screen.findByTestId('own-sentence')).toHaveTextContent('ugly face');
+    // Set like every other English sentence: the serif, in italics.
+    expect(within(own).getByText((_, el) => el?.tagName === 'P' && el.textContent === 'ugly face')).toHaveClass('font-serif', 'italic');
+    expect(screen.getAllByText((_, el) => el?.tagName === 'P' && el.textContent === 'What an ugly old building!')).toHaveLength(1);
+    expect(screen.getByTestId('answer-field')).toHaveTextContent('çirkin');
+    expect(screen.getByTestId('answer-field')).toHaveTextContent('Ne çirkin, eski bir bina!');
+    // One round speaker, the word's; the sentence is heard from a text button.
+    expect(screen.getAllByRole('button', { name: 'Sesli dinle' })).toHaveLength(1);
 
     // A full sentence the user translated stays the card's own sentence.
     const kept = await getCardView(

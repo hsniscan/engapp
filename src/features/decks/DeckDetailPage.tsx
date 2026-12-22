@@ -1,21 +1,18 @@
-// One of the user's decks (/decks/:id, docs/design.md §4.9): numbers and the five-stage bar,
-// "Bu desteyi çalış", its words, and a menu (edit, move, CSV, delete with "Geri al"). A
-// hand-picked (tag) deck has "Kelime ekle"; a deck made from a suggestion links back to it so
-// the rest of the set can be added later.
+// One of the user's decks (/decks/:id, docs/design.md §4.9): three numbers, "Bu desteyi çalış",
+// its words (a tap opens the word sheet here, ?note=), and a menu (edit, practice round, select
+// words, move, CSV, delete with "Geri al"). A hand-picked (tag) deck has "Kelime ekle"; a deck
+// made from a ready-made one links back to it so the rest of the set can be added later.
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useMemo, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { db, deleteDeck, listDecks, logError, moveDeck, restoreDeck, setNoteTags } from '@/data';
 import { getDeckWords } from '@/data/deckHub';
 import { foldForSearch, searchRank } from '@/features/cards/libraryFilter';
 import type { WordStage } from '@/domain/stages';
-import { deckKind } from '@/domain/deckFilter';
 import { hasTag } from '@/domain/tags';
 import {
-  Badge,
   Button,
-  Card,
   Checkbox,
   Chip,
   ChipRow,
@@ -30,14 +27,14 @@ import {
   SectionHeader,
   SegmentedControl,
   Skeleton,
-  StageBar,
-  StagePill,
   StatTile,
   TextField,
   buttonClasses,
   toast,
   type MenuItem,
 } from '@/ui';
+import { NoteDetailSheet } from '@/features/cards/NoteDetailSheet';
+import { practiceHref } from '@/features/extra/links';
 import { useLevelData } from '@/features/levels/useLevelData';
 import { DeckEditorDialog } from './DeckEditorDialog';
 import { describeDeckFilter } from './describe';
@@ -88,6 +85,16 @@ export function DeckDetailPage() {
       },
       { replace: true },
     );
+  const openNote = useCallback(
+    (noteId: string | null) =>
+      setParams((p) => {
+        if (noteId) p.set('note', noteId);
+        else p.delete('note');
+        return p;
+      }),
+    [setParams],
+  );
+  const closeNote = useCallback(() => openNote(null), [openNote]);
   const back = { to: '/decks', label: t('deckHub.library.parent') };
 
   if (data === undefined)
@@ -104,8 +111,6 @@ export function DeckDetailPage() {
     return (
       <PageFrame back={back} title={t('deckHub.detail.notFound')} hideTitle>
         <EmptyState
-          tone="card"
-          icon="layers"
           title={t('deckHub.detail.notFound')}
           description={t('deckHub.detail.notFoundBody')}
           action={
@@ -120,20 +125,10 @@ export function DeckDetailPage() {
   const { deck, filter, words } = data;
   const tag = soleTag(filter);
   const suggested = tag ? titles.get(tag.toLocaleLowerCase('tr')) : undefined;
-  // "Elle seç" decks are a tag named like the deck; a "Kurallarla" deck with one tag is a rules deck.
-  const kind = deckKind(deck.name, filter, (x) => titles.has(x.toLocaleLowerCase('tr')));
   const counts = { studying: 0, learned: 0, new: 0 };
-  const byStage: Record<WordStage, number> = {
-    new: 0,
-    learning: 0,
-    consolidating: 0,
-    learned: 0,
-    mastered: 0,
-  };
   let due = 0;
   for (const w of words) {
     counts[groupOf(w.stage)]++;
-    byStage[w.stage ?? 'new']++;
     due += w.dueToday;
   }
   const list = words.filter((w) => group === 'all' || groupOf(w.stage) === group);
@@ -162,24 +157,28 @@ export function DeckDetailPage() {
   };
 
   const menu: MenuItem[] = [
-    { label: t('deckHub.detail.edit'), icon: 'pencil', onSelect: () => setEditing(true) },
-    ...(pos > 0
-      ? [{ label: t('deckHub.detail.up'), icon: 'chevron-up' as const, onSelect: () => move(-1) }]
-      : []),
-    ...(pos >= 0 && order && pos < order.length - 1
+    { label: t('deckHub.detail.edit'), onSelect: () => setEditing(true) },
+    ...(words.length > 0
       ? [
           {
-            label: t('deckHub.detail.down'),
-            icon: 'chevron-down' as const,
-            onSelect: () => move(1),
+            label: t('library.decks.practice'),
+            onSelect: () =>
+              void navigate(practiceHref({ source: 'deck', size: 10, tag: null, deck: deck.id })),
+          },
+          {
+            label: t('deckHub.detail.inList'),
+            onSelect: () => void navigate(`/decks?deck=${encodeURIComponent(deck.id)}`),
           },
         ]
+      : []),
+    ...(pos > 0 ? [{ label: t('deckHub.detail.up'), onSelect: () => move(-1) }] : []),
+    ...(pos >= 0 && order && pos < order.length - 1
+      ? [{ label: t('deckHub.detail.down'), onSelect: () => move(1) }]
       : []),
     ...(words.length > 0
       ? [
           {
             label: t('deckHub.detail.export'),
-            icon: 'file' as const,
             onSelect: () =>
               void exportWordsCsv(
                 t,
@@ -190,29 +189,16 @@ export function DeckDetailPage() {
         ]
       : []),
     { kind: 'separator' },
-    {
-      label: t('deckHub.detail.delete'),
-      icon: 'trash',
-      danger: true,
-      onSelect: () => void remove(),
-    },
+    { label: t('deckHub.detail.delete'), danger: true, onSelect: () => void remove() },
   ];
+  const what = filter ? describeDeckFilter(t, filter) : t('deckHub.detail.unsupported');
 
   return (
     <PageFrame
       back={back}
-      eyebrow={
-        kind === 'suggested'
-          ? t('deckHub.mine.fromSuggestion')
-          : kind === 'manual'
-            ? t('deckHub.mine.kindTag')
-            : t('deckHub.mine.kindSmart')
-      }
       title={<span className="break-words">{deck.name}</span>}
-      description={
-        // The eyebrow already says the kind; the line says what is in it ("#iş", "Zorlandıklarım").
-        !filter ? t('deckHub.detail.unsupported') : describeDeckFilter(t, filter)
-      }
+      // What is in it ("Zorlandıklarım, #iş"); a deck that is just its own tag says nothing.
+      description={what === `#${deck.name}` ? undefined : what}
       actions={
         <DropdownMenu
           label={t('deckHub.detail.actions')}
@@ -222,26 +208,19 @@ export function DeckDetailPage() {
       }
     >
       <div className="flex flex-col gap-8">
-        <Card padding="lg" className="flex flex-col gap-6" aria-label={t('deckHub.detail.status')}>
+        <section className="flex flex-col gap-6" aria-label={t('deckHub.detail.status')}>
           {filter && words.length > 0 && (
-            <>
-              <div className="grid grid-cols-3 divide-x divide-border [&>*]:px-3 [&>*:first-child]:pl-0">
-                <StatTile
-                  bare
-                  value={nf.format(words.length)}
-                  label={t('deckHub.detail.statWords')}
-                />
-                <StatTile bare value={nf.format(due)} label={t('deckHub.detail.statDue')} />
-                <StatTile
-                  bare
-                  value={nf.format(counts.learned)}
-                  label={t('deckHub.detail.statLearned')}
-                />
-              </div>
-              <StageBar counts={byStage} />
-            </>
+            <div className="flex flex-wrap gap-x-10 gap-y-3 px-2">
+              <StatTile bare value={nf.format(words.length)} label={t('deckHub.detail.statWords')} />
+              <StatTile bare value={nf.format(due)} label={t('deckHub.detail.statDue')} />
+              <StatTile
+                bare
+                value={nf.format(counts.learned)}
+                label={t('deckHub.detail.statLearned')}
+              />
+            </div>
           )}
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3 sm:max-w-sm">
             {words.length > 0 && (
               <DeckStudy
                 deckId={deck.id}
@@ -249,14 +228,8 @@ export function DeckDetailPage() {
                 label={studied > 0 ? t('deckHub.detail.studyDeck') : t('deckHub.detail.startDeck')}
               />
             )}
-            {tag && !suggested && (
-              <Button
-                variant={words.length > 0 ? 'secondary' : 'primary'}
-                size="lg"
-                leadingIcon="plus"
-                fullWidth
-                onClick={() => setPicking(true)}
-              >
+            {tag && !suggested && words.length > 0 && (
+              <Button variant="secondary" size="lg" fullWidth onClick={() => setPicking(true)}>
                 {t('deckHub.detail.addWords')}
               </Button>
             )}
@@ -269,23 +242,31 @@ export function DeckDetailPage() {
               </Link>
             )}
           </div>
-        </Card>
+        </section>
 
         {filter && (
-          <section aria-labelledby="dd-words" className="flex flex-col">
-            <SectionHeader
-              id="dd-words"
-              title={t('deckHub.detail.wordsTitle')}
-              description={words.length > 0 ? t('deckHub.detail.newest') : undefined}
-            />
+          <section
+            aria-labelledby={words.length > 0 ? 'dd-words' : undefined}
+            className="flex flex-col"
+          >
+            {words.length > 0 && (
+              <SectionHeader
+                id="dd-words"
+                title={t('deckHub.detail.wordsTitle')}
+                className="px-2"
+              />
+            )}
             {words.length === 0 ? (
               <EmptyState
-                tone="placeholder"
-                compact
-                icon="cards"
                 title={t('deckHub.detail.emptyTitle')}
                 description={
                   tag && !suggested ? t('deckHub.detail.emptyTag') : t('deckHub.detail.empty')
+                }
+                action={
+                  tag &&
+                  !suggested && (
+                    <Button onClick={() => setPicking(true)}>{t('deckHub.detail.addWords')}</Button>
+                  )
                 }
               />
             ) : (
@@ -311,15 +292,20 @@ export function DeckDetailPage() {
                     </Chip>
                   ))}
                 </ChipRow>
-                <ListGroup aria-label={t('deckHub.detail.words')}>
+                <ListGroup plain aria-label={t('deckHub.detail.words')}>
                   {list.slice(0, shown).map((w) => (
                     <ListRow
                       key={w.note.id}
-                      to={`/library?note=${encodeURIComponent(w.note.id)}`}
+                      onClick={() => openNote(w.note.id)}
+                      gutter="page"
                       term
                       title={w.note.term}
                       description={w.meaning ?? t('deckHub.detail.noMeaning')}
-                      trailing={<StagePill stage={w.stage ?? 'new'} />}
+                      trailing={
+                        <span className="shrink-0 text-ui text-fg-muted">
+                          {t(`library.stageWord.${w.stage ?? 'new'}`)}
+                        </span>
+                      }
                     />
                   ))}
                 </ListGroup>
@@ -336,9 +322,9 @@ export function DeckDetailPage() {
             )}
           </section>
         )}
-        {!filter && <Badge tone="warn">{t('deckHub.mine.needsUpdate')}</Badge>}
       </div>
 
+      <NoteDetailSheet noteId={params.get('note')} onClose={closeNote} />
       <DeckEditorDialog open={editing} onOpenChange={setEditing} deck={deck} />
       {tag && (
         <WordPicker open={picking} onOpenChange={setPicking} deckName={deck.name} tag={tag} />
@@ -425,7 +411,7 @@ function WordPicker({
         {notes === undefined ? (
           <Skeleton lines={4} />
         ) : list.length === 0 ? (
-          <p className="text-[15px] text-fg-muted">{t('deckHub.picker.none')}</p>
+          <p className="px-1 text-body text-fg-muted">{t('deckHub.picker.none')}</p>
         ) : (
           <ul
             aria-label={t('deckHub.picker.list')}
@@ -435,7 +421,7 @@ function WordPicker({
               <li key={n.id} className="px-1">
                 <Checkbox
                   label={
-                    <span lang="en" className="font-serif text-base font-semibold">
+                    <span lang="en" className="font-serif text-title text-ink">
                       {n.term}
                     </span>
                   }
@@ -491,7 +477,7 @@ function DeckStudy({ deckId, newWords, label }: { deckId: string; newWords: numb
       <Button size="lg" fullWidth onClick={start} data-testid="deck-study">
         {label}
       </Button>
-      {newWords > 0 && <p className="text-meta text-fg-muted">{t('deckHub.detail.newCountHint')}</p>}
+      {newWords > 0 && <p className="px-2 text-meta text-fg-muted">{t('deckHub.detail.newCountHint')}</p>}
     </div>
   );
 }

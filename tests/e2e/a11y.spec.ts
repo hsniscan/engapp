@@ -4,7 +4,7 @@
  * (the visual QA sweep): `SCREENSHOTS=1 pnpm e2e a11y`.
  */
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from './support/app.ts';
+import { expect, reviewAll, test } from './support/app.ts';
 import { restoreSeed } from './support/restore.ts';
 import type { Page } from '@playwright/test';
 
@@ -51,17 +51,17 @@ for (const width of [360, 1280]) {
       ).toBeVisible();
       await check(page, 'review-front', tag);
       await page.locator('body').press('Space');
-      await expect(page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' })).toBeVisible();
+      await expect(page.getByRole('group', { name: 'Hatırladın mı?' })).toBeVisible();
       await check(page, 'review-back', tag);
-      // The word-level badge on the card back opens its explanation.
-      const levelBadge = page.getByRole('button', { name: /^Seviye .*Açıklamayı göster$/ });
-      if (await levelBadge.count()) {
-        await levelBadge.first().click();
-        await expect(page.getByTestId('level-explanation')).toBeVisible();
-        await check(page, 'level-dialog', tag);
-        await page.keyboard.press('Escape');
-        await expect(page.getByTestId('level-explanation')).toBeHidden();
-      }
+      // Stage and level live in the card menu (ADR 0092): the menu, then "Kelime bilgisi".
+      await page.getByRole('button', { name: 'Kart seçenekleri' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Kelime bilgisi' })).toBeVisible();
+      await page.getByRole('menuitem', { name: 'Kelime bilgisi' }).click();
+      await expect(page.getByTestId('card-info')).toBeVisible();
+      await expect(page.getByTestId('card-stage')).toBeVisible();
+      await check(page, 'card-info', tag);
+      await page.keyboard.press('Escape');
+      await expect(page.getByTestId('card-info')).toBeHidden();
 
       // Redesign: the study-type picker, and an Üretim and a Boşluk doldurma card (front and
       // result) when the seed has one due.
@@ -75,6 +75,8 @@ for (const width of [360, 1280]) {
         await expect(front.or(empty).first()).toBeVisible();
         if (!(await front.isVisible())) continue;
         await check(page, `study-${mode}`, tag);
+        // A tap within 400 ms of a new card is ignored on purpose (ADR 0092).
+        await page.waitForTimeout(450);
         if (mode === 'production')
           await page.getByRole('button', { name: 'Bilmiyorum, göster' }).click();
         else {
@@ -86,9 +88,18 @@ for (const width of [360, 1280]) {
             await page.getByRole('button', { name: 'Kontrol et' }).click();
           }
         }
-        await expect(page.getByRole('group', { name: /Ne kadar iyi hatırladın\?/ })).toBeVisible();
+        await expect(page.getByTestId('rating-continue')).toBeVisible();
         await check(page, `study-${mode}-result`, tag);
       }
+
+      // The end of a session: the night block.
+      await page.goto('/study?mode=word');
+      await reviewAll(page, '3');
+      await expect(page.locator('#summary-title')).toBeVisible();
+      await check(page, 'session-end', tag);
+      await page.goto('/');
+      await expect(page.getByTestId('today-hero-done').or(page.getByTestId('today-hero-waiting'))).toBeVisible();
+      await check(page, 'home-after-study', tag);
 
       // v0.5.1: /add is "Kelime ekle"; ?tab=paste|pdf is "Metin ekle" with two tabs.
       await page.goto('/add');
@@ -96,7 +107,7 @@ for (const width of [360, 1280]) {
       await check(page, 'add-manual', tag);
       for (const [tab, label] of [
         ['paste', 'Metin yapıştır'],
-        ['pdf', 'PDF dosyası'],
+        ['pdf', 'PDF'],
       ] as const) {
         await page.goto(`/add?tab=${tab}`);
         await expect(page.getByRole('tab', { name: label, selected: true })).toBeVisible();
@@ -108,8 +119,11 @@ for (const width of [360, 1280]) {
         .getByRole('button', { name: 'Ekle' })
         .first()
         .click();
-      await expect(page.getByTestId('add-sheet-word')).toBeVisible();
+      await expect(page.getByTestId('add-word-input')).toBeVisible();
       await check(page, 'add-sheet', tag);
+      await page.getByTestId('add-other-ways').click();
+      await expect(page.getByTestId('add-way-backup')).toBeVisible();
+      await check(page, 'add-sheet-other-ways', tag);
       await page.keyboard.press('Escape');
       await page.goto('/metin-olustur');
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
@@ -118,52 +132,62 @@ for (const width of [360, 1280]) {
       await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
       await check(page, 'word-list', tag);
 
-      await page.goto('/library');
-      await expect(page.getByRole('list', { name: /./ }).first()).toBeVisible();
+      // Kelimeler → Benim: the word list, a word's sheet, a selection with the bulk bar.
+      await page.goto('/decks');
+      const words = page.getByRole('list', { name: 'Kelimeler' });
+      await expect(words).toBeVisible();
       await check(page, 'library', tag);
       // Note details, with the "Seviye" section.
-      await page
-        .getByRole('list', { name: 'Kelimeler' })
-        .getByRole('listitem')
-        .first()
-        .getByRole('button')
-        .first()
-        .click();
+      await words.getByRole('listitem').first().getByRole('button').first().click();
       await expect(page.getByTestId('level-section')).toBeVisible();
       await page.getByTestId('level-section').scrollIntoViewIfNeeded();
       await check(page, 'note-detail', tag);
       await page.keyboard.press('Escape');
       await expect(page.getByTestId('level-section')).toBeHidden();
-      // Selected state: the bulk bar must not cover anything that can be tapped.
-      await page
-        .getByRole('checkbox', { name: /kelimesini seç$/ })
-        .first()
-        .check();
-      await page
-        .getByRole('checkbox', { name: /kelimesini seç$/ })
-        .nth(1)
-        .check();
+      // Selected state: the bulk bar must not cover anything that can be tapped. Checkboxes
+      // show only after "Kelime seç" (ADR 0092).
+      await expect(page.getByRole('checkbox', { name: /kelimesini seç$/ })).toHaveCount(0);
+      await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+      await page.getByRole('menuitem', { name: 'Kelime seç' }).click();
+      const rows = page.getByRole('checkbox', { name: /kelimesini seç$/ });
+      await rows.first().check();
+      await rows.nth(1).check();
       await expect(
         page.getByRole('region', { name: 'Seçili kelimeler için işlemler' }),
       ).toContainText('2 kelime seçili');
       // Keyboard focus on a row under the floating bar scrolls it into the clear.
-      const rows = page.getByRole('checkbox', { name: /kelimesini seç$/ });
       await rows.nth(4).focus();
       const [bar, box] = await Promise.all([
         page.getByRole('region', { name: 'Seçili kelimeler için işlemler' }).boundingBox(),
         rows.nth(4).boundingBox(),
       ]);
       if (width < 768) expect(box!.y + box!.height).toBeLessThanOrEqual(bar!.y);
-      await page.evaluate(() => window.scrollTo(0, 0));
+      // The floating bar rests over whichever row sits under it; axe reports a checkbox cut in half
+      // by it as too small. Move the list so that row is fully under the bar.
+      await page.evaluate(() => window.scrollTo(0, 30));
       await check(page, 'library-selected', tag);
-      await page
-        .getByRole('checkbox', { name: /kelimesini seç$/ })
-        .first()
-        .uncheck();
-      await page
-        .getByRole('checkbox', { name: /kelimesini seç$/ })
-        .nth(1)
-        .uncheck();
+      await page.getByRole('button', { name: 'Bitti', exact: true }).click();
+      await expect(page.getByRole('checkbox', { name: /kelimesini seç$/ })).toHaveCount(0);
+      // "Süz ve sırala".
+      await page.getByRole('button', { name: /^Süz ve sırala($|,)/ }).click();
+      await expect(page.getByRole('dialog', { name: 'Süz ve sırala' })).toBeVisible();
+      await page.keyboard.press('Escape');
+      // The other two views, and Oku.
+      await page.goto('/decks?tab=ready');
+      await expect(page.getByRole('button', { name: 'Hazır desteler', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await check(page, 'decks-ready', tag);
+      await page.goto('/decks?tab=bank');
+      await expect(page.getByRole('button', { name: 'Banka', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
+      await check(page, 'decks-bank', tag);
+      await page.goto('/oku');
+      await expect(page.getByRole('heading', { level: 1, name: 'Oku', exact: true })).toBeVisible();
+      await check(page, 'read', tag);
 
       await page.goto('/progress');
       await expect(
@@ -173,7 +197,7 @@ for (const width of [360, 1280]) {
       await check(page, 'progress', tag);
       await page.goto('/progress?tab=gelisim');
       await expect(
-        page.getByRole('region', { name: 'Kategorilere göre tutma oranı' }),
+        page.getByRole('region', { name: 'En zayıf noktan' }),
       ).toBeVisible();
       await check(page, 'stats-progress', tag);
 
@@ -183,7 +207,7 @@ for (const width of [360, 1280]) {
       ).toBeVisible();
       await check(page, 'more', tag);
       await page.getByRole('button', { name: 'Pratiğe başla' }).click();
-      await expect(page.getByText('Pratik · takvim ve seri değişmez')).toBeVisible();
+      await expect(page.getByText('Pratik: takvimin değişmez')).toBeVisible();
       await check(page, 'practice-front', tag);
       await page.locator('body').press('Space');
       await expect(page.getByRole('group', { name: 'Bildin mi?' })).toBeVisible();

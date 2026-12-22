@@ -254,20 +254,18 @@ Every tab page = `PageFrame width="wide"`; every sub-page = `PageFrame width="re
 
 `PageFrame reading back="Bugün"` title "Çalış". `[ListGroup]` of modes: Tekrar, Yeni kelimeler, Boşluk doldurma, Üretim (pen), Dinleme (speaker), Yazım (dictation) — `IconTile` + title + one-line description + meta count. A disabled mode shows the reason as its description, not a toast. Sticky bottom: `[Button lg fullWidth]` only when a choice needs confirming (multi-select); keep 16 px above the safe area. **Remove:** inline SVG icons, hand-rolled 52 px CTAs.
 
-### 4.3 Study card (front, back, rating bar)
+### 4.3 Study card (question and answer)
 
-Immersive. Top bar 56 px: round ✕ (`IconButton`), `[ProgressBar]` flex-1, counter "12 / 30" (meta, tabular).
-**Card** `[Card tone=raised padding=lg]` fills the space between bar and answer area (`flex-1`) on both faces — no layout jump on flip (review O-1). Content is vertically centred:
+Immersive. Top bar 56 px: round ✕ on a pale ground, `ProgressBar md` (10 px), "7 / 24" in regular weight, undo when there is something to undo, and the menu. No card frame and nothing above the word (decision 0092): stage, level and the "zorlanıyor" marker are in the menu, "Kelime bilgisi".
 
-- Front: `StagePill` top-left, speaker `IconButton tonal` top-right; centre `Term display` + IPA (Literata, muted) + POS `Badge outline`. Below the card: `[Button lg fullWidth secondary]` "Cevabı göster" (Space).
-- Back: same header; term + IPA; hairline; `Eyebrow` "Anlamı" + meaning (`text-heading`, sans — Turkish); `Eyebrow` "Örnek" + example (`Term italic`, 17) + Turkish translation (`text-ui` muted); picture (if any) as a `rounded-inner` image under the example, max 160 px tall.
-- **Rating bar** `[RatingBar]` replaces "Cevabı göster" in the same slot: 4 equal 64 px buttons, İyi filled.
-  Desktop: card max 40rem, centred; key hints visible.
-  **Remove:** RatingBar in features with its own colours, card-back empty band.
+- **Question.** Starts about 105 px under the bar, less on short screens and at large text sizes. The word in Newsreader up to 66 px (`review/termFit.ts`: its longest word always fits on one line), one round speaker at its right (under it when there is no room), IPA and part of speech on one baseline, the sentence in italic 23 px. Üretim shows the Turkish meaning in the word's place; Boşluk and Dikte show the sentence with a line for the missing word.
+- **Answer.** The question does not move. Under it one pale field (`AnswerField`, 36 px corners): the meaning and the Turkish of the sentence, or the result of a check with the right word, its speaker, its meaning and what the learner answered. No coloured boxes; "Cümleyi seslendir" is text, not a second speaker.
+- **Foot.** "Anlamını hatırlıyor musun?" and one 64 px pill, "Cevabı göster". Then "Bilemedim" / "Bildim", or one "Devam" after a check. Typed answers: a 60 px pill field with "Kontrol et" beside it, under it at large text sizes. Helps ("İlk harfi göster", "Bilmiyorum, göster") are quiet text buttons above the foot.
 
 ### 4.4 Session summary
 
-Immersive, `PageFrame reading`. `[ProgressRing 96]` with a check · title "Bugünkü çalışman kaydedildi" (page) · meta (minutes, cards). `[StatRow]`: Kart · Doğru % · Süre. "Cevapların" `[Card]`: one horizontal bar per rating using `ratingLook[r].dot` + label + count. "Aşama değişenler" `[ListGroup]` rows (`term` + `StagePill` new stage). Bottom: primary "Bitir", ghost "Biraz daha çalış". **Remove:** green İyi / blue Kolay inversion.
+The whole screen is the night block in both themes (decision 0092). Serif headline, true for the day: "Bugünlük bu kadar" only when nothing is left today, "Şimdilik bu kadar" when words are left or waiting, "Bu tur bitti" for a deck, another study mode or tomorrow's cards (`domain/sessionResult.ts`). Then "24 kelimenin 21'ini hatırladın.", what comes next, one quiet line (streak, words learned), and "Bugün zorlayanlar" (at most 5, hidden when none). One white pill: "Bitir" (or "Devam et" while words are ready), with "N yeni kelime daha" as a text button. No rating bars, no tiles. A practice round ends on the same screen (`review/EndScreen.tsx`), headed "Pratik bitti".
+
 
 ### 4.5 Kelimelerim (`/decks`)
 
@@ -298,7 +296,8 @@ Same frame as Kelimelerim with the segment on Kelime Bankası. `[ChipRow]` level
 
 ### 4.10 (+) Ekle sheet
 
-`Sheet` title "Ekle". Top: `[TextField]` "Kelime ya da ifade yaz" + primary sm "Ekle" (the fast path). `Eyebrow` "Metinden kelime çıkar" then a **2-column grid** of `[Card interactive inset padding=sm]` tiles (icon in `IconTile neutral`, label wraps to 2 lines, never ellipsis): Metin yapıştır · Bağlantı · Fotoğraf · Altyazı · Metin oluştur; on ≥ 400 px 3 columns. `Eyebrow` "İçe aktar": `[ListGroup]` Anki, CSV. **Remove:** five-in-a-row truncated tiles ("Bağla…", "Fotoğ…"), green `success-soft` icon wells.
+One field, "Kelime yaz ya da metin yapıştır" (decision 0092). `domain/addInput.ts` decides what was typed: a word shows its preview card with "Kartlarıma ekle", a text gets "Metni aç", a link gets "Bağlantıyı aç". Typing looks only on this device; "Anlamını bul" (or Enter) asks further, in the order bank → cache → lexicon → AI. Below, four pale pills (Fotoğraf · PDF · Bağlantı · Dosya), and the rest behind "Diğer yollar" (full form, ready decks, Metin oluştur, Anki, CSV, backup). Bottom sheet with 40 px corners on phones, above the keyboard; a centred 32rem dialog from `sm`.
+
 
 ### 4.11 Capture / preview screens (`/add`, `/makale`, `/altyazi`, `/fotograf`, `/metin-olustur`, `/import/*`)
 

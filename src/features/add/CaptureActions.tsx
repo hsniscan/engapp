@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router';
 import { logError } from '@/data';
 import { readerPath } from '@/domain/texts';
 import { useAuth } from '@/features/auth/session';
-import { Button, Card, cn, Icon } from '@/ui';
+import { Button, cn } from '@/ui';
 import { closeAddSheet } from './addSheetStore';
 import {
   extractCapture,
@@ -75,10 +75,9 @@ export function CaptureActions({
 
   const off = disabled || busy !== null;
   return (
-    <div className={cn('flex flex-col gap-3', className)} data-testid="capture-actions">
+    <div className={cn('flex flex-col gap-5', className)} data-testid="capture-actions">
       <ChoiceButton
         primary
-        icon="file"
         title={t('capture.openReader')}
         hint={t('capture.openReaderHint')}
         loading={busy === 'reader'}
@@ -89,7 +88,6 @@ export function CaptureActions({
       {auth.status === 'signed_in' ? (
         <>
           <ChoiceButton
-            icon="search"
             title={t('capture.extract')}
             hint={t('capture.extractHint')}
             loading={busy === 'extract'}
@@ -97,26 +95,22 @@ export function CaptureActions({
             onClick={() => void run('extract')}
             testId={extractTestId}
           />
-          <p className="flex items-start gap-1.5 px-1 text-meta text-fg-muted">
-            <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-            <span>
-              <strong className="font-medium text-fg">{t('importer.privacy')}</strong>{' '}
-              {t('importer.privacyWhy')}
-            </span>
+          <p className="px-2 text-ui text-fg-muted">
+            <span>{t('importer.privacy')}</span> {t('importer.privacyWhy')}
           </p>
         </>
       ) : auth.status === 'guest' ? (
         <ExtractSignIn />
       ) : auth.status === 'unavailable' ? (
-        <p className="px-1 text-meta text-fg-muted">{t('capture.extractUnavailable')}</p>
+        <p className="px-2 text-ui text-fg-muted">{t('capture.extractUnavailable')}</p>
       ) : null}
       {notEnglish && (
-        <p role="alert" className="px-1 text-meta text-warn-text" data-testid="capture-not-english">
+        <p role="alert" className="px-2 text-ui text-fg" data-testid="capture-not-english">
           {notEnglish}
         </p>
       )}
       {failed && (
-        <p role="alert" className="px-1 text-meta text-danger-text">
+        <p role="alert" className="px-2 text-ui text-danger-text">
           {failed === 'reader' ? t('article.saveFailed') : t('article.extractFailed')}
         </p>
       )}
@@ -140,13 +134,8 @@ export function ExtractSignIn() {
     }
   };
   return (
-    <Card
-      tone="placeholder"
-      inset
-      className="flex flex-col gap-3"
-      data-testid="capture-extract-signin"
-    >
-      <p className="text-meta text-fg-muted">{t('capture.extractSignIn')}</p>
+    <div className="flex flex-col gap-3" data-testid="capture-extract-signin">
+      <p className="px-2 text-ui text-fg-muted">{t('capture.extractSignIn')}</p>
       <Button
         variant="secondary"
         leadingIcon="google"
@@ -156,6 +145,6 @@ export function ExtractSignIn() {
       >
         {t('capture.signInCta')}
       </Button>
-    </Card>
+    </div>
   );
 }

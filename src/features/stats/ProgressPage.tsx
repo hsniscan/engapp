@@ -22,22 +22,10 @@ import { WorkloadSection } from '@/features/load/WorkloadChart';
 import { GoalsSection } from '@/features/report/GoalsSection';
 import { REPORT_TAB_PARAM } from '@/features/report/links';
 import { ReportPanel } from '@/features/report/ReportPanel';
-import {
-  buttonClasses,
-  Card,
-  cn,
-  Icon,
-  ListGroup,
-  ListRow,
-  PageFrame,
-  SectionHeader,
-  Skeleton,
-  StatRow,
-  StatTile,
-  Tabs,
-} from '@/ui';
+import { buttonClasses, ListGroup, ListRow, PageFrame, Skeleton, Tabs } from '@/ui';
 import { formatDuration, formatNumber, formatPercent } from './format';
 import { Heatmap } from './Heatmap';
+import { KeySection } from './KeySection';
 import { ProgressPanel } from './ProgressPanel';
 import { StagesSection } from './StagesSection';
 
@@ -47,6 +35,10 @@ const TAB_BY_PARAM: Record<string, 'progress' | 'report'> = {
   [PROGRESS_TAB_PARAM]: 'progress',
   [REPORT_TAB_PARAM]: 'report',
 };
+
+/** Sections straight on the page: one column on phones, two on wide screens. */
+const SECTIONS =
+  'mt-6 grid grid-cols-1 gap-x-16 gap-y-14 lg:grid-cols-2 lg:items-start';
 
 export function ProgressPage() {
   const { t } = useTranslation();
@@ -82,7 +74,7 @@ export function ProgressPage() {
             value: 'progress',
             label: t('stats.tabProgress'),
             content: (
-              <div className="mt-6 flex flex-col gap-8">
+              <div className="mt-6 flex flex-col gap-14">
                 <ProgressPanel />
                 <LeechStatsSection />
               </div>
@@ -113,10 +105,8 @@ function General({ onReport }: { onReport: () => void }) {
 
   if (!data) {
     return (
-      <div className="mt-6 flex flex-col gap-4" aria-busy="true">
-        <Card padding="lg">
-          <Skeleton lines={4} />
-        </Card>
+      <div className="mt-6 px-2" aria-busy="true">
+        <Skeleton lines={4} />
       </div>
     );
   }
@@ -130,10 +120,10 @@ function General({ onReport }: { onReport: () => void }) {
     hasReport: data.reports > 0,
   });
 
-  // Progressive İlerleme (v0.5.1): a new user sees one card and the calendar, not a wall of 0s.
+  // Progressive İlerleme (v0.5.1): a new user sees one invitation and the calendar, not a wall of 0s.
   if (isProgressBeginner(data.basics.totalAnswers)) {
     return (
-      <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
+      <div className={SECTIONS}>
         <FirstStepsCard unlocks={unlocks} />
         <Continuity weeks={data.weeks} streak={data.streak} />
         {/* Goals are set here only; a link with ?edit=goals must work on day one too. */}
@@ -144,210 +134,131 @@ function General({ onReport }: { onReport: () => void }) {
 
   const recall = unlocks.find((u) => u.key === 'recall')!;
   return (
-    <div className="mt-6 grid grid-cols-1 gap-8 lg:grid-cols-2 lg:items-start">
+    <div className={SECTIONS}>
       <StagesSection />
-      <LevelTile measureRow />
-      <Continuity weeks={data.weeks} streak={data.streak} className="lg:col-span-2" />
-      <GoalsSection />
+      <Continuity weeks={data.weeks} streak={data.streak} />
       <WorkloadSection />
-      <section aria-label={t('stats.overview.practiceLabel')} className="lg:col-span-2">
-        <div className="grid grid-cols-2 gap-3 lg:gap-4">
-          <HardTile count={data.hard} />
-          <RecallTile
-            rate={recall.open ? data.streak.retentionRate : null}
-            remaining={recall.remaining}
+      <div className="flex min-w-0 flex-col gap-12">
+        <GoalsSection />
+        <LevelTile measureRow />
+        <ListGroup aria-label={t('stats.overview.practiceLabel')}>
+          <HardRow count={data.hard} />
+          <ListRow
+            title={t('stats.overview.recallTitle')}
+            description={
+              recall.open && data.streak.retentionRate !== null
+                ? t('stats.overview.recallDetail')
+                : t('stats.unlock.items.recall.when', { count: Math.max(1, recall.remaining) })
+            }
+            meta={
+              recall.open && data.streak.retentionRate !== null
+                ? formatPercent(data.streak.retentionRate)
+                : '—'
+            }
           />
-        </div>
-      </section>
-      {data.reports > 0 ? (
-        <div className="lg:col-span-2">
-          <ListGroup>
+          {data.reports > 0 && (
             <ListRow
               onClick={onReport}
-              leadingIcon="calendar"
               title={t('stats.overview.reportLink')}
               description={t('stats.overview.reportHint')}
             />
-          </ListGroup>
-        </div>
-      ) : (
-        <p className="px-1 text-meta text-fg-muted lg:col-span-2" data-testid="report-locked">
-          {t('stats.unlock.reportLater')}
-        </p>
-      )}
+          )}
+        </ListGroup>
+        {data.reports === 0 && (
+          <p className="-mt-8 px-2 text-meta text-fg-muted" data-testid="report-locked">
+            {t('stats.unlock.reportLater')}
+          </p>
+        )}
+      </div>
     </div>
   );
 }
 
-/** The one card a new user sees: start studying, and what opens when. */
+/** What a new user sees first: start studying, and what opens when. */
 function FirstStepsCard({ unlocks }: { unlocks: UnlockInfo[] }) {
   const { t } = useTranslation();
   return (
-    <Card
-      as="section"
+    <section
       aria-labelledby="first-steps-title"
-      padding="lg"
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-8"
       data-testid="progress-first-steps"
     >
-      <div className="flex flex-col gap-1.5">
-        <h2 id="first-steps-title" className="text-title font-semibold text-fg">
+      <div className="flex flex-col items-start gap-2 px-2">
+        <h2 id="first-steps-title" className="font-serif text-sheet text-ink">
           {t('stats.unlock.title')}
         </h2>
-        <p className="text-ui text-fg-muted">{t('stats.unlock.body')}</p>
+        <p className="text-body text-fg-muted">{t('stats.unlock.body')}</p>
+        <Link to="/study" className={buttonClasses({ className: 'mt-4' })}>
+          {t('stats.unlock.start')}
+        </Link>
       </div>
-      <Link to="/study" className={buttonClasses({ className: 'self-start' })}>
-        {t('stats.unlock.start')}
-      </Link>
-      <div className="flex flex-col gap-3 border-t border-border pt-4">
-        <h3 className="text-ui font-semibold text-fg">{t('stats.unlock.listTitle')}</h3>
-        <ul className="flex flex-col gap-3" aria-label={t('stats.unlock.listTitle')}>
+      <div className="flex flex-col gap-2 px-2">
+        <h3 className="text-body font-semibold text-fg">{t('stats.unlock.listTitle')}</h3>
+        <ul className="divide-y divide-border" aria-label={t('stats.unlock.listTitle')}>
           {unlocks.map((u) => (
-            <li key={u.key} className="flex items-start gap-3 text-meta">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  'flex size-6 shrink-0 items-center justify-center rounded-full',
-                  u.open ? 'bg-accent-soft text-accent-text' : 'bg-surface-sunken text-fg-subtle',
-                )}
-              >
-                {u.open ? <Icon name="check" size={14} /> : <Icon name="clock" size={14} />}
+            <li key={u.key} className="flex flex-col gap-0.5 py-3">
+              <span className="text-ui font-medium text-fg">
+                {t(`stats.unlock.items.${u.key}.name`)}
               </span>
-              <span className="flex min-w-0 flex-col">
-                <span className="text-ui font-medium text-fg">
-                  {t(`stats.unlock.items.${u.key}.name`)}
-                </span>
-                <span className="text-fg-muted">
-                  {u.open
-                    ? t('stats.unlock.open')
-                    : t(`stats.unlock.items.${u.key}.when`, { count: u.remaining })}
-                </span>
+              <span className="text-meta text-fg-muted">
+                {u.open
+                  ? t('stats.unlock.open')
+                  : t(`stats.unlock.items.${u.key}.when`, { count: u.remaining })}
               </span>
             </li>
           ))}
         </ul>
       </div>
-    </Card>
-  );
-}
-
-function Continuity({
-  weeks,
-  streak: s,
-  className,
-}: {
-  weeks: HeatmapCell[][];
-  streak: StreakSummary;
-  className?: string;
-}) {
-  const { t } = useTranslation();
-  return (
-    <section aria-labelledby="continuity-title" className={className}>
-      <SectionHeader
-        id="continuity-title"
-        title={t('stats.overview.continuity')}
-        description={
-          s.todayActive ? t('stats.currentStreakToday') : t('stats.currentStreakPending')
-        }
-      />
-      <div className="flex flex-col gap-3">
-        <StatRow>
-          <StatTile
-            bare
-            value={formatNumber(s.currentStreak)}
-            unit={t('stats.daysUnit', { count: s.currentStreak })}
-            label={t('stats.overview.streak')}
-          />
-          <StatTile
-            bare
-            value={formatNumber(s.longestStreak)}
-            label={t('stats.overview.longest')}
-          />
-          <StatTile
-            bare
-            value={formatNumber(s.totalActiveDays)}
-            label={t('stats.overview.activeDays')}
-          />
-        </StatRow>
-        <Card className="flex flex-col gap-4">
-          <Heatmap weeks={weeks} />
-          <dl className="grid grid-cols-2 gap-3 border-t border-border pt-4 text-meta">
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-fg-muted">{t('stats.last30')}</dt>
-              <dd className="tabular text-ui font-semibold text-fg">
-                {formatPercent(s.last30Ratio)}{' '}
-                <span className="text-meta font-normal text-fg-muted">
-                  · {t('stats.last30Detail', { count: s.last30ActiveDays })}
-                </span>
-              </dd>
-            </div>
-            <div className="flex flex-col gap-0.5">
-              <dt className="text-fg-muted">{t('stats.avgTime')}</dt>
-              <dd className="tabular text-ui font-semibold text-fg">
-                {s.avgDailyTimeMs ? formatDuration(s.avgDailyTimeMs) : '—'}
-              </dd>
-            </div>
-          </dl>
-        </Card>
-      </div>
     </section>
   );
 }
 
-/** "Zorlandıkların": cards the hard-words practice would ask now; a link only when there are any. */
-function HardTile({ count }: { count: number }) {
+function Continuity({ weeks, streak: s }: { weeks: HeatmapCell[][]; streak: StreakSummary }) {
   const { t } = useTranslation();
-  const body = (
-    <>
-      <span className="text-meta font-semibold text-fg-muted">{t('stats.overview.hardTitle')}</span>
-      <span className="tabular text-heading font-semibold text-fg">{formatNumber(count)}</span>
-      <span
-        className={cn(
-          'mt-auto inline-flex items-center gap-1 text-meta font-semibold',
-          count > 0 ? 'text-warn-text' : 'text-fg-muted',
-        )}
-      >
-        {count > 0 ? t('stats.overview.hardPractice') : t('stats.overview.hardNone')}
-        {count > 0 && <Icon name="chevron-right" size={16} />}
-      </span>
-    </>
-  );
-  const cls = 'flex min-h-32 flex-col gap-1';
-  if (count === 0) {
-    return (
-      <Card className={cls} data-testid="hard-tile">
-        {body}
-      </Card>
-    );
-  }
   return (
-    <Card
-      as={Link}
-      to={practiceHref({ source: 'hard', size: 10, tag: null })}
-      interactive
-      className={cls}
-      data-testid="hard-tile"
+    <KeySection
+      id="continuity-title"
+      title={t('stats.overview.continuity')}
+      value={formatNumber(s.currentStreak)}
+      unit={t('stats.overview.streakUnit', { count: s.currentStreak })}
+      note={s.todayActive ? t('stats.currentStreakToday') : t('stats.currentStreakPending')}
     >
-      {body}
-    </Card>
+      <Heatmap weeks={weeks} />
+      <dl className="flex flex-col gap-2 text-ui">
+        {[
+          [t('stats.overview.longest'), t('stats.overview.dayCount', { count: s.longestStreak })],
+          [
+            t('stats.overview.activeDays'),
+            t('stats.overview.dayCount', { count: s.totalActiveDays }),
+          ],
+          [
+            t('stats.last30'),
+            t('stats.overview.dayCount', { count: s.last30ActiveDays }),
+          ],
+          [t('stats.avgTime'), s.avgDailyTimeMs ? formatDuration(s.avgDailyTimeMs) : '—'],
+        ].map(([label, value]) => (
+          <div key={label} className="flex items-baseline justify-between gap-4">
+            <dt className="text-fg-muted">{label}</dt>
+            <dd className="tabular shrink-0 font-semibold text-fg">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </KeySection>
   );
 }
 
-function RecallTile({ rate, remaining }: { rate: number | null; remaining: number }) {
+/** "Zorlandıkların": cards the hard-words practice would ask now; a link only when there are any. */
+function HardRow({ count }: { count: number }) {
   const { t } = useTranslation();
-  return (
-    <Card className="flex min-h-32 flex-col gap-1">
-      <span className="text-meta font-semibold text-fg-muted">
-        {t('stats.overview.recallTitle')}
-      </span>
-      <span className="tabular text-heading font-semibold text-fg">
-        {rate === null ? '—' : formatPercent(rate)}
-      </span>
-      <span className="mt-auto text-meta text-fg-muted">
-        {rate === null
-          ? t('stats.unlock.items.recall.when', { count: Math.max(1, remaining) })
-          : t('stats.overview.recallDetail')}
-      </span>
-    </Card>
+  const row = {
+    title: t('stats.overview.hardTitle'),
+    description: count > 0 ? t('stats.overview.hardPractice') : t('stats.overview.hardNone'),
+    meta: formatNumber(count),
+    testId: 'hard-tile',
+  };
+  return count > 0 ? (
+    <ListRow to={practiceHref({ source: 'hard', size: 10, tag: null })} {...row} />
+  ) : (
+    <ListRow {...row} />
   );
 }

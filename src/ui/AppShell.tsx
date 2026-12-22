@@ -92,7 +92,7 @@ export function AppShell({
       )}
 
       {immersive && !ownTopBar && (
-        <header className="safe-top sticky top-0 z-20 border-b border-border bg-canvas">
+        <header className="safe-top sticky top-0 z-20 bg-canvas">
           <div className="mx-auto flex h-14 items-center gap-2 px-2 sm:px-4">
             <Tooltip content={exit?.label ?? t('review.endSession')}>
               <Link

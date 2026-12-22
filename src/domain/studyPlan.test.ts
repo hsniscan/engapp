@@ -1,12 +1,15 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   ANSWERS_PER_NEW,
   answersLeft,
   EXTRA_MODE_NEW_DEFAULT,
+  extraAfterStep,
   extraModeNewAllowed,
   fairShares,
   minutesFor,
   planToday,
+  sessionShare,
   shareNewBudget,
   shareReviewBudget,
 } from './studyPlan';
@@ -102,5 +105,45 @@ describe('extraModeNewAllowed (ADR 0079)', () => {
     // Two of the five extra cards already used beyond the limit.
     expect(extraModeNewAllowed({ cap: 0, introduced: 2, available: 9, extra: 5 })).toBe(3);
     expect(extraModeNewAllowed({ cap: 3, introduced: 3, available: 9 })).toBe(0);
+  });
+});
+
+describe('extraAfterStep: "+N yeni kelime" really brings N', () => {
+  it('a deck session went far past the limit: the step is still N, not swallowed', () => {
+    // Limit 10, 30 introduced: 20 over, so an allowance of 5 would all count as used.
+    expect(shareNewBudget({ total: 10, introduced: { word: 30 }, available: { word: 40 }, extra: { word: 5 } }).word).toBe(0);
+    const extra = extraAfterStep({ step: 5, extra: 0, introduced: 30, limit: 10 });
+    expect(shareNewBudget({ total: 10, introduced: { word: 30 }, available: { word: 40 }, extra: { word: extra } }).word).toBe(5);
+  });
+  it('is the plain sum on a normal day', () => {
+    expect(extraAfterStep({ step: 5, extra: 0, introduced: 10, limit: 10 })).toBe(5);
+    expect(extraAfterStep({ step: 5, extra: 5, introduced: 12, limit: 10 })).toBe(10);
+    expect(extraAfterStep({ step: 5, extra: 0, introduced: 3, limit: 10 })).toBe(5);
+  });
+  it('raises what may be introduced by exactly N (or by all that wait), in every mode', () => {
+    const n = fc.integer({ min: 0, max: 60 });
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 10 }), n, n, n, n, (step, extra, introduced, limit, available) => {
+        const next = extraAfterStep({ step, extra, introduced, limit });
+        const word = (e: number) =>
+          shareNewBudget({ total: limit, introduced: { word: introduced }, available: { word: available }, extra: { word: e } }, ['word']).word;
+        const mode = (e: number) => extraModeNewAllowed({ cap: limit, introduced, available, extra: e });
+        for (const allowed of [word, mode]) expect(allowed(next)).toBe(Math.min(available, allowed(extra) + step));
+      }),
+    );
+  });
+});
+
+describe('sessionShare (what the study button brings)', () => {
+  const kinds = ['learning', 'review', 'review', 'new', 'new'] as const;
+  it('takes the queue in order up to the session length', () => {
+    expect(sessionShare(kinds, 4, 10)).toMatchObject({ learning: 1, review: 2, fresh: 1, cards: 4, rest: 1 });
+  });
+  it('without a length takes everything', () => {
+    expect(sessionShare(kinds, null, 10)).toMatchObject({ cards: 5, rest: 0 });
+    expect(sessionShare([], 20, 10)).toMatchObject({ cards: 0, minutes: 0, rest: 0 });
+  });
+  it('its minutes are of its own cards only', () => {
+    expect(sessionShare(kinds, 1, 60).minutes).toBeLessThan(sessionShare(kinds, null, 60).minutes);
   });
 });

@@ -15,8 +15,8 @@ describe('weakestGroupLabel', () => {
     );
     expect(weakestGroupLabel(t, { dimension: 'level', key: 'B2' }, {})).toBe('B2 kelimeler');
     expect(
-      t('progress.groups.weakest', { group: 'deyimsel fiiller (phrasal verb)', rate: '%89' }),
-    ).toBe('En zayıf noktan: deyimsel fiiller (phrasal verb), %89');
+      t('progress.groups.weakest', { group: 'deyimsel fiiller (phrasal verb)' }),
+    ).toBe('Burada: deyimsel fiiller (phrasal verb)');
   });
 
   it('falls back to the list label', () => {

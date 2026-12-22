@@ -25,7 +25,6 @@ export function LevelTestOffer({ className }: { className?: string }) {
   return (
     <HomeNote
       titleId="level-offer-title"
-      icon="target"
       title={t('level.offerTitle')}
       className={className}
       data-testid="level-offer"
@@ -117,12 +116,11 @@ export function LevelChangeLine({ className }: { className?: string }) {
     <div
       role="status"
       className={cn(
-        'flex min-h-14 items-center gap-2 rounded-card border border-border bg-surface py-1 pr-2 pl-4',
+        'flex min-h-18 items-center gap-2 rounded-3xl bg-surface py-3 pr-3 pl-6',
         className,
       )}
       data-testid="level-change"
     >
-      <span aria-hidden="true" className="size-2 shrink-0 rounded-full bg-accent" />
       <p className="min-w-0 flex-1 text-ui text-fg">
         {t('level.change', { from: change.from, to: change.to })}{' '}
         <button

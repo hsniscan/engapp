@@ -31,7 +31,7 @@ export function SourcesPage() {
           {SOURCES.map(({ key, url }) => (
             <li key={key}>
               <Card className="flex flex-col gap-2">
-                <h2 className="text-lead font-semibold text-fg">
+                <h2 className="font-serif text-word text-ink">
                   {t(`sources.${key}.name`)}
                 </h2>
                 <p className="text-ui text-fg-muted">{t(`sources.${key}.what`)}</p>
@@ -46,7 +46,7 @@ export function SourcesPage() {
                   href={url}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="inline-flex min-h-11 items-center gap-1 self-start text-meta font-medium text-accent-text underline-offset-4 hover:underline"
+                  className="inline-flex min-h-11 items-center gap-1 self-start text-ui font-medium text-accent-text underline-offset-4 hover:underline"
                 >
                   {t('sources.link')}
                   <span aria-hidden="true">↗</span>
@@ -55,8 +55,8 @@ export function SourcesPage() {
             </li>
           ))}
           <li>
-            <Card tone="sunken" className="flex flex-col gap-2">
-              <h2 className="text-lead font-semibold text-fg">
+            <Card className="flex flex-col gap-2">
+              <h2 className="font-serif text-word text-ink">
                 {t('sources.derived.name')}
               </h2>
               <p className="text-ui text-fg-muted">{t('sources.derived.what')}</p>
@@ -67,26 +67,26 @@ export function SourcesPage() {
             </Card>
           </li>
         </ul>
-        <section aria-labelledby="sources-ai" className="flex flex-col gap-1.5 px-1 pt-2">
-          <h2 id="sources-ai" className="text-lead font-semibold text-fg">
+        <section aria-labelledby="sources-ai" className="flex flex-col gap-1.5 px-2 pt-6">
+          <h2 id="sources-ai" className="font-serif text-word text-ink">
             {t('sources.aiTitle')}
           </h2>
           <p className="text-ui text-fg-muted">{t('sources.aiBody')}</p>
         </section>
-        <section aria-labelledby="sources-word-bank" className="flex flex-col gap-1.5 px-1 pt-2">
-          <h2 id="sources-word-bank" className="text-lead font-semibold text-fg">
+        <section aria-labelledby="sources-word-bank" className="flex flex-col gap-1.5 px-2 pt-6">
+          <h2 id="sources-word-bank" className="font-serif text-word text-ink">
             {t('sources.wordBankTitle')}
           </h2>
           <p className="text-ui text-fg-muted">{t('sources.wordBankBody')}</p>
           <Link
             to="/decks?tab=bank"
-            className="inline-flex min-h-11 items-center gap-1 self-start text-meta font-medium text-accent-text underline-offset-4 hover:underline"
+            className="inline-flex min-h-11 items-center gap-1 self-start text-ui font-medium text-accent-text underline-offset-4 hover:underline"
           >
             {t('wordBank.entryLink')}
           </Link>
         </section>
-        <section aria-labelledby="sources-examples" className="flex flex-col gap-1.5 px-1 pt-2">
-          <h2 id="sources-examples" className="text-lead font-semibold text-fg">
+        <section aria-labelledby="sources-examples" className="flex flex-col gap-1.5 px-2 pt-6">
+          <h2 id="sources-examples" className="font-serif text-word text-ink">
             {t('sources.examplesTitle')}
           </h2>
           <p className="text-ui text-fg-muted">{t('sources.examplesBody')}</p>

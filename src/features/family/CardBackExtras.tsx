@@ -23,10 +23,10 @@ function AffixBack({ termNorm }: { termNorm: string }) {
   const mine = wordsWithMorpheme(index, m.id, words.words);
   const { note } = morphemeMeaning(m);
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-2 border-t border-border pt-4" data-testid="affix-back">
-      {note && <p className="text-[0.9375rem] text-fg-muted">{note}</p>}
+    <div className="flex flex-col gap-2 rounded-card bg-surface px-5 py-4" data-testid="affix-back">
+      {note && <p className="text-ui text-fg-muted">{note}</p>}
       {mine.length > 0 && (
-        <p className="text-[0.9375rem] text-fg-muted">
+        <p className="text-ui text-fg-muted">
           <span>{t('family.yourWords')}: </span>
           <span lang="en" className="font-serif text-fg">
             {mine

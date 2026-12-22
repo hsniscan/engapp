@@ -78,19 +78,38 @@ describe('first-run onboarding on Bugün', () => {
       list_source: 'cefrj' as const,
       zipf: 4,
       lexicon_term_id: null,
-      senses: [{ meaning_tr: `${lemma} anlamı`, example_en: `They ${lemma} it.`, example_tr: 'Onu yaptılar.', sense_id: null }],
+      senses: [
+        {
+          meaning_tr: `${lemma} anlamı`,
+          example_en: `They ${lemma} it.`,
+          example_tr: 'Onu yaptılar.',
+          sense_id: null,
+        },
+      ],
     }));
     await db.word_bank.bulkPut(words);
     await db.settings.update('settings', { interests: [] });
     // The app was closed after the first word went in.
-    await addNoteWithSenses({ term: 'avoid', tags: ['İlk 500'], senses: [{ meaning_tr: 'avoid anlamı' }] });
-    await db.meta.put({ key: DECK_ADD_JOB_KEY, value: { name: 'İlk 500', ids: words.map((w) => w.id), at: 1 } });
+    await addNoteWithSenses({
+      term: 'avoid',
+      tags: ['İlk 500'],
+      senses: [{ meaning_tr: 'avoid anlamı' }],
+    });
+    await db.meta.put({
+      key: DECK_ADD_JOB_KEY,
+      value: { name: 'İlk 500', ids: words.map((w) => w.id), at: 1 },
+    });
     setOnboardingStep('deck');
     setOnboardingAdding(true);
     renderRoute(<HomeScreen />);
     expect(await screen.findByTestId('onboarding-deck')).toBeInTheDocument();
     expect(screen.queryByTestId('today-hero')).toBeNull();
-    await waitFor(async () => expect([localStorage.getItem('engapp.onboarding'), JSON.stringify(await db.error_log.toArray())]).toEqual(['done', '[]']));
+    await waitFor(async () =>
+      expect([
+        localStorage.getItem('engapp.onboarding'),
+        JSON.stringify(await db.error_log.toArray()),
+      ]).toEqual(['done', '[]']),
+    );
     const live = (await db.notes.toArray()).filter((n) => n.deleted_at === null);
     expect(live.map((n) => n.term).sort()).toEqual(['admit', 'afford', 'avoid']);
     expect(await getMeta(DECK_ADD_JOB_KEY)).toBeUndefined();

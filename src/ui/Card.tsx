@@ -6,7 +6,7 @@ export type CardPadding = 'none' | 'sm' | 'md' | 'lg';
 
 export interface CardProps extends ComponentPropsWithRef<'div'> {
   /**
-   * default: a pale field, no line (most cards) · raised: floats (the study card, popovers)
+   * default: a pale field, no line (most cards) · raised: floats (popovers)
    * plain: no field at all (grouping only) · sunken: a well inside a card · accent: soft blue, the ONE highlighted card of a screen
    * outline: transparent with a hairline · placeholder: dashed, for "add your first…" slots.
    */
@@ -15,7 +15,7 @@ export interface CardProps extends ComponentPropsWithRef<'div'> {
   padding?: CardPadding;
   /** Hover/press feedback for cards that are a link or button as a whole. */
   interactive?: boolean;
-  /** Inner radius (16) for tiles nested inside another card. */
+  /** Inner radius (20) for tiles nested inside another card. */
   inset?: boolean;
   as?: ElementType;
   /** Destination when `as={Link}` (a whole-card link). */
@@ -39,7 +39,7 @@ const paddings: Record<CardPadding, string> = {
   lg: 'p-6 sm:p-8',
 };
 
-/** The basic container ("card" in the UI sense; flashcards are FlipCard). Radius 28, or 20 inset. */
+/** The basic container: radius 28, or 20 inset. */
 export function Card({
   tone = 'default',
   padding = 'md',
@@ -56,7 +56,7 @@ export function Card({
         tones[tone],
         paddings[padding],
         interactive &&
-          'block transition-[background-color,border-color,transform] duration-(--duration-micro) ease-standard hover:bg-surface-hover motion-safe:active:scale-[0.99]',
+          'block transition-[background-color,transform] duration-(--duration-micro) ease-standard hover:bg-surface-hover motion-safe:active:scale-[0.99]',
         className,
       )}
       {...rest}

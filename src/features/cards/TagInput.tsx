@@ -49,29 +49,28 @@ export function TagInput({ label, value, onChange, suggestions = [], className }
     <div className={cn('flex flex-col gap-1.5', className)}>
       <label
         htmlFor={id}
-        className="flex items-baseline justify-between gap-2 text-sm font-medium text-fg"
+        className="flex items-baseline justify-between gap-2 px-2 text-ui text-fg-muted"
       >
         <span>{label}</span>
-        <span className="text-xs font-normal text-fg-muted">{t('common.optional')}</span>
+        <span className="text-meta font-normal text-fg-muted">{t('common.optional')}</span>
       </label>
       <div
         className={cn(
-          'flex min-h-11 flex-wrap items-center gap-1.5 rounded-control border border-border-strong/70 bg-surface px-2 py-1.5',
-          'transition-[border-color] duration-(--duration-micro) hover:border-border-strong',
-          'has-[input:focus-visible]:border-accent has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-focus/30',
+          'flex min-h-12 flex-wrap items-center gap-1.5 rounded-control border-2 border-transparent bg-field px-2.5 py-1.5',
+          'transition-[border-color] duration-(--duration-micro) has-[input:focus-visible]:border-focus',
         )}
       >
         {value.map((tag) => (
           <span
             key={tag}
-            className="inline-flex h-8 items-center gap-1 rounded-sm bg-surface-sunken pr-0.5 pl-2 text-sm text-fg"
+            className="inline-flex h-8 items-center gap-1 rounded-full bg-accent-soft pr-0.5 pl-3 text-ui text-accent-text"
           >
             {tag}
             <button
               type="button"
               onClick={() => onChange(value.filter((x) => x !== tag))}
               aria-label={t('cards.tags.remove', { tag })}
-              className="relative inline-flex size-7 items-center justify-center rounded-[4px] text-fg-muted hover:bg-hover hover:text-fg after:absolute after:-inset-1 after:content-['']"
+              className="relative inline-flex size-7 items-center justify-center rounded-full text-fg-muted hover:bg-hover hover:text-fg after:absolute after:-inset-1 after:content-['']"
             >
               <Icon name="x" size={16} />
             </button>
@@ -92,7 +91,7 @@ export function TagInput({ label, value, onChange, suggestions = [], className }
           aria-describedby={`${id}-hint`}
           enterKeyHint="done"
           autoCapitalize="none"
-          className="h-8 min-w-24 flex-1 bg-transparent px-1 text-base text-fg outline-none placeholder:text-fg-subtle"
+          className="h-8 min-w-24 flex-1 bg-transparent px-1.5 text-body text-fg outline-none placeholder:text-fg-subtle"
         />
         {unused.length > 0 && (
           <datalist id={`${id}-list`}>
@@ -102,7 +101,7 @@ export function TagInput({ label, value, onChange, suggestions = [], className }
           </datalist>
         )}
       </div>
-      <p id={`${id}-hint`} className="text-sm text-fg-muted">
+      <p id={`${id}-hint`} className="px-2 text-meta text-fg-muted">
         {t('cards.tags.hint')}
       </p>
     </div>

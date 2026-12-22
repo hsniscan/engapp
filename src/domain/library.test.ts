@@ -10,6 +10,7 @@ import {
   readingMinutes,
   scoreGradedText,
   profileCounts,
+  stretchTexts,
   suggestTexts,
   understoodPercent,
   type GradedCatalogEntry,
@@ -73,6 +74,13 @@ describe('compareSuggestions and suggestTexts', () => {
     expect(suggestTexts([easy1, easy2, hard], 'dengeli', 5).map((s) => s.entry.id)).toEqual(['e2', 'e1']);
     expect(suggestTexts([hard], 'dengeli', 5)).toEqual([]);
     expect(suggestTexts([easy1], 'dengeli', 0)).toEqual([]);
+  });
+
+  it('stretchTexts: the closest harder texts, finished ones last, nothing else', () => {
+    const texts = [score(entry('h1', {}, 9)), score(entry('h2', {}, 7)), score(entry('h3', {}, 30)), score(entry('ok', {}, 4))];
+    expect(stretchTexts(texts, 2).map((s) => s.entry.id)).toEqual(['h2', 'h1']);
+    expect(stretchTexts(texts, 2, new Set(['h2'])).map((s) => s.entry.id)).toEqual(['h1', 'h3']);
+    expect(stretchTexts(texts, 0)).toEqual([]);
   });
 });
 

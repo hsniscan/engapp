@@ -1,24 +1,36 @@
 // Card content of the study session (ADR 0092): plain page, no framed card. The word stands large
-// at the left in the same place on both faces, so nothing jumps when the answer shows: front the
-// word and its sentence, back the meaning in one pale field and the sentence with its Turkish.
-// The small top row holds the stage pill (tap: what the stages mean), the leech marker and the
-// word level.
+// at the left in the same place on both faces, so nothing jumps when the answer shows: the word
+// and its sentence stay, and the meaning with the sentence's Turkish comes under them in one
+// pale field. One round speaker, beside the word; the sentence is heard from a quiet text button.
+// Nothing stands above the word: its stage, level and the "zorlanıyor" marker are in the card menu
+// ("Kelime bilgisi", CardInfo).
 // Mnemonic, more example sentences and the word family follow under the card.
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
 import { cardFormat } from '@/domain/formatLadder';
 import { studyPosLabel } from './posText';
+import { useRevealInView } from './useRevealInView';
 import { CardExamples } from '@/features/examples/ExamplesPanel';
 import { CardBackExtras } from '@/features/family/CardBackExtras';
-import { ContrastBack, ContrastFront, LeechBadge, LeechHint, RescuePath } from '@/features/leech';
-import { LevelDialogButton } from '@/features/levels/LevelDetails';
-import { useCardLevel } from '@/features/levels/useWordLevel';
+import { ContrastBack, ContrastFront, LeechHint, RescuePath } from '@/features/leech';
 import { useMnemonic } from '@/features/mnemonics';
-import { Badge, Card, cn, Eyebrow, Icon } from '@/ui';
-import { BackSentence, Ipa, OwnSentence, SenseList, Sentence, SpeakButton, type SpeakProps } from './CardFaces';
+import { Card, cn } from '@/ui';
+import {
+  Ipa,
+  OwnSentence,
+  MEANING_SIZE,
+  SENTENCE_SIZE,
+  SenseList,
+  Sentence,
+  SentenceOrigin,
+  SentenceTr,
+  SpeakButton,
+  SpeakSentence,
+  type SpeakProps,
+} from './CardFaces';
 import { meaningOf } from './study';
-import { StageChip } from './StageChip';
+import { termBasis, termRowStyle } from './termFit';
 
 export interface StudyCardProps {
   view: CardView;
@@ -26,30 +38,19 @@ export interface StudyCardProps {
 }
 
 /**
- * The card's top row: stage (and leech marker) on the left; level and the speaker on the right.
- * `speak` false hides the speaker (affixes, or a face that has its own).
+ * Where every card starts: 105 px under the top row on a phone, less on a short screen and at
+ * large text sizes, so the answer stays on the screen. The same on both faces: nothing jumps.
  */
-export function CardHeader({
-  view,
-  speech,
-  speak = true,
-}: {
-  view: CardView;
-  speech?: SpeakProps;
-  speak?: boolean;
-}) {
-  const level = useCardLevel(view);
-  const canSpeak = speak && !!speech && view.note.term_type !== 'affix';
+const CARD_TOP = 'pt-[clamp(0.5rem,20vh_-_4rem,6.5rem)]';
+
+/** The pale field under the question: the meaning, or the result of a check. */
+export function AnswerField({ children, label }: { children: ReactNode; label?: string }) {
+  const { t } = useTranslation();
+  const ref = useRevealInView();
   return (
-    <div className="flex min-h-11 items-center justify-between gap-2">
-      <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-        <StageChip card={view.card} />
-        <LeechBadge lapses={view.card.lapses} />
-      </span>
-      <span className="flex shrink-0 items-center gap-1">
-        {level && <LevelDialogButton level={level} term={view.note.term} />}
-        {canSpeak && <PrimarySpeak speech={speech} />}
-      </span>
+    <div ref={ref} data-testid="answer-field" className="flex flex-col items-start gap-3 rounded-3xl bg-surface px-6 pt-6 pb-7">
+      <h2 className="sr-only">{label ?? t('study.meaning')}</h2>
+      {children}
     </div>
   );
 }
@@ -77,7 +78,8 @@ export function CardSurface({
       aria-label={testId === 'study-front' ? t('review.front') : undefined}
       onClick={onClick}
       className={cn(
-        'flex flex-col px-2 pt-2 pb-4',
+        'flex flex-col px-2 pb-4',
+        CARD_TOP,
         onClick && 'cursor-pointer',
         className,
       )}
@@ -97,24 +99,19 @@ export function BackRegion({ children }: { children: ReactNode }) {
   );
 }
 
-/** A small titled card under the study card (mnemonic, the picked word of a cloze). */
+/** A small titled card under the study card (mnemonic). */
 export function ExtraCard({
   label,
-  icon,
   children,
   testId,
 }: {
   label: string;
-  icon?: 'bulb' | 'info';
   children: ReactNode;
   testId?: string;
 }) {
   return (
-    <Card as="section" aria-label={label} data-testid={testId} className="flex flex-col gap-1.5">
-      <Eyebrow className="flex items-center gap-1.5">
-        {icon && <Icon name={icon} size={16} />}
-        {label}
-      </Eyebrow>
+    <Card as="section" aria-label={label} data-testid={testId} className="flex flex-col gap-1">
+      <p className="text-ui text-fg-muted">{label}</p>
       <div className="text-ui text-fg">{children}</div>
     </Card>
   );
@@ -126,7 +123,7 @@ export function MnemonicCard({ senseId }: { senseId: string | null | undefined }
   const text = useMnemonic(senseId);
   if (!text) return null;
   return (
-    <ExtraCard label={t('mnemonic.cardLabel')} icon="bulb" testId="card-mnemonic">
+    <ExtraCard label={t('mnemonic.cardLabel')} testId="card-mnemonic">
       <p lang="tr">{text}</p>
     </ExtraCard>
   );
@@ -137,7 +134,7 @@ export function ExamplesCard({ view, speech }: StudyCardProps) {
   if (!view.senses.some((s) => s.lexicon_sense_id)) return null;
   return (
     // empty:hidden: CardExamples renders nothing when no sense has a sentence (2026-11-26 #9).
-    <Card padding="sm" className="px-3 empty:hidden">
+    <Card padding="sm" className="px-4 empty:hidden">
       <CardExamples
         term={view.note.term}
         senses={view.senses}
@@ -147,25 +144,6 @@ export function ExamplesCard({ view, speech }: StudyCardProps) {
         }
       />
     </Card>
-  );
-}
-
-/** "Örnek": the card's sentence with its Turkish translation and a speaker. */
-export function SentencePanel({ view, speech }: StudyCardProps) {
-  const { t } = useTranslation();
-  if (!view.sentence) return null;
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Eyebrow>{t('study.example')}</Eyebrow>
-      <BackSentence
-        key={view.sentence.text}
-        sentence={view.sentence}
-        term={view.note.term}
-        speech={speech}
-        align="start"
-      />
-      <OwnSentence view={view} speech={speech} align="start" />
-    </div>
   );
 }
 
@@ -207,33 +185,75 @@ export function PosBadge({ view }: { view: CardView }) {
   return <span className="text-ui text-fg-muted">{studyPosLabel(t, pos)}</span>;
 }
 
-/** The word large on the left, its speaker on the right, IPA and part of speech under it. */
+/** IPA and part of speech on one baseline. */
+export function IpaPos({ view }: { view: CardView }) {
+  return (
+    <div className="flex flex-wrap items-baseline gap-x-2.5 empty:hidden">
+      <Ipa ipa={view.note.ipa} />
+      <PosBadge view={view} />
+    </div>
+  );
+}
+
+/** An English word as large as the row allows, with its speaker at the right (or under it). */
+export function FitTerm({
+  term,
+  size = 'card',
+  speech,
+  children,
+  ...data
+}: {
+  term: string;
+  size?: 'card' | 'result';
+  speech?: SpeakProps;
+  /** The word drawn letter by letter (a marked answer); the term itself by default. */
+  children?: ReactNode;
+  'data-testid'?: string;
+  'data-answer'?: string;
+  'data-choice'?: string;
+}) {
+  return (
+    <div className="@container w-full">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2" style={termRowStyle(term, size)}>
+        <p
+          lang="en"
+          style={termBasis(term)}
+          className="min-w-0 flex-1 font-serif leading-[1.09] tracking-[-0.03em] text-balance wrap-break-word text-ink"
+          {...data}
+        >
+          {children ?? term}
+        </p>
+        {speech && <PrimarySpeak speech={speech} />}
+      </div>
+    </div>
+  );
+}
+
+/** The word, its speaker, IPA and part of speech. */
 export function TermHead({ view, speech }: { view: CardView; speech?: SpeakProps }) {
   const { note } = view;
-  // A long word or phrase steps down so it stays on the screen.
-  const size =
-    note.term.length > 22 ? 'text-heading' : note.term.length > 11 ? 'text-page' : 'text-display';
   return (
-    <div className="flex items-start justify-between gap-3">
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
-        <p lang="en" className={cn('font-serif text-balance break-words text-accent-text', size)}>
-          {note.term}
-        </p>
-        <div className="flex flex-wrap items-center gap-2 empty:hidden">
-          <Ipa ipa={note.ipa} />
-          <PosBadge view={view} />
-        </div>
-      </div>
-      {speech && note.term_type !== 'affix' && (
-        <span className="pt-2">
-          <PrimarySpeak speech={speech} />
-        </span>
-      )}
+    <div className="flex flex-col gap-2">
+      <FitTerm term={note.term} speech={note.term_type === 'affix' ? undefined : speech} />
+      <IpaPos view={view} />
     </div>
   );
 }
 
 // ------------------------------------------------------------------ Kelime çalışma
+
+/** The card's sentence under the word: the same line on both faces. */
+function CardSentenceLine({ view }: { view: CardView }) {
+  if (!view.sentence) return null;
+  return (
+    <Sentence
+      sentence={view.sentence.text}
+      span={view.sentence.span}
+      term={view.note.term}
+      size={SENTENCE_SIZE}
+    />
+  );
+}
 
 export function RecognitionFront({
   view,
@@ -244,7 +264,6 @@ export function RecognitionFront({
   if (note.term_type === 'contrast') {
     return (
       <CardSurface onClick={onFlip} className="min-h-full flex-1" testId="study-front">
-        <CardHeader view={view} speak={false} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-6 text-center">
           <ContrastFront view={view} />
         </div>
@@ -253,18 +272,11 @@ export function RecognitionFront({
   }
   return (
     <CardSurface onClick={onFlip} className="min-h-full flex-1" testId="study-front">
-      <CardHeader view={view} />
-      <div className="flex flex-col gap-6 pt-[clamp(1rem,8vh,5rem)] pb-6">
+      <div className="flex flex-col gap-5 pb-6">
         <TermHead view={view} speech={speech} />
         {/* B2 format ladder (ADR 0071): from Öğrenildi the term alone; the sentence is on the back. */}
         {view.sentence && cardFormat(view.card).sentenceOnFront && (
-          <Sentence
-            sentence={view.sentence.text}
-            span={view.sentence.span}
-            term={note.term}
-            size="text-title"
-            className="leading-[1.4]"
-          />
+          <CardSentenceLine view={view} />
         )}
         <LeechHint view={view} />
       </div>
@@ -273,12 +285,10 @@ export function RecognitionFront({
 }
 
 export function RecognitionBack({ view, speech }: StudyCardProps) {
-  const { t } = useTranslation();
   const { note } = view;
   if (note.term_type === 'contrast') {
     return (
       <CardSurface testId="study-back" className="min-h-full flex-1">
-        <CardHeader view={view} speak={false} />
         <div className="flex flex-1 flex-col items-center justify-center gap-3 py-4 text-center">
           <ContrastBack view={view} />
         </div>
@@ -288,14 +298,20 @@ export function RecognitionBack({ view, speech }: StudyCardProps) {
   return (
     <>
       <CardSurface className="min-h-full flex-1" testId="study-back">
-        <CardHeader view={view} />
-        <div className="flex flex-col gap-6 pt-[clamp(0.5rem,8vh,5rem)]">
+        <div className="flex flex-col gap-5">
           <TermHead view={view} speech={speech} />
-          <Card className="flex flex-col gap-1.5" padding="lg">
-            <h2 className="sr-only">{t('study.meaning')}</h2>
-            <SenseList view={view} align="start" />
-          </Card>
-          <SentencePanel view={view} speech={speech} />
+          <CardSentenceLine view={view} />
+          <AnswerField>
+            <SenseList view={view} />
+            {view.sentence && (
+              <div className="flex flex-col items-start gap-1 empty:hidden">
+                <SentenceOrigin sentence={view.sentence} />
+                <SentenceTr key={view.sentence.text} sentence={view.sentence} />
+                <SpeakSentence text={view.sentence.text} speech={speech} />
+              </div>
+            )}
+          </AnswerField>
+          <OwnSentence view={view} speech={speech} />
         </div>
       </CardSurface>
       <BackExtras view={view} speech={speech} />
@@ -304,41 +320,60 @@ export function RecognitionBack({ view, speech }: StudyCardProps) {
 }
 
 /**
- * Part of speech and the Turkish meaning (Üretim's question; the answer side). The English
- * gloss is for the answer side only: on the question it gives the answer away (2026-11-26 #12).
+ * Üretim's question: the Turkish meaning in the word's place, part of speech under it. The English
+ * gloss is not shown here: it gives the answer away (2026-11-26 #12).
  */
-export function MeaningBlock({
-  view,
-  size = 'lg',
-  gloss = true,
-}: {
-  view: CardView;
-  size?: 'lg' | 'md';
-  gloss?: boolean;
-}) {
-  const { t } = useTranslation();
+export function MeaningHead({ view }: { view: CardView }) {
   const sense = view.sense;
   if (!sense) return null;
+  const meaning = meaningOf(sense);
   return (
-    <div className="flex flex-col gap-1.5">
-      {sense.pos && (
-        <span>
-          <Badge tone="outline">{studyPosLabel(t, sense.pos)}</Badge>
-        </span>
-      )}
+    <div className="flex flex-col gap-2">
       <p
+        lang="tr"
         className={cn(
-          'font-semibold break-words text-fg',
-          size === 'lg' ? 'text-page leading-tight' : 'text-heading',
+          'font-semibold text-balance wrap-break-word hyphens-auto text-ink',
+          meaning.length > 26 ? 'text-heading' : MEANING_SIZE,
         )}
       >
-        {meaningOf(sense)}
+        {meaning}
       </p>
-      {gloss && sense.gloss_en && (
-        <p lang="en" className="font-serif text-ui text-fg-muted">
-          {sense.gloss_en}
-        </p>
-      )}
+      <PosBadge view={view} />
     </div>
+  );
+}
+
+/** A sentence with the asked word left out, or filled in after the answer; it keeps its place. */
+export function BlankSentence({
+  before,
+  answer,
+  after,
+  filled,
+  testId,
+}: {
+  before: string;
+  answer: string;
+  after: string;
+  filled: boolean;
+  testId?: string;
+}) {
+  const { t } = useTranslation();
+  return (
+    <p lang="en" data-testid={testId} className={cn('font-serif text-fg italic', SENTENCE_SIZE)}>
+      {before}
+      {filled ? (
+        <mark className="rounded-xs bg-accent-soft px-0.5 font-semibold text-fg not-italic [box-decoration-break:clone]">
+          {answer}
+        </mark>
+      ) : (
+        <span
+          className="mx-0.5 inline-block translate-y-[0.15em] border-b-2 border-ink align-baseline"
+          style={{ width: `${Math.max(3, Math.min(14, [...answer].length)) * 0.55}em` }}
+        >
+          <span className="sr-only">{t('study.blank')}</span>
+        </span>
+      )}
+      {after}
+    </p>
   );
 }

@@ -1,59 +1,47 @@
-// "Ekle": the sheet behind the (+) of the tab bar (v0.5.1, decision 0056; v0.5.2 "Çam" layout,
-// ADR 0068). Three groups, top to bottom:
+// "Ekle": the sheet behind the (+) (decision 0092, sample "Ekle"). One field takes everything:
 //
-//   Kelime ekle                  a word, looked up at once (the user's card → Kelime Bankası →
-//                                the lexicon → yapay zekâ when signed in); "Elle düzenle" opens
-//                                the full form
-//   Metin ekle                   a 2-column grid (3 from 400 px) of tiles whose labels wrap,
-//                                never cut: Yapıştır · PDF · Bağlantı · Fotoğraf · Altyazı each
-//                                save the text and open the reader (extraction is the second
-//                                choice); Metin oluştur writes a text around the user's words
-//   İçe aktar                    Anki, CSV, a backup file
+//   a word or phrase   its card preview appears under the field (WordCard.tsx)
+//   a text             "Metni aç" → Metin ekle, with the text already in the box
+//   a link             "Bağlantıyı aç" → the article page, which starts at once
 //
-// Ready-made decks and the word bank live in Kelimeler, not here.
+// domain/addInput.ts decides which. Below: the other sources of a text as pale pills, and the
+// rest (the full form, ready decks, writing a text, the imports) behind "Diğer yollar".
+import * as RadixDialog from '@radix-ui/react-dialog';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { db } from '@/data';
+import {
+  type KeyboardEvent,
+  type RefObject,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router';
-import { TYPED_TERM_MAX } from '@/domain/limits';
-import { MineMeanings, SenseChoices } from '@/features/quick/QuickSheet';
-import { useTermLookup } from '@/features/quick/useTermLookup';
+import { Link, useNavigate } from 'react-router';
+import { db } from '@/data';
+import { classifyAddInput } from '@/domain/addInput';
 import { useAuth } from '@/features/auth/session';
-import { SignInNeeded } from './SignInNeeded';
+import { READY_DECKS_HREF } from '@/features/decks/deckUi';
+import { useOnline } from '@/lib/online';
+import { Button, cn, Icon, IconButton } from '@/ui';
 import {
-  Badge,
-  Button,
-  buttonClasses,
-  Card,
-  Eyebrow,
-  Icon,
-  IconTile,
-  ListGroup,
-  Sheet,
-  Skeleton,
-  Term,
-  TextField,
-  type IconName,
-} from '@/ui';
-import { Notice } from './ui';
-import {
-  quickAddHref,
+  PASTE_HREF,
+  pastedTextState,
   setAddSheetOpen,
   useAddSheetState,
   type AddSheetSection,
 } from './addSheetStore';
+import { useKeyboardInset } from './useKeyboardInset';
+import { Panel, WordCard } from './WordCard';
+
+/** A pause this long and the typed word is looked up on this device. */
+const SETTLE_MS = 450;
 
 export function AddSheet() {
   const { open, section } = useAddSheetState();
   return <AddSheetView open={open} section={section} onOpenChange={setAddSheetOpen} />;
-}
-
-interface Way {
-  to: string;
-  icon: IconName;
-  label: string;
-  testId: string;
 }
 
 export function AddSheetView({
@@ -66,246 +54,293 @@ export function AddSheetView({
   onOpenChange: (open: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const close = () => onOpenChange(false);
-  const groups = useRef<Partial<Record<AddSheetSection, HTMLElement | null>>>({});
-  const groupRef = (key: AddSheetSection) => (el: HTMLElement | null) => {
-    groups.current[key] = el;
-  };
-  const inputRef = useRef<HTMLInputElement>(null);
-
-  // Opened at a group: bring it into view once the sheet has laid out ('word' also focuses).
-  // "Metin oluştur" is a tile of the text group since v0.5.2.
-  useEffect(() => {
-    if (!open || !section) return;
-    const id = window.setTimeout(() => {
-      if (section === 'word') inputRef.current?.focus();
-      else
-        groups.current[section === 'compose' ? 'text' : section]?.scrollIntoView?.({
-          block: 'start',
-          behavior: 'smooth',
-        });
-    }, 60);
-    return () => window.clearTimeout(id);
-  }, [open, section]);
-
-  const textWays: Way[] = [
-    { to: '/add?tab=paste', icon: 'file', label: t('addSheet.text.paste'), testId: 'add-way-text' },
-    { to: '/add?tab=pdf', icon: 'upload', label: t('addSheet.text.pdf'), testId: 'add-way-pdf' },
-    { to: '/makale', icon: 'link', label: t('addSheet.text.link'), testId: 'add-way-article' },
-    { to: '/fotograf', icon: 'camera', label: t('addSheet.text.photo'), testId: 'add-way-photo' },
-    {
-      to: '/altyazi',
-      icon: 'captions',
-      label: t('addSheet.text.subtitle'),
-      testId: 'add-way-subtitle',
-    },
-    {
-      to: '/metin-olustur',
-      icon: 'pen',
-      label: t('addSheet.text.compose'),
-      testId: 'add-way-compose',
-    },
-  ];
-  const importWays: (Way & { body: string })[] = [
-    {
-      to: '/import/anki',
-      icon: 'layers',
-      label: t('addSheet.import.anki'),
-      body: t('addSheet.import.ankiBody'),
-      testId: 'add-way-anki',
-    },
-    {
-      to: '/import/csv',
-      icon: 'list',
-      label: t('addSheet.import.csv'),
-      body: t('addSheet.import.csvBody'),
-      testId: 'add-way-csv',
-    },
-    {
-      to: '/settings/veri',
-      icon: 'database',
-      label: t('addSheet.import.backup'),
-      body: t('addSheet.import.backupBody'),
-      testId: 'add-way-backup',
-    },
-  ];
-
+  const contentRef = useKeyboardInset();
+  const inputRef = useRef<HTMLTextAreaElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
   return (
-    <Sheet
-      open={open}
-      onOpenChange={(next) => (next ? onOpenChange(true) : close())}
-      title={t('addSheet.title')}
-    >
-      <div className="flex flex-col gap-8" data-testid="add-sheet">
-        <Group id="add-sheet-word" title={t('addSheet.word.title')} sectionRef={groupRef('word')}>
-          <WordAdd inputRef={inputRef} onNavigate={close} />
-        </Group>
-
-        <Group id="add-sheet-text" title={t('addSheet.text.title')} sectionRef={groupRef('text')}>
-          <ul className="grid grid-cols-2 gap-2 min-[25rem]:grid-cols-3">
-            {textWays.map((w) => (
-              <li key={w.testId} className="flex min-w-0">
-                <Card
-                  as={Link}
-                  to={w.to}
-                  onClick={close}
-                  interactive
-                  inset
-                  padding="sm"
-                  data-testid={w.testId}
-                  className="flex min-h-16 w-full items-center gap-3 text-fg"
-                >
-                  <IconTile icon={w.icon} />
-                  <span className="min-w-0 text-ui font-medium">{w.label}</span>
-                </Card>
-              </li>
-            ))}
-          </ul>
-          <p className="px-1 text-meta text-fg-muted">{t('addSheet.text.body')}</p>
-          <JobsLink onNavigate={close} />
-        </Group>
-
-        <Group
-          id="add-sheet-import"
-          title={t('addSheet.import.title')}
-          sectionRef={groupRef('import')}
+    <RadixDialog.Root open={open} onOpenChange={onOpenChange}>
+      <RadixDialog.Portal>
+        <RadixDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
+        <RadixDialog.Content
+          ref={contentRef}
+          aria-describedby={undefined}
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            // The keyboard comes up by itself only when the sheet was opened to type into it, or
+            // where there is a real one; else a phone would show the field and nothing else.
+            const typing =
+              section === 'word' ||
+              section === 'text' ||
+              (section === null && window.matchMedia?.('(hover: hover) and (pointer: fine)').matches);
+            (typing ? inputRef : titleRef).current?.focus({ preventScroll: true });
+          }}
+          className={cn(
+            'fixed z-50 flex flex-col overflow-y-auto overscroll-contain bg-surface-raised px-5 text-fg focus-visible:outline-none',
+            'inset-x-0 bottom-(--keyboard,0px) max-h-[min(92dvh,calc(var(--visible-height,100dvh)-0.75rem))] rounded-t-4xl pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-sheet',
+            'data-[state=closed]:animate-sheet-out data-[state=open]:animate-sheet-in',
+            'sm:inset-x-auto sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:w-[min(calc(100vw-2rem),32rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-4xl sm:px-7 sm:pb-7 sm:shadow-overlay',
+            'sm:data-[state=closed]:animate-pop-out sm:data-[state=open]:animate-pop-in',
+          )}
         >
-          <ListGroup>
-            {importWays.map((w) => (
-              <Link
-                key={w.testId}
-                to={w.to}
-                onClick={close}
-                data-testid={w.testId}
-                className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition-colors duration-(--duration-micro) hover:bg-hover focus-visible:outline-offset-[-2px]"
-              >
-                <IconTile icon={w.icon} />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5 py-3">
-                  <span className="text-ui font-medium text-fg">{w.label}</span>
-                  <span className="text-meta text-fg-muted">{w.body}</span>
-                </span>
-                <Icon name="chevron-right" size={18} className="shrink-0 text-fg-subtle" />
-              </Link>
-            ))}
-          </ListGroup>
-        </Group>
-      </div>
-    </Sheet>
+          <div className="sticky top-0 z-10 -mx-1 flex shrink-0 items-center justify-between bg-surface-raised px-1 pt-5 pb-1 sm:pt-6">
+            <RadixDialog.Title
+              ref={titleRef}
+              tabIndex={-1}
+              className="pl-2 font-serif text-sheet font-normal text-ink outline-none"
+            >
+              {t('addSheet.title')}
+            </RadixDialog.Title>
+            <RadixDialog.Close asChild>
+              <IconButton icon="x" label={t('common.close')} variant="secondary" tooltip={false} />
+            </RadixDialog.Close>
+          </div>
+          <SheetBody section={section} inputRef={inputRef} onNavigate={() => onOpenChange(false)} />
+        </RadixDialog.Content>
+      </RadixDialog.Portal>
+    </RadixDialog.Root>
   );
 }
 
-function Group({
-  id,
-  title,
-  sectionRef,
-  children,
-}: {
-  id: string;
-  title: string;
-  sectionRef: (el: HTMLElement | null) => void;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      ref={sectionRef}
-      aria-labelledby={id}
-      data-testid={id}
-      className="flex scroll-mt-4 flex-col gap-3"
-    >
-      <Eyebrow as="h3" className="px-1">
-        <span id={id}>{title}</span>
-      </Eyebrow>
-      {children}
-    </section>
-  );
-}
-
-/** "Kelime ekle": type a word, its meanings appear here; one tap puts it on a card. */
-function WordAdd({
+function SheetBody({
+  section,
   inputRef,
   onNavigate,
 }: {
-  inputRef: React.RefObject<HTMLInputElement | null>;
+  section: AddSheetSection | null;
+  inputRef: RefObject<HTMLTextAreaElement | null>;
   onNavigate: () => void;
 }) {
   const { t } = useTranslation();
-  const [term, setTerm] = useState('');
-  const [query, setQuery] = useState('');
-  const hintId = useId();
-  // A guest is not told that AI finds the meaning: that needs an account (3.11).
-  const auth = useAuth();
+  const navigate = useNavigate();
+  const [value, setValue] = useState('');
+  const input = useMemo(() => classifyAddInput(value), [value]);
+  const typed = input.kind === 'word' ? input.term : '';
 
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const clean = term.trim().slice(0, TYPED_TERM_MAX);
-    if (!clean) {
-      inputRef.current?.focus();
-      return;
-    }
-    setQuery(clean);
+  // The word on screen: the typed one after a pause, or at once with Enter / "Anlamını bul".
+  const [settled, setSettled] = useState('');
+  const [asked, setAsked] = useState('');
+  useEffect(() => {
+    const id = window.setTimeout(() => setSettled(typed), SETTLE_MS);
+    return () => window.clearTimeout(id);
+  }, [typed]);
+  const ask = () => {
+    setSettled(typed);
+    setAsked(typed);
   };
-  const again = () => {
-    setTerm('');
-    setQuery('');
-    inputRef.current?.focus();
+
+  const openText = (text: string) => {
+    onNavigate();
+    void navigate(PASTE_HREF, { state: pastedTextState(text) });
+  };
+  const openLink = (url: string) => {
+    onNavigate();
+    void navigate(`/makale?url=${encodeURIComponent(url)}`);
+  };
+  const go = () => {
+    if (input.kind === 'word') ask();
+    else if (input.kind === 'link') openLink(input.url);
+    else if (input.kind === 'empty') inputRef.current?.focus();
+  };
+  // Enter looks the word up (or opens the link); in a text it is a new line, as everywhere.
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || input.kind === 'text') return;
+    e.preventDefault();
+    go();
   };
 
   return (
-    <div className="flex flex-col gap-3">
-      <form onSubmit={submit} className="flex flex-col gap-1.5">
-        <div className="flex items-start gap-2">
-          <TextField
-            ref={inputRef}
-            label={t('addSheet.word.field')}
-            hideLabel
-            aria-describedby={query ? undefined : hintId}
-            type="text"
-            lang="en"
-            value={term}
-            onChange={(e) => {
-              setTerm(e.target.value);
-              if (query) setQuery('');
+    <div className="flex flex-col pt-2" data-testid="add-sheet">
+      <GrowingField inputRef={inputRef} value={value} onChange={setValue} onKeyDown={onKeyDown} />
+      <div className="mt-3.5 empty:hidden">
+        {typed ? (
+          <WordCard
+            term={settled === typed ? typed : ''}
+            asked={asked === typed}
+            onAsk={ask}
+            onAgain={() => {
+              setValue('');
+              inputRef.current?.focus();
             }}
-            placeholder={t('addSheet.word.placeholder')}
-            autoComplete="off"
-            autoCapitalize="none"
-            spellCheck={false}
-            enterKeyHint="search"
-            maxLength={TYPED_TERM_MAX}
-            data-testid="add-word-input"
-            fieldClassName="min-w-0 flex-1"
-            className="font-serif text-lead"
+            onNavigate={onNavigate}
+            onReadAsText={() => openText(value.trim())}
           />
-          <Button type="submit" variant={query ? 'secondary' : 'primary'} className="shrink-0">
-            {t('addSheet.word.submit')}
-          </Button>
-        </div>
-        {!query && (
-          <p id={hintId} className="px-1 text-meta text-fg-muted">
-            {t(
-              auth.status === 'guest'
-                ? 'addSheet.word.labelGuest'
-                : auth.status === 'unavailable'
-                  ? 'addSheet.word.labelLocal'
-                  : 'addSheet.word.label',
-            )}
-          </p>
-        )}
-      </form>
-      {query ? (
-        <WordResult key={query} term={query} onNavigate={onNavigate} onAgain={again} />
-      ) : (
-        <Link
-          to="/add"
-          onClick={onNavigate}
-          className={buttonClasses({ variant: 'ghost', size: 'sm', className: 'self-start' })}
-          data-testid="add-way-word"
-        >
-          <Icon name="pencil" size={16} />
-          {t('addSheet.word.manual')}
-        </Link>
-      )}
+        ) : input.kind === 'text' ? (
+          <Panel testId="add-text-result">
+            <p role="status" className="text-lead text-fg">
+              {t('addSheet.text.found', { count: input.words })}
+            </p>
+            <Button
+              size="lg"
+              fullWidth
+              onClick={() => openText(input.text)}
+              data-testid="add-text-open"
+            >
+              {t('addSheet.text.open')}
+            </Button>
+          </Panel>
+        ) : input.kind === 'link' ? (
+          <LinkPanel url={input.url} onOpen={() => openLink(input.url)} />
+        ) : null}
+      </div>
+
+      <section aria-labelledby="add-sheet-text" className="mt-6 flex flex-col gap-2.5">
+        <h3 id="add-sheet-text" className="px-2 text-ui text-fg-muted">
+          {t('addSheet.text.title')}
+        </h3>
+        <ul className="flex flex-wrap gap-2">
+          <Way to="/fotograf" label={t('addSheet.text.photo')} testId="add-way-photo" onNavigate={onNavigate} />
+          <Way to="/add?tab=pdf" label={t('addSheet.text.pdf')} testId="add-way-pdf" onNavigate={onNavigate} />
+          <Way to="/makale" label={t('addSheet.text.link')} testId="add-way-article" onNavigate={onNavigate} />
+          <Way to="/altyazi" label={t('addSheet.text.file')} testId="add-way-subtitle" onNavigate={onNavigate} />
+        </ul>
+        <JobsLink onNavigate={onNavigate} />
+      </section>
+      <OtherWays
+        startOpen={section === 'import' || section === 'compose'}
+        onNavigate={onNavigate}
+      />
     </div>
+  );
+}
+
+/** One line for a word; grows with a pasted text, then scrolls inside. */
+function GrowingField({
+  inputRef,
+  value,
+  onChange,
+  onKeyDown,
+}: {
+  inputRef: RefObject<HTMLTextAreaElement | null>;
+  value: string;
+  onChange: (value: string) => void;
+  onKeyDown: (e: KeyboardEvent) => void;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  useLayoutEffect(() => {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    // The border is outside scrollHeight.
+    el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+  }, [value, inputRef]);
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="px-2 text-ui text-fg-muted">
+        {t('addSheet.field')}
+      </label>
+      <textarea
+        ref={inputRef}
+        id={id}
+        rows={1}
+        lang="en"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={onKeyDown}
+        autoComplete="off"
+        autoCapitalize="none"
+        spellCheck={false}
+        enterKeyHint="search"
+        data-testid="add-word-input"
+        className="block max-h-[min(13rem,28dvh)] min-h-15 w-full resize-none overflow-y-auto rounded-[30px] border-2 border-accent bg-surface-raised px-5.5 py-3.5 text-lead leading-7 text-fg outline-2 outline-offset-0 outline-transparent focus-visible:border-focus focus-visible:outline-focus/30"
+      />
+    </div>
+  );
+}
+
+function LinkPanel({ url, onOpen }: { url: string; onOpen: () => void }) {
+  const { t } = useTranslation();
+  const auth = useAuth();
+  const online = useOnline();
+  // What stands between the link and its text is said before the tap.
+  const note =
+    auth.status === 'unavailable'
+      ? t('article.unavailable')
+      : !online
+        ? t('addSheet.text.linkOffline')
+        : auth.status === 'guest'
+          ? t('addSheet.text.linkSignIn')
+          : null;
+  return (
+    <Panel testId="add-link-result">
+      <div role="status" className="flex flex-col gap-1">
+        <p className="text-lead break-words text-fg">
+          {new URL(url).hostname.replace(/^www\./, '')}
+        </p>
+        {note && <p className="text-ui text-fg-muted">{note}</p>}
+      </div>
+      <Button size="lg" fullWidth onClick={onOpen} data-testid="add-link-open">
+        {t('addSheet.text.openLink')}
+      </Button>
+    </Panel>
+  );
+}
+
+/** One way in, as a pale pill. */
+function Way({
+  to,
+  label,
+  testId,
+  onNavigate,
+}: {
+  to: string;
+  label: string;
+  testId: string;
+  onNavigate: () => void;
+}) {
+  return (
+    <li className="flex flex-auto">
+      <Link
+        to={to}
+        onClick={onNavigate}
+        data-testid={testId}
+        // Narrower than a button: the four sources share one line on a phone.
+        className="inline-flex min-h-12 w-full items-center justify-center rounded-full bg-field px-2.5 py-2 text-center text-ui font-semibold text-fg transition-[background-color,transform] duration-(--duration-micro) hover:bg-field-hover motion-safe:active:scale-[0.98]"
+      >
+        {label}
+      </Link>
+    </li>
+  );
+}
+
+/** Everything else, one tap away: the full form, ready decks, a written text, the imports. */
+function OtherWays({ startOpen, onNavigate }: { startOpen: boolean; onNavigate: () => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(startOpen);
+  const id = useId();
+  const ref = useRef<HTMLUListElement>(null);
+  // Opened, the pills may be under the fold of a small phone.
+  useEffect(() => {
+    if (!open) return;
+    const timer = window.setTimeout(() => ref.current?.scrollIntoView?.({ block: 'nearest' }), 60);
+    return () => window.clearTimeout(timer);
+  }, [open]);
+  return (
+    <section className="mt-3 flex flex-col gap-1" data-testid="add-sheet-other">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls={id}
+        onClick={() => setOpen(!open)}
+        data-testid="add-other-ways"
+        className="flex min-h-11 w-fit items-center gap-1.5 rounded-full px-2 text-ui text-fg-muted hover:text-fg"
+      >
+        {t('addSheet.other.title')}
+        <Icon
+          name="chevron-down"
+          size={16}
+          className={cn('transition-transform duration-(--duration-micro)', open && 'rotate-180')}
+        />
+      </button>
+      <ul ref={ref} id={id} hidden={!open} className={cn('flex-wrap gap-2', open && 'flex')}>
+        <Way to="/add" label={t('addSheet.word.manual')} testId="add-way-word" onNavigate={onNavigate} />
+        <Way to={READY_DECKS_HREF} label={t('addSheet.other.readyDecks')} testId="add-way-decks" onNavigate={onNavigate} />
+        <Way to="/metin-olustur" label={t('addSheet.other.compose')} testId="add-way-compose" onNavigate={onNavigate} />
+        <Way to="/import/anki" label={t('addSheet.other.anki')} testId="add-way-anki" onNavigate={onNavigate} />
+        <Way to="/import/csv" label={t('addSheet.other.csv')} testId="add-way-csv" onNavigate={onNavigate} />
+        <Way to="/settings/veri" label={t('addSheet.other.backup')} testId="add-way-backup" onNavigate={onNavigate} />
+      </ul>
+    </section>
   );
 }
 
@@ -322,141 +357,10 @@ function JobsLink({ onNavigate }: { onNavigate: () => void }) {
       to="/import"
       onClick={onNavigate}
       data-testid="add-jobs-link"
-      className={buttonClasses({ variant: 'tonal', size: 'sm', className: 'self-start' })}
+      className="flex min-h-11 w-fit items-center gap-1 rounded-full px-2 text-ui font-medium text-accent-text hover:underline"
     >
-      <Icon name="sync-pending" size={16} />
       {t('importer.jobs.link', { count: open })}
+      <Icon name="chevron-right" size={16} />
     </Link>
-  );
-}
-
-function WordResult({
-  term,
-  onNavigate,
-  onAgain,
-}: {
-  term: string;
-  onNavigate: () => void;
-  onAgain: () => void;
-}) {
-  const { t } = useTranslation();
-  const { preview, lookup, picked, toggle, add, saving, saved, addError } = useTermLookup(term);
-  const senses = preview?.senses ?? [];
-  const mine = preview?.mine ?? [];
-  const loading = preview === undefined || (senses.length === 0 && lookup === 'searching');
-  const shown = preview?.term ?? term;
-  // "Elle düzenle" opens the form with what was found: the picked meanings (else the first),
-  // with their part of speech and example (review 2026-11-26 #7).
-  const carried = senses.some((s) => picked.has(s.key))
-    ? senses.filter((s) => picked.has(s.key))
-    : senses.filter((s) => !s.owned).slice(0, 1);
-
-  const manual = (
-    <Link
-      to={quickAddHref(shown, carried)}
-      onClick={onNavigate}
-      className={buttonClasses({ variant: 'ghost', size: 'sm', className: 'self-center' })}
-      data-testid="add-word-manual"
-    >
-      <Icon name="pencil" size={16} />
-      {/* Nothing found: there is nothing to edit, so it stays "Elle ekle" (B4). */}
-      {senses.length === 0 && mine.length === 0
-        ? t('addSheet.word.manual')
-        : t('addSheet.word.edit')}
-    </Link>
-  );
-
-  if (saved) {
-    const nothing = saved.added === 0;
-    return (
-      <Card
-        tone="sunken"
-        inset
-        role="status"
-        className="flex flex-col items-start gap-3"
-        data-testid="add-word-saved"
-      >
-        <p className="flex items-center gap-2 text-ui font-medium text-fg">
-          <Icon
-            name={nothing ? 'info' : 'check'}
-            size={18}
-            className={nothing ? 'text-fg-muted' : 'text-success-text'}
-          />
-          {nothing
-            ? t('quick.nothingNew', { term: saved.term })
-            : t('quick.saved', { term: saved.term })}
-        </p>
-        <Button variant="secondary" onClick={onAgain}>
-          {t('addSheet.word.another')}
-        </Button>
-      </Card>
-    );
-  }
-
-  return (
-    <div className="flex flex-col gap-3" data-testid="add-word-result">
-      <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 px-1">
-        <Term size="title">{shown}</Term>
-        {preview?.ipa && (
-          <span lang="en" className="font-serif text-meta text-fg-muted">
-            /{preview.ipa.replace(/^\/|\/$/g, '')}/
-          </span>
-        )}
-        {preview?.cefr && <Badge tone="outline">{preview.cefr}</Badge>}
-        {preview?.owned && (
-          <Badge tone={preview.owned === 'carded' ? 'accent' : 'neutral'} dot>
-            {t(`quick.owned.${preview.owned}`)}
-          </Badge>
-        )}
-      </div>
-      {mine.length > 0 && <MineMeanings mine={mine} />}
-      {loading ? (
-        <div aria-busy="true" className="flex flex-col gap-2">
-          {lookup === 'searching' && (
-            <p role="status" className="sr-only">
-              {t('quick.searching')}
-            </p>
-          )}
-          <Skeleton className="h-14 w-full rounded-inner" />
-        </div>
-      ) : senses.length > 0 ? (
-        <SenseChoices senses={senses} picked={picked} onToggle={toggle} />
-      ) : mine.length > 0 ? null : lookup === 'signin' ? (
-        // A guest gets the Google button right here, not only a sentence (B4).
-        <SignInNeeded title={t('addSheet.word.signIn')} testId="add-word-signin" />
-      ) : (
-        <Notice tone={lookup === 'failed' ? 'danger' : 'muted'}>
-          {lookup === 'turkish'
-            ? t('quick.turkish', { term })
-            : t(
-                lookup === 'offline'
-                  ? 'addSheet.word.offline'
-                  : lookup === 'failed'
-                    ? 'quick.failed'
-                    : 'addSheet.word.notFound',
-              )}
-        </Notice>
-      )}
-      {addError && (
-        <p role="alert" className="text-meta text-danger-text">
-          {addError}
-        </p>
-      )}
-      {senses.length > 0 && (
-        <Button
-          size="lg"
-          fullWidth
-          variant={senses.every((s) => s.owned) ? 'secondary' : 'primary'}
-          leadingIcon={senses.every((s) => s.owned) ? 'check' : 'plus'}
-          loading={saving}
-          disabled={loading || !picked.size}
-          onClick={() => void add()}
-          data-testid="add-word-save"
-        >
-          {senses.every((s) => s.owned) ? t('quick.allOwned') : t('quick.add')}
-        </Button>
-      )}
-      {!loading && manual}
-    </div>
   );
 }

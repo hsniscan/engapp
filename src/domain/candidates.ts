@@ -65,7 +65,7 @@ export function levelBand(cefr: CefrLevel | null, level: CefrLevel): LevelBand {
   return d < 0 ? 'lower' : d === 0 ? 'same' : d === 1 ? 'next' : 'above';
 }
 
-/** The highest level a learner at `level` is offered (L+1, C2 at most). Not domain/goals targetLevel, which honours a goal. */
+/** The highest level a learner at `level` is offered (L+1, C2 at most). */
 export function offerCeiling(level: CefrLevel): CefrLevel {
   return CEFR[Math.min(CEFR.length - 1, levelRank(level) + 1)]!;
 }

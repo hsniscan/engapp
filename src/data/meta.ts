@@ -20,6 +20,8 @@ export const META = {
   serverTablesCheckedAt: 'server_tables_checked_at',
   /** The tables that last registry check asked about (a table waiting since asks again). */
   serverTablesAsked: 'server_tables_asked',
+  /** Times to the answer of recent passing answers (data/pace.ts). Device-local, never synced. */
+  paceSamples: 'pace_samples',
 } as const;
 
 /** Meta key of a day's extra new-card allowance ("+5 yeni kart"). Device-local, never synced. */

@@ -22,21 +22,19 @@ import {
   Card,
   DropdownMenu,
   EmptyState,
-  Icon,
   IconButton,
   ProgressBar,
   Skeleton,
   setToastLimit,
   toast,
-  Tooltip,
 } from '@/ui';
-import { ClozeStudy } from './ClozeStudy';
-import { DictationStudy } from './DictationStudy';
+import { CardInfoDialog } from './CardInfo';
 import { emptyTitle, modeText } from './modeText';
-import { flipsWithSpace, learnedInSession, resetChoiceCandidates } from './study';
+import { flipsWithSpace, learnedInSession, resetChoiceCandidates, wordShows } from './study';
 import { EditSheet } from './EditSheet';
-import { type KindProps, RecognitionStudy } from './kinds';
-import { ProductionStudy } from './ProductionStudy';
+import type { KindProps } from './kinds';
+import { StudyKind } from './StudyKind';
+import { CloseRow, StudyClose } from './CloseRow';
 import { SessionSummary } from './SessionSummary';
 import { modeLeft, useTodayStudy } from './studyModes';
 import { useStudyTick } from './studyClock';
@@ -96,8 +94,14 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   }, []);
   const speech = useSpeech(settings?.voice ?? 'en-US');
   const [editOpen, setEditOpen] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
   // "Bu karta başka yoldan bakalım" (v0.3 İP6): which card, and whether it opens on the picker.
-  const [leech, setLeech] = useState<{ cardId: Id; startWith: 'paths' | 'picker' } | null>(null);
+  // `hideTerm`: opened from the menu before the answer shows, so the sheet does not name the word.
+  const [leech, setLeech] = useState<{
+    cardId: Id;
+    startWith: 'paths' | 'picker';
+    hideTerm?: boolean;
+  } | null>(null);
   const leechRef = useRef(leech);
   // Cards the leech sheet suspended: the session moves on by itself, without "kart gitti".
   const leechHandled = useRef(new Set<Id>());
@@ -140,7 +144,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
   useEffect(() => {
     const target = focusAfter.current;
     focusAfter.current = null;
-    if (target === 'ratings') ratingGroupRef.current?.focus();
+    if (target === 'ratings') ratingGroupRef.current?.focus({ preventScroll: true });
     else if (target === 'show') showAnswerRef.current?.focus();
   }, [state.flipped, currentId]);
 
@@ -203,12 +207,12 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         if (target?.closest('button, a')) return;
         if (s.phase === 'card' && !s.flipped && s.current && flipsWithSpace(s.current.view)) {
           e.preventDefault();
-          session.flip('flip');
+          session.flip('flip', 'key');
         }
       } else if (e.key >= '1' && e.key <= '4') {
         if (s.phase === 'card' && s.flipped) {
           e.preventDefault();
-          session.answer(Number(e.key) as RatingValue);
+          session.answer(Number(e.key) as RatingValue, 'key');
         }
       } else if (e.key === 'z' || e.key === 'Z' || e.code === 'KeyZ') {
         if (s.canUndo) {
@@ -245,6 +249,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
     <LeechSheet
       cardId={leech?.cardId ?? null}
       startWith={leech?.startWith}
+      hideTerm={leech?.hideTerm}
       onOpenChange={(open) => {
         if (open) return;
         setLeech(null);
@@ -284,11 +289,9 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       );
     return (
       <>
-        <CloseRow />
-        {afterAgain && (
-          <div className="mx-auto w-full max-w-(--page-reading) px-4 pt-3 sm:px-6">{afterAgain}</div>
-        )}
         <SessionSummary
+          notice={afterAgain}
+          extra={ahead || !!deckId}
           answers={answers}
           start={start}
           settled={session.settled}
@@ -330,6 +333,8 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       <div className="flex h-14 items-center gap-2">
         <StudyClose />
         <ProgressBar
+          size="md"
+          className="ml-1.5"
           value={state.cardsDone}
           max={Math.max(1, total)}
           label={t('a11y.progress')}
@@ -341,7 +346,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         />
         <span
           aria-hidden="true"
-          className="tabular shrink-0 pl-1 text-meta font-semibold text-fg-muted"
+          className="shrink-0 pl-1.5 text-ui text-fg-muted"
           data-testid="study-progress"
         >
           {state.cardsDone} / {total}
@@ -366,12 +371,18 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
                 disabled: !state.canUndo,
                 onSelect: () => void doUndo(),
               },
+              { label: t('study.info.menu'), icon: 'info', onSelect: () => setInfoOpen(true) },
               { label: t('review.edit'), icon: 'pencil', onSelect: () => setEditOpen(true) },
               {
                 label: t('leech.menu'),
                 icon: 'layers',
                 onSelect: () =>
-                  current && setLeech({ cardId: current.view.card.id, startWith: 'paths' }),
+                  current &&
+                  setLeech({
+                    cardId: current.view.card.id,
+                    startWith: 'paths',
+                    hideTerm: !wordShows(current.view, state.flipped),
+                  }),
               },
               { label: t('review.suspend'), icon: 'pause', onSelect: () => void doSuspend() },
             ]}
@@ -402,30 +413,22 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
       speech: speak,
       revealed: state.flipped,
       onReveal: (viaKeyboard, mode) => {
-        if (viaKeyboard) focusAfter.current = 'ratings';
-        session.flip(mode);
+        // Enter in the answer field is deliberate; Enter on "Cevabı göster" stays a tap.
+        const shown = session.flip(mode, mode === 'typed' && viaKeyboard ? 'key' : 'tap');
+        // A typed or picked answer: its field or button is gone, the result takes the focus.
+        if (shown && (viaKeyboard || mode === 'typed' || mode === 'choice')) focusAfter.current = 'ratings';
+        return shown;
       },
-      slow: isSlowAnswer(state.revealMs, current.view.card.card_type, pace?.slow),
-      knew: knewItRating(state.revealMs, current.view.card, pace),
+      slow: isSlowAnswer(state.revealMs, current.view.card.card_type, state.answerMode ?? 'flip', pace),
+      knew: knewItRating(state.revealMs, current.view.card, state.answerMode ?? 'flip', pace),
       onAnswer: (rating, viaKeyboard) => {
-        if (viaKeyboard) focusAfter.current = 'show';
-        session.answer(rating);
+        if (session.answer(rating) && viaKeyboard) focusAfter.current = 'show';
       },
       ratingRef: ratingGroupRef,
       showRef: showAnswerRef,
       frame,
     };
-    const { card, note } = current.view;
-    const Kind =
-      note.term_type === 'contrast'
-        ? RecognitionStudy
-        : card.card_type === 'production'
-          ? ProductionStudy
-          : card.card_type === 'cloze' && current.view.cloze
-            ? ClozeStudy
-            : card.card_type === 'dictation' && current.view.cloze
-              ? DictationStudy
-              : RecognitionStudy;
+    const { card } = current.view;
     content = (
       <div
         key={card.id + ':' + state.answered}
@@ -433,7 +436,7 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         data-flipped={state.flipped}
         className="contents"
       >
-        <Kind {...kp} />
+        <StudyKind {...kp} />
       </div>
     );
   }
@@ -445,8 +448,17 @@ export function ReviewScreen({ studyMode, ahead = false, deckId, deckNew, deckSe
         view={current?.view ?? null}
         open={editOpen}
         onOpenChange={setEditOpen}
+        revealed={state.flipped}
         onSaved={() => void session.refreshCurrent()}
       />
+      {current && (
+        <CardInfoDialog
+          view={current.view}
+          revealed={state.flipped}
+          open={infoOpen}
+          onOpenChange={setInfoOpen}
+        />
+      )}
       {leechSheet}
     </>
   );
@@ -461,39 +473,10 @@ function CardPlaceholder() {
   return (
     <div
       aria-busy="true"
-      className="flex min-h-[min(52dvh,26rem)] flex-1 flex-col items-center justify-center gap-4 rounded-card border border-border bg-surface-raised shadow-raised"
+      className="flex min-h-[min(52dvh,26rem)] flex-1 flex-col gap-4 px-2 pt-[clamp(0.5rem,20vh_-_4rem,6.5rem)]"
     >
-      <Skeleton className="h-9 w-40" />
+      <Skeleton className="h-14 w-52 max-w-full" />
       <Skeleton className="w-56" />
-    </div>
-  );
-}
-
-/**
- * "Oturumu bitir" (×): the study screen draws its own top row (route handle ownTopBar), so the
- * close button sits beside the progress as on the boards, with no second bar above it.
- */
-function StudyClose() {
-  const { t } = useTranslation();
-  return (
-    <Tooltip content={t('review.endSession')}>
-      <Link
-        to="/"
-        aria-label={t('review.endSession')}
-        data-testid="study-close"
-        className="-ml-2 inline-flex size-11 shrink-0 items-center justify-center rounded-full text-fg-muted transition-colors duration-(--duration-micro) hover:bg-hover hover:text-fg"
-      >
-        <Icon name="x" size={22} />
-      </Link>
-    </Tooltip>
-  );
-}
-
-/** The top row outside a running session (loading, nothing to study, the summary). */
-function CloseRow() {
-  return (
-    <div className="safe-top mx-auto flex h-14 w-full max-w-(--page-reading) items-center px-4 sm:px-6">
-      <StudyClose />
     </div>
   );
 }

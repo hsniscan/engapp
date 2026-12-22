@@ -17,16 +17,12 @@ export {
 } from './Chart';
 export { Chip, ChipRow, type ChipProps, type ChipRowProps } from './Chip';
 export {
-  IconTile,
   ListGroup,
   ListRow,
-  type IconTileProps,
-  type IconTileTone,
   type ListGroupProps,
   type ListRowProps,
 } from './ListRow';
 export { PageFrame, TabHeader, type PageFrameProps, type TabHeaderProps } from './PageFrame';
-export { ProgressRing, type ProgressRingProps } from './ProgressRing';
 export {
   Eyebrow,
   SectionHeader,
@@ -34,9 +30,9 @@ export {
   type SectionHeaderProps,
 } from './SectionHeader';
 export { Sheet, type SheetProps } from './Sheet';
-export { StageBar, StagePill, type StageBarProps, type StagePillProps } from './Stage';
-export { stageBg, stageColor, uiStages, type UiStage } from './stage-scale';
-export { StatRow, StatTile, type StatTileProps } from './StatTile';
+export { StageBar, type StageBarProps } from './Stage';
+export { stageBg, uiStages, type UiStage } from './stage-scale';
+export { StatTile, type StatTileProps } from './StatTile';
 export { ProfileButton, SideRail, TabBar, type SideRailProps, type TabBarProps } from './TabBar';
 export { Term, type TermProps } from './Term';
 export { Button, type ButtonProps } from './Button';
@@ -45,17 +41,13 @@ export { Checkbox, type CheckboxProps } from './Checkbox';
 export { Dialog, DialogClose, type DialogProps } from './Dialog';
 export { DropdownMenu, type DropdownMenuProps, type MenuItem } from './DropdownMenu';
 export { EmptyState, type EmptyStateProps } from './EmptyState';
-export { CardFace, FlipCard, type FlipCardProps } from './FlipCard';
 export { Icon, type IconProps } from './Icon';
 export { iconNames, type IconName } from './icon-paths';
 export { IconButton, type IconButtonProps } from './IconButton';
 export { Kbd, type KbdProps } from './Kbd';
 export { Logo, type LogoProps } from './brand/Logo';
-/** @deprecated use PageFrame */
-export { Page, type PageProps } from './Page';
 export { ProgressBar, type ProgressBarProps } from './ProgressBar';
-export { RatingButton, type RatingButtonProps } from './RatingButton';
-export { ratingLook, ratings, type Rating } from './rating';
+export { ratings, type Rating } from './rating';
 export {
   SegmentedControl,
   type SegmentedControlProps,

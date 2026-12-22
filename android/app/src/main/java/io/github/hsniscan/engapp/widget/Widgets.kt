@@ -36,15 +36,15 @@ import java.util.Locale
 
 /**
  * The app palette (src/ui/tokens/tokens.css), day and night: Glance picks by the system's dark
- * mode, so the widget follows the phone like the app's "Sistem" theme. v0.5.2 "Çam": porcelain /
- * slate surfaces, pine accent; text pairs meet WCAG AA on the surface (docs/design.md §6).
+ * mode, so the widget follows the phone like the app's "Sistem" theme. "Gece" (ADR 0092): white /
+ * deep night surfaces, night-blue accent; text pairs meet WCAG AA on the surface (docs/design.md §6).
  */
 private object Palette {
-    val surface = ColorProvider(day = Color(0xFFFAFBF9), night = Color(0xFF171B1A))
-    val fg = ColorProvider(day = Color(0xFF141A17), night = Color(0xFFE6EBE8))
-    val muted = ColorProvider(day = Color(0xFF4B544E), night = Color(0xFFA3ACA7))
-    val accentText = ColorProvider(day = Color(0xFF1F5C4F), night = Color(0xFF88CDB9))
-    val accentSoft = ColorProvider(day = Color(0xFFE0ECE7), night = Color(0xFF19302A))
+    val surface = ColorProvider(day = Color(0xFFFFFFFF), night = Color(0xFF181F35))
+    val fg = ColorProvider(day = Color(0xFF141A2E), night = Color(0xFFE8EBF5))
+    val muted = ColorProvider(day = Color(0xFF4E566F), night = Color(0xFFABB3CC))
+    val accentText = ColorProvider(day = Color(0xFF1B2547), night = Color(0xFFB4C1F2))
+    val accentSoft = ColorProvider(day = Color(0xFFDBE2F4), night = Color(0xFF26315A))
 }
 
 private fun card(): GlanceModifier =

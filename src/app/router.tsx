@@ -57,14 +57,14 @@ const children: RouteObject[] = [
   },
   {
     path: 'practice',
-    handle: { immersive: true } satisfies RouteHandle,
+    handle: { immersive: true, ownTopBar: true } satisfies RouteHandle,
     HydrateFallback: () => null,
     lazy: async () => ({
       Component: (await import('@/features/practice/PracticeScreen')).PracticeRoute,
     }),
   },
 
-  // ---- Kelimeler: ?tab=mine|ready|bank; a deck; a suggested deck; all my words. The old
+  // ---- Kelimeler: ?tab=mine|ready|bank; a deck; a suggested deck. The old
   // ?tab=discover|reading segments redirect to ?tab=ready and to Oku.
   {
     path: 'decks',
@@ -101,12 +101,6 @@ const children: RouteObject[] = [
     path: 'oku',
     HydrateFallback: () => null,
     lazy: async () => ({ Component: (await import('@/features/reader/ReadPage')).ReadPage }),
-  },
-  {
-    // "Tüm kelimelerim" (reached from Kelimeler and Profil).
-    path: 'library',
-    HydrateFallback: () => null,
-    lazy: async () => ({ Component: (await import('@/features/cards/LibraryPage')).LibraryPage }),
   },
 
   // ---- Reading (v0.5 İP1): every text opens here; the screen draws its own top bar.
@@ -275,7 +269,6 @@ const TITLES: Record<string, RouteHandle['title']> = {
   'decks/suggested/:key': 'suggestedDeck',
   'decks/:id': 'deck',
   oku: 'read',
-  library: 'library',
   'oku/:textId': 'reader',
   add: 'add',
   makale: 'article',
@@ -360,14 +353,6 @@ if (import.meta.env.DEV) {
     lazy: async () => ({
       Component: (await import('@/features/import/DevImportPage')).DevImportPage,
     }),
-  });
-  routes.unshift({
-    path: '/dev/preview',
-    HydrateFallback: () => null,
-    lazy: async () => {
-      const { DesignPreview } = await import('./dev/DesignPreview');
-      return { Component: DesignPreview };
-    },
   });
   routes.unshift({
     path: '/dev/ui',

@@ -47,7 +47,7 @@ test('signed in: paste text → saved text + preview (edit, deselect) → cards 
   await expect(page.getByText(`${n}/9 seçili`).first()).toBeVisible();
 
   await page.getByRole('button', { name: `${n} kelimeyi ekle` }).click();
-  await expect(page).toHaveURL(/\/library/);
+  await expect(page).toHaveURL(/\/decks/);
   await expect(page.getByText(`${n} kelime eklendi`, { exact: true })).toBeVisible();
   const list = page.getByRole('list', { name: 'Kelimeler' });
   await expect(list.getByRole('listitem')).toHaveCount(n);

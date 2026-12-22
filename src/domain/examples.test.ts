@@ -7,6 +7,7 @@ import {
   pickRotation,
   rotationSentences,
   selectedContexts,
+  showsExampleTr,
 } from './examples';
 import type { ContentFeedback, LexiconExample, UserContent } from './types';
 
@@ -151,5 +152,12 @@ describe('rotation', () => {
     expect(pickRotation(['a', 'b', 'c'], 0)).toBe('a');
     expect(pickRotation(['a', 'b', 'c'], 4)).toBe('b');
     expect(pickRotation([], 3)).toBeNull();
+  });
+});
+
+describe('showsExampleTr', () => {
+  it('shows the Turkish unless the user turned it off', () => {
+    expect([{}, { example_tr_visible: null }, { example_tr_visible: true }].map(showsExampleTr)).toEqual([true, true, true]);
+    expect(showsExampleTr({ example_tr_visible: false })).toBe(false);
   });
 });

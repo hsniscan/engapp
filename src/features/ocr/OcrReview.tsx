@@ -5,7 +5,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { isLowConfidence, ocrQuality, rebuildText, type ReviewLine } from '@/domain/ocr';
-import { Badge, Button, Icon, IconButton, cn } from '@/ui';
+import { Button, Icon, IconButton, cn } from '@/ui';
 import { countWords } from '@/features/share/route';
 import { ExtractSignIn } from '@/features/add/CaptureActions';
 import { AddFlowPage, StickyBar } from '@/features/add/ui';
@@ -58,7 +58,7 @@ function LineRow({
       }
     };
     return (
-      <div className="flex items-center gap-2 px-3 py-2">
+      <div className="flex items-center gap-2 py-1">
         <label htmlFor={inputId} className="sr-only">
           {t('ocr.editLabel')} {index + 1}
         </label>
@@ -74,7 +74,7 @@ function LineRow({
           autoCapitalize="none"
           spellCheck={false}
           maxLength={MAX_LINE_CHARS}
-          className="h-11 min-w-0 flex-1 rounded-control border border-accent bg-surface px-3 font-serif text-lead text-fg"
+          className="h-12 min-w-0 flex-1 rounded-control bg-field px-5 font-serif text-lead text-fg"
         />
         <Button
           size="sm"
@@ -95,12 +95,12 @@ function LineRow({
         aria-pressed={line.included}
         onClick={onToggle}
         data-testid="ocr-line"
-        className="flex min-h-12 min-w-0 flex-1 items-start gap-3 px-4 py-3 text-left transition-colors duration-(--duration-micro) hover:bg-hover focus-visible:outline-offset-[-2px]"
+        className="flex min-h-12 min-w-0 flex-1 items-start gap-3 rounded-md px-2 py-2.5 text-left transition-colors duration-(--duration-micro) hover:bg-hover"
       >
         <span
           aria-hidden="true"
           className={cn(
-            'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-xs border',
+            'mt-1 flex size-5 shrink-0 items-center justify-center rounded-xs border',
             line.included
               ? 'border-accent bg-accent text-accent-fg'
               : 'border-border-strong bg-surface',
@@ -119,9 +119,9 @@ function LineRow({
             {line.text}
           </span>
           {low && (
-            <Badge tone="warn" dot data-testid="ocr-low">
+            <span className="text-meta text-fg-muted" data-testid="ocr-low">
               {t('ocr.lowLine')}
-            </Badge>
+            </span>
           )}
         </span>
       </button>
@@ -172,37 +172,31 @@ export function OcrReview({
   return (
     <AddFlowPage title={t('ocr.reviewTitle')} description={t('ocr.reviewLead')}>
       {quality.low && (
-        <p
-          role="status"
-          data-testid="ocr-low-warning"
-          className="mb-4 flex items-start gap-2 rounded-inner bg-warn-soft px-4 py-3 text-meta text-warn-text"
-        >
-          <Icon name="alert" size={18} className="mt-px shrink-0" />
-          <span>{t('ocr.lowWarning')}</span>
+        <p role="status" data-testid="ocr-low-warning" className="mb-4 px-2 text-ui text-fg">
+          {t('ocr.lowWarning')}
         </p>
       )}
 
       {photoUrl && (
-        <details className="group mb-4 rounded-card border border-border bg-surface">
-          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2 px-4 text-ui font-medium text-accent-text">
-            <Icon name="image" size={18} />
+        <details className="group mb-4">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-1.5 rounded-full px-2 text-ui font-semibold text-accent-text">
             {t('ocr.showPhoto')}
             <Icon
               name="chevron-down"
               size={16}
-              className="ml-auto transition-transform group-open:rotate-180"
+              className="transition-transform group-open:rotate-180"
             />
           </summary>
-          <img src={photoUrl} alt={t('ocr.photoAlt')} className="block w-full rounded-b-card" />
+          <img src={photoUrl} alt={t('ocr.photoAlt')} className="mt-2 block w-full rounded-card" />
         </details>
       )}
 
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 pl-1">
-        <p className="text-meta text-fg-muted" aria-live="polite" data-testid="ocr-count">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 px-2">
+        <p className="text-ui text-fg-muted" aria-live="polite" data-testid="ocr-count">
           {t('ocr.selected', { count: selected, total: lines.length })} ·{' '}
           {t('ocr.words', { count: words })}
         </p>
-        <div className="flex gap-1">
+        <div className="-mx-4 flex flex-wrap">
           <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
             {t('ocr.selectAll')}
           </Button>
@@ -212,18 +206,12 @@ export function OcrReview({
         </div>
       </div>
 
-      <ul
-        aria-label={t('ocr.lines')}
-        className="mb-4 flex flex-col overflow-hidden rounded-card border border-border bg-surface"
-      >
+      <ul aria-label={t('ocr.lines')} className="mb-4 flex flex-col">
         {lines.map((l, i) => (
           <li
             key={l.id}
-            className={cn(
-              i > 0 && 'border-t',
-              // A new paragraph of the photo gets a full hairline, lines inside it a faint one.
-              i > 0 && lines[i - 1]!.block !== l.block ? 'border-border' : 'border-surface-sunken',
-            )}
+            // A new paragraph of the photo starts with a little air above it.
+            className={cn(i > 0 && lines[i - 1]!.block !== l.block && 'mt-4')}
           >
             <LineRow
               line={l}
@@ -242,16 +230,12 @@ export function OcrReview({
       </ul>
 
       <div className="flex flex-col gap-3">
-        <Button variant="ghost" leadingIcon="camera" onClick={onRetake} className="self-start">
+        <Button variant="ghost" onClick={onRetake} className="-ml-3 self-start">
           {t('ocr.retake')}
         </Button>
         {onExtract ? (
-          <p className="flex items-start gap-1.5 px-1 text-meta text-fg-muted">
-            <Icon name="info" size={16} className="mt-0.5 shrink-0" />
-            <span>
-              <strong className="font-medium text-fg">{t('importer.privacy')}</strong>{' '}
-              {t('importer.privacyWhy')}
-            </span>
+          <p className="px-2 text-ui text-fg-muted">
+            <span>{t('importer.privacy')}</span> {t('importer.privacyWhy')}
           </p>
         ) : auth.status === 'guest' ? (
           // The same sign-in line with its Google button as the other capture screens (B10).
@@ -259,7 +243,7 @@ export function OcrReview({
             <ExtractSignIn />
           </div>
         ) : auth.status === 'unavailable' ? (
-          <p className="px-1 text-meta text-fg-muted" data-testid="ocr-extract-off">
+          <p className="px-2 text-ui text-fg-muted" data-testid="ocr-extract-off">
             {t('capture.extractUnavailable')}
           </p>
         ) : null}
@@ -267,13 +251,12 @@ export function OcrReview({
 
       <StickyBar className="flex flex-col gap-2 sm:flex-row sm:items-center">
         {!text && (
-          <p role="status" className="text-meta text-fg-muted sm:mr-auto">
+          <p role="status" className="text-ui text-fg-muted sm:mr-auto">
             {t('ocr.nothingSelected')}
           </p>
         )}
         <Button
           size="lg"
-          leadingIcon="file"
           disabled={!text}
           loading={busy}
           onClick={() => void openReader()}
@@ -285,7 +268,7 @@ export function OcrReview({
           <Button
             size="lg"
             variant="secondary"
-            leadingIcon="search"
+            wrap
             disabled={!text || extracting}
             loading={extracting}
             onClick={() => {

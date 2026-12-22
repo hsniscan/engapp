@@ -42,14 +42,16 @@ test('a weak own sentence gives way to the word bank example (card back, word de
     await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
 
     await page.goto('/study?mode=word');
-    await page.getByRole('button', { name: 'Cevabı göster', disabled: false }).click();
+    // By keyboard: a tap in the first moments of a new card is ignored on purpose (ADR 0092).
+    await expect(page.getByRole('button', { name: 'Cevabı göster', disabled: false })).toBeVisible();
+    await page.locator('body').press('Space');
     const own = page.getByTestId('own-sentence');
     await expect(own).toContainText('Senin örneğin');
     await expect(own).toContainText('ugly face');
     await expect(page.getByTestId('study-back')).toContainText(UGLY.senses[0]!.example_en);
     if (shots) await page.screenshot({ path: `${shots}/5-kart-arkasi-390-${scheme === 'light' ? 'acik' : 'koyu'}.png`, fullPage: true });
 
-    await page.goto('/library');
+    await page.goto('/decks');
     await page.getByText('ugly', { exact: true }).first().click();
     const bank = page.getByTestId('bank-example');
     await expect(bank).toContainText(UGLY.senses[0]!.example_tr);

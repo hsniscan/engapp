@@ -1,12 +1,13 @@
-// The word sheet (docs/design.md §4.7): opens in a calm read view (term, IPA and its voice,
-// stage, meanings, examples, memory, memory aids) with the word's actions; "Düzenle"
-// switches the same sheet to the edit form. Reversible actions (suspend, Biliyorum, reset,
+// The word sheet (docs/design.md §4.7, ADR 0092): opens in a calm read view: the word, its
+// meaning and voice, examples, memory aids; the memory numbers and the cards are folded under
+// "Hafıza". Two actions (Düzenle, Biliyorum), the rest behind ⋯; "Düzenle" switches the same
+// sheet to the edit form. Reversible actions (suspend, Biliyorum, reset,
 // delete) happen at once and offer "Geri al" (ADR 0063); deleting a meaning still asks.
 // On-demand AI pictures and sentences are gone (ADR 0061); what is cached is still shown.
 import { LIMITS } from '@/domain/limits';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useNow } from '@/features/settings/useNow';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActionError,
@@ -36,16 +37,13 @@ import { type Card as CardRow, CardState, type NoteTermType, type Sense } from '
 import { FalseFriendStrips } from '@/features/family/FalseFriendStrip';
 import { FamilySection } from '@/features/family/FamilySection';
 import {
-  Badge,
   Button,
   Card,
   Dialog,
   DropdownMenu,
-  Eyebrow,
+  Icon,
   IconButton,
   SegmentedControl,
-  StagePill,
-  StatTile,
   Term,
   TextArea,
   TextField,
@@ -113,7 +111,7 @@ export function NoteDetailSheet({
   onClose,
 }: {
   noteId: string | null;
-  /** Open straight in the edit form (the row menu's "Düzenle"); saving then closes the sheet. */
+  /** Open straight in the edit form (?edit=1); saving then closes the sheet. */
   startInEdit?: boolean;
   onClose: () => void;
 }) {
@@ -163,7 +161,15 @@ export function NoteDetailSheet({
       <Dialog
         open={open}
         onOpenChange={(o) => !o && requestClose()}
-        title={data ? <Term size="title">{data.note.term}</Term> : ''}
+        title={
+          data ? (
+            <span lang="en" className="text-page break-words">
+              {data.note.term}
+            </span>
+          ) : (
+            ''
+          )
+        }
         description={
           data ? (
             mode === 'edit' ? (
@@ -266,6 +272,15 @@ function ReadView({
   // 2026-11-26 #5: the word bank's example leads where the user's sentence is missing or weak.
   const bank = useLiveQuery(() => getLeadingBankExamples(note, senses), [note, senses]);
   const bankSenses = bank ? senses.filter((s) => bank.has(s.id)) : [];
+  // The word in a few words: its stage and what it is ("Öğreniyorsun, fiil").
+  const facts = [
+    ...(allSuspended
+      ? [t('library.stageWord.suspended')]
+      : stage
+        ? [t(`library.stageWord.${stage}`)]
+        : []),
+    ...posList.map((p) => posLabel(t, p)),
+  ];
   const failed = (e: unknown, where: string) => {
     void logError(e, where);
     toast({ title: t('library.detail.saveFailed'), tone: 'danger' });
@@ -337,73 +352,74 @@ function ReadView({
   })();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          {allSuspended ? (
-            <Badge tone="outline">{t('cards.suspended')}</Badge>
-          ) : (
-            stage && <StagePill stage={stage} />
+    <div className="flex flex-col gap-7 pl-1">
+      <div className="flex flex-col gap-2">
+        <div className="flex items-start gap-4">
+          <section aria-labelledby={`${id}-meaning`} className="min-w-0 flex-1">
+            <h3 id={`${id}-meaning`} className="sr-only">
+              {t('library.detail.meaning')}
+            </h3>
+            {senses.length === 0 ? (
+              <p className="text-body text-fg-muted">{t('library.noSenses')}</p>
+            ) : senses.length === 1 ? (
+              <p className="text-title font-semibold text-fg">{senseText(senses[0]!)}</p>
+            ) : (
+              <ol className="flex flex-col gap-2.5">
+                {senses.map((s, i) => (
+                  <li key={s.id} className="flex items-baseline gap-2.5">
+                    <span className="tabular text-ui text-fg-muted">{i + 1}.</span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-title font-semibold text-fg">{senseText(s)}</span>
+                      {s.pos && (
+                        <span className="text-meta text-fg-muted">{posLabel(t, s.pos)}</span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+          {speech.available && (
+            <IconButton
+              icon="speaker"
+              variant="secondary"
+              label={t('library.detail.listen', { term: note.term })}
+              onClick={() => speech.speak(note.term)}
+            />
           )}
-          {posList.map((p) => (
-            <Badge key={p} tone="outline">
-              {posLabel(t, p)}
-            </Badge>
-          ))}
         </div>
-        {speech.available && (
-          <IconButton
-            icon="speaker"
-            variant="tonal"
-            label={t('library.detail.listen', { term: note.term })}
-            onClick={() => speech.speak(note.term)}
-          />
+        {facts.length > 0 && (
+          <p className="text-ui text-fg-muted">
+            {facts.map((f, i) => (
+              <Fragment key={f}>
+                {i > 0 && ', '}
+                <span>{f}</span>
+              </Fragment>
+            ))}
+          </p>
         )}
       </div>
 
       {note.possible_duplicate && (
-        <Card tone="sunken" padding="sm" className="px-4 text-meta text-warn-text">
+        <Card padding="sm" className="px-4 text-meta text-fg-muted">
           {t('library.detail.duplicateHint')}
         </Card>
       )}
       <RestNotice cards={cards} now={now} onError={(e) => failed(e, 'NoteDetail.endRest')} />
       <FalseFriendStrips term={note.term_norm} className="max-w-none" />
 
-      <section aria-labelledby={`${id}-meaning`} className="flex flex-col gap-2">
-        <Eyebrow as="h3" className="sr-only">
-          <span id={`${id}-meaning`}>{t('library.detail.meaning')}</span>
-        </Eyebrow>
-        {senses.length === 0 ? (
-          <p className="text-ui text-fg-subtle italic">{t('library.noSenses')}</p>
-        ) : senses.length === 1 ? (
-          <p className="text-heading font-semibold text-fg">{senseText(senses[0]!)}</p>
-        ) : (
-          <ol className="flex flex-col gap-2">
-            {senses.map((s, i) => (
-              <li key={s.id} className="flex items-baseline gap-2">
-                <span className="tabular text-ui font-semibold text-fg-muted">{i + 1}.</span>
-                <span className="flex min-w-0 flex-col">
-                  <span className="text-title font-semibold text-fg">{senseText(s)}</span>
-                  {s.pos && <span className="text-meta text-fg-muted">{posLabel(t, s.pos)}</span>}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-
       {bank && bankSenses.length > 0 && (
-        <section aria-labelledby={`${id}-bank`} className="flex flex-col gap-3" data-testid="bank-example">
-          <Eyebrow as="h3">
-            <span id={`${id}-bank`}>{t('library.detail.bankExample')}</span>
-          </Eyebrow>
+        <section aria-labelledby={`${id}-bank`} className="flex flex-col gap-1.5" data-testid="bank-example">
+          <h3 id={`${id}-bank`} className="text-meta text-fg-muted">
+            {t('library.detail.bankExample')}
+          </h3>
           <ul className="flex flex-col gap-3">
             {bankSenses.map((s) => {
               const ex = bank.get(s.id)!;
               return (
                 <li key={s.id} className="flex items-start gap-2">
                   {senseNo(s) && (
-                    <span className="tabular pt-0.5 text-ui font-semibold text-fg-muted">{senseNo(s)}.</span>
+                    <span className="tabular pt-0.5 text-ui text-fg-muted">{senseNo(s)}.</span>
                   )}
                   <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                     <Sentence sentence={ex.text} span={ex.span} term={note.term} />
@@ -427,20 +443,18 @@ function ReadView({
       )}
 
       {ownSentences.length > 0 && (
-        <section aria-labelledby={`${id}-own`} className="flex flex-col gap-3">
-          <Eyebrow as="h3">
-            <span id={`${id}-own`}>{t('library.detail.ownExample')}</span>
-          </Eyebrow>
+        <section aria-labelledby={`${id}-own`} className="flex flex-col gap-1.5">
+          <h3 id={`${id}-own`} className="text-meta text-fg-muted">
+            {t('library.detail.ownExample')}
+          </h3>
           <ul className="flex flex-col gap-3">
             {ownSentences.map((s) => (
               <li key={s.id} className="flex items-start gap-2">
                 {senseNo(s) && (
-                  <span className="tabular pt-0.5 text-ui font-semibold text-fg-muted">{senseNo(s)}.</span>
+                  <span className="tabular pt-0.5 text-ui text-fg-muted">{senseNo(s)}.</span>
                 )}
                 <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <Term italic className="text-fg">
-                    {s.source_sentence}
-                  </Term>
+                  <Term className="text-fg">{s.source_sentence}</Term>
                   {s.source_sentence_tr && (
                     <span className="text-ui text-fg-muted">{s.source_sentence_tr}</span>
                   )}
@@ -468,68 +482,85 @@ function ReadView({
         />
       )}
 
-      <Card tone="sunken" padding="sm" className="flex flex-col gap-3 px-4 py-4">
-        <Eyebrow as="h3">{t('library.detail.memory')}</Eyebrow>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-3 sm:grid-cols-4">
-          <StatTile bare value={<span className="text-title">{dueText}</span>} label={t('library.detail.next')} />
-          <StatTile
-            bare
-            value={<span className="text-title">{main && main.state !== CardState.New ? main.scheduled_days : '–'}</span>}
-            unit={main && main.state !== CardState.New ? t('library.detail.daysUnit') : undefined}
-            label={t('library.detail.interval')}
-          />
-          <StatTile bare value={<span className="text-title">{main?.reps ?? 0}</span>} label={t('library.detail.reps')} />
-          <StatTile bare value={<span className="text-title">{main?.lapses ?? 0}</span>} label={t('library.detail.lapses')} />
-        </div>
-        <EncounterLine noteId={note.id} />
-      </Card>
-
       {senses.length > 0 && note.term_type !== 'affix' && (
         <MnemonicSection termNorm={note.term_norm} senses={senses} headingId={`${id}-mnemonic`} />
       )}
       <FamilySection note={note} />
       <LevelSection detail={detail} />
 
-      <section aria-labelledby={`${id}-cards`} className="flex flex-col gap-2">
-        <h3 id={`${id}-cards`} className="text-ui font-semibold text-fg">
-          {t('library.detail.cards')}
-        </h3>
+      {/* The numbers behind the word: there for whoever wants them, folded for everyone else. */}
+      <details className="group">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between rounded-control text-body font-medium text-fg [&::-webkit-details-marker]:hidden">
+          {t('library.detail.memory')}
+          <Icon
+            name="chevron-down"
+            size={20}
+            className="mr-3 text-fg-muted transition-transform duration-(--duration-micro) group-open:rotate-180"
+          />
+        </summary>
+        <dl className="divide-y divide-border">
+          {(
+            [
+              [t('library.detail.next'), dueText],
+              ...(main && main.state !== CardState.New
+                ? [
+                    [
+                      t('library.detail.interval'),
+                      `${main.scheduled_days} ${t('library.detail.daysUnit')}`,
+                    ],
+                    [t('library.detail.reps'), main.reps],
+                    [t('library.detail.lapses'), main.lapses],
+                  ]
+                : []),
+            ] as [string, string | number][]
+          ).map(([label, value]) => (
+            <div key={label} className="flex min-h-11 items-center justify-between gap-4 text-ui">
+              <dt className="text-fg-muted">{label}</dt>
+              <dd className="tabular text-right text-fg">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        <EncounterLine noteId={note.id} />
+        <h3 className="mt-5 text-meta text-fg-muted">{t('library.detail.cards')}</h3>
         <CardList cards={cards} senses={senses} />
-      </section>
+      </details>
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
-        <Button variant="secondary" leadingIcon="pencil" onClick={onEdit}>
+      <div className="flex items-center gap-2.5">
+        <Button variant="secondary" size="lg" className="min-w-0 flex-1" onClick={onEdit}>
           {t('common.edit')}
         </Button>
-        {cards.length > 0 && (
-          <Button
-            variant="ghost"
-            leadingIcon={allSuspended ? 'refresh' : 'pause'}
-            onClick={() => void suspend(!allSuspended)}
-          >
-            {allSuspended ? t('library.bulk.unsuspend') : t('common.suspend')}
-          </Button>
-        )}
         <Button
-          variant="ghost"
-          leadingIcon="trash"
-          className="text-danger-text"
-          onClick={() => void remove()}
+          variant="tonal"
+          size="lg"
+          className="min-w-0 flex-1"
+          onClick={() => void markKnown()}
         >
-          {t('library.detail.deleteNote')}
+          {t('library.detail.markKnown')}
         </Button>
         <DropdownMenu
           label={t('library.detail.moreActions')}
-          trigger={<IconButton icon="more" label={t('library.detail.moreActions')} className="ml-auto" />}
+          trigger={<IconButton icon="more" label={t('library.detail.moreActions')} />}
           items={[
-            { label: t('library.detail.markKnown'), icon: 'check', onSelect: () => void markKnown() },
-            ...(cards.some((c) => c.reps > 0 || c.state !== 0)
-              ? [{ label: t('library.detail.reset'), icon: 'refresh' as const, onSelect: () => void reset() }]
+            ...(cards.length > 0
+              ? [
+                  {
+                    label: allSuspended ? t('library.bulk.unsuspend') : t('common.suspend'),
+                    onSelect: () => void suspend(!allSuspended),
+                  },
+                ]
               : []),
+            ...(cards.some((c) => c.reps > 0 || c.state !== 0)
+              ? [{ label: t('library.detail.reset'), onSelect: () => void reset() }]
+              : []),
+            { kind: 'separator' as const },
+            {
+              label: t('library.detail.deleteNote'),
+              danger: true,
+              onSelect: () => void remove(),
+            },
           ]}
         />
       </div>
-      <p className="-mt-3 text-meta text-fg-muted">{t('library.detail.markKnownHint')}</p>
     </div>
   );
 }
@@ -559,7 +590,7 @@ function RestNotice({ cards, now, onError }: { cards: CardRow[]; now: number; on
       onError,
     );
   return (
-    <Card tone="sunken" padding="sm" className="flex flex-col gap-2 px-4" data-testid="rest-notice">
+    <Card padding="none" className="flex flex-col gap-2 px-5 py-4" data-testid="rest-notice">
       <p className="text-ui font-semibold text-fg">{t('leech.rest.title')}</p>
       <p className="text-meta text-fg-muted">{t('leech.rest.body', { date })}</p>
       <Button size="sm" variant="secondary" className="self-start" onClick={() => void end()}>
@@ -587,29 +618,31 @@ function CardList({ cards, senses }: { cards: CardRow[]; senses: Sense[] }) {
       : t('library.detail.due', { when: rtf.format(days, 'day') });
   };
   return (
-    <ul className="divide-y divide-border rounded-card border border-border">
+    <ul className="divide-y divide-border">
       {sorted.map((c) => {
         const n = c.sense_id ? senseNo.get(c.sense_id) : null;
-        const d = due(c);
         return (
           <li
             key={c.id}
-            className="flex min-h-11 flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-meta"
+            className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 py-2 text-ui"
           >
-            <span className="flex-1 text-fg">
-              {cardTypeLabel(t, c.card_type)}
-              {n ? (
-                <span className="text-fg-muted"> · {t('library.detail.senseRef', { n })}</span>
-              ) : null}
+            <span className="text-fg">
+              {[cardTypeLabel(t, c.card_type), n && t('library.detail.senseRef', { n })]
+                .filter(Boolean)
+                .join(', ')}
             </span>
-            {d && <span className="tabular text-fg-muted">{d}</span>}
-            {!c.unlocked && <Badge tone="outline">{t('library.detail.locked')}</Badge>}
-            {isResting(c, now) && <Badge tone="warn">{t('leech.rest.badge')}</Badge>}
-            {c.suspended ? (
-              <Badge tone="outline">{t('cards.suspended')}</Badge>
-            ) : (
-              <StagePill stage={cardStage(c)} />
-            )}
+            <span className="tabular text-fg-muted">
+              {[
+                due(c),
+                !c.unlocked && t('library.detail.locked'),
+                isResting(c, now) && t('leech.rest.badge'),
+                c.suspended
+                  ? t('cards.suspended')
+                  : c.unlocked && t(`library.stageWord.${cardStage(c)}`),
+              ]
+                .filter(Boolean)
+                .join(', ')}
+            </span>
           </li>
         );
       })}
@@ -640,6 +673,12 @@ function EditBody({
   const [confirmSense, setConfirmSense] = useState<Sense | null>(null);
   const [deleting, setDeleting] = useState(false);
   const knownTags = useLiveQuery(() => listTags(), []);
+  // The form starts at its first field, wherever "Düzenle" was tapped.
+  const top = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const sheet = top.current?.closest('[role="dialog"]');
+    if (sheet) sheet.scrollTop = 0;
+  }, []);
 
   // Senses deleted or added elsewhere (sync, another tab): keep the draft in step.
   const [seenSenses, setSeenSenses] = useState(senses);
@@ -793,9 +832,9 @@ function EditBody({
     }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div ref={top} className="flex flex-col gap-6">
       {note.possible_duplicate && (
-        <Card tone="sunken" padding="sm" className="px-4 text-meta text-warn-text">
+        <Card padding="sm" className="px-4 text-meta text-fg-muted">
           {t('library.detail.duplicateHint')}
         </Card>
       )}
@@ -846,7 +885,7 @@ function EditBody({
       />
 
       <section aria-labelledby={`${id}-senses`} className="flex flex-col gap-3">
-        <h3 id={`${id}-senses`} className="text-ui font-semibold text-fg">
+        <h3 id={`${id}-senses`} className="px-2 font-serif text-word text-ink">
           {t('cards.add.senses')}
         </h3>
         <ol className="flex flex-col gap-3">
@@ -855,11 +894,11 @@ function EditBody({
             const sentence = e.sentence.trim();
             return (
               <li key={s.id}>
-                <Card tone="sunken" padding="sm" className="flex flex-col gap-3 px-4">
+                <Card padding="sm" className="flex flex-col gap-4 px-4 pt-3 pb-5">
                   <div className="-mb-1 flex items-center justify-between gap-2">
                     <p className="flex flex-wrap items-baseline gap-x-2 text-meta text-fg-muted">
-                      <span className="tabular text-ui font-semibold text-fg">{i + 1}.</span>
-                      {[s.pos && posLabel(t, s.pos), s.gloss_en].filter(Boolean).join(' · ') ||
+                      <span className="tabular text-ui text-fg">{i + 1}.</span>
+                      {[s.pos && posLabel(t, s.pos), s.gloss_en].filter(Boolean).join(', ') ||
                         t('cards.add.senseN')}
                     </p>
                     <IconButton
@@ -913,10 +952,10 @@ function EditBody({
           })}
           {draft.added.map((a, j) => (
             <li key={a.key}>
-              <Card tone="placeholder" padding="sm" className="flex flex-col gap-3 px-4">
+              <Card padding="sm" className="flex flex-col gap-4 px-4 pt-3 pb-5">
                 <div className="-mb-1 flex items-center justify-between gap-2">
                   <p className="flex items-baseline gap-2 text-meta text-fg-muted">
-                    <span className="tabular text-ui font-semibold text-fg">
+                    <span className="tabular text-ui text-fg">
                       {senses.length + j + 1}.
                     </span>
                     {t('library.detail.newSense')}
@@ -971,8 +1010,7 @@ function EditBody({
           ))}
         </ol>
         <Button
-          variant="ghost"
-          leadingIcon="plus"
+          variant="secondary"
           className="self-start"
           onClick={() => {
             const key = `n${++newCounter}`;

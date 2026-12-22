@@ -68,6 +68,36 @@ export function planToday(
   return { left, minutes: minutesFor(answers, secPerAnswer), next: waiting[0] ?? null, waiting };
 }
 
+/** What one press of "Çalışmaya başla" brings, and what stays for the next session. */
+export interface SessionShare extends ModeLeft {
+  /** Cards the session shows. */
+  cards: number;
+  /** Minutes they take, their learning steps included. */
+  minutes: number;
+  /** Cards ready now beyond the session length. */
+  rest: number;
+}
+
+/**
+ * The next session out of the cards ready now, in queue order: at most `limit` of them
+ * ("Oturum uzunluğu"; null = all), as useReviewSession takes them.
+ */
+export function sessionShare(
+  kinds: readonly ('learning' | 'review' | 'new')[],
+  limit: number | null,
+  secPerAnswer: number,
+): SessionShare {
+  const taken = limit === null ? kinds : kinds.slice(0, Math.max(0, limit));
+  const of = (k: (typeof kinds)[number]) => taken.filter((x) => x === k).length;
+  const split: ModeLeft = { review: of('review'), learning: of('learning'), fresh: of('new') };
+  return {
+    ...split,
+    cards: taken.length,
+    minutes: minutesFor(answersLeft(split), secPerAnswer),
+    rest: kinds.length - taken.length,
+  };
+}
+
 export type ModeNumbers = Partial<Record<StudyMode, number>>;
 
 const zeros = (): Record<StudyMode, number> => ({ word: 0, production: 0, cloze: 0, dictation: 0 });
@@ -148,6 +178,17 @@ export function extraModeNewAllowed(input: {
   // Cards introduced beyond the limit came from today's extra allowance first.
   const extraLeft = Math.max(0, extra - Math.max(0, introduced - cap));
   return Math.min(nonNeg(input.available), Math.max(0, cap - introduced) + extraLeft);
+}
+
+/**
+ * A mode's extra allowance after "+`step` yeni kelime". Cards introduced beyond the limit count
+ * as extra ones first (shareNewBudget, extraModeNewAllowed), also when a deck session or a
+ * lowered limit put them there without any allowance; the step comes on top of those, so
+ * exactly `step` more may be introduced.
+ */
+export function extraAfterStep(input: { step: number; extra: number; introduced: number; limit: number }): number {
+  const over = Math.max(0, nonNeg(input.introduced) - nonNeg(input.limit));
+  return Math.max(nonNeg(input.extra), over) + nonNeg(input.step);
 }
 
 export interface NewBudgetInput {

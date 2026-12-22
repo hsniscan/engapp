@@ -6,6 +6,7 @@ import Dexie from 'dexie';
 import { capacityMinutes, cardsForMinutes, secondsPerCard } from '../domain/capacity';
 import { estimateCatchupDays, type LoadPlan, planLoad, rampedNewLimit } from '../domain/catchup';
 import { addDays, type DayConfig, type DayKey, dayEndMs, dayKeyOf, dayStartMs } from '../domain/day';
+import { isStudiable } from '../domain/queue';
 import {
   averagePerDay,
   FORECAST_DAYS,
@@ -41,8 +42,6 @@ const DAY_MS = 86_400_000;
 export const LOAD_WARNING_DISMISSED_KEY = 'load_warning_dismissed';
 const WARNING_SNOOZE_DAYS = 7;
 
-const studiable = (c: Card): boolean => c.deleted_at === null && !c.suspended && c.unlocked;
-
 /** Studiable Review-state cards due before `until`. */
 function reviewCardsDueBefore(until: Millis): Promise<Card[]> {
   // getAll, then filter: a Dexie .filter() walks a cursor, one IndexedDB round trip per row.
@@ -51,7 +50,7 @@ function reviewCardsDueBefore(until: Millis): Promise<Card[]> {
     .where('[state+due]')
     .between([CardState.Review, Dexie.minKey], [CardState.Review, until], true, false)
     .toArray()
-    .then((cs) => cs.filter(studiable));
+    .then((cs) => cs.filter((c) => isStudiable(c)));
 }
 
 interface DayFacts {
@@ -101,7 +100,7 @@ async function loadDayFacts(settings: Settings, cfg: DayConfig, today: DayKey, s
   if (answeredIds.size) {
     const [cards, logs] = await Promise.all([db.cards.bulkGet([...answeredIds]), logsByCard(answeredIds)]);
     for (const card of cards) {
-      if (!card || !studiable(card)) continue;
+      if (!card || !isStudiable(card)) continue;
       const steps = replayCard(scheduler, card, logs.get(card.id) ?? []).steps;
       const atToday = stateAt(steps, card.created_at, tStart);
       if (atToday.state === CardState.Review && atToday.due < tEnd) backlogToday++;
@@ -197,7 +196,7 @@ export async function getLoadStatus(now: Millis = Date.now()): Promise<LoadStatu
           .where('[state+due]')
           .between([CardState.Review, dayEndMs(today.day, cfg)], [CardState.Review, ends.at(-1)!], true, false)
           .toArray()
-      ).filter(studiable);
+      ).filter((c) => isStudiable(c));
       const arrivals = new Array<number>(FORECAST_DAYS).fill(0);
       for (const c of upcoming) {
         const i = ends.findIndex((e) => c.due < e);
@@ -217,7 +216,7 @@ export async function getLoadStatus(now: Millis = Date.now()): Promise<LoadStatu
               false,
             )
             .toArray()
-        ).filter(studiable).length
+        ).filter((c) => isStudiable(c)).length
       : 0;
     return {
       ...today,
@@ -260,7 +259,7 @@ export async function getWorkloadInput(now: Millis = Date.now()): Promise<Worklo
           .where('[state+due]')
           .between([s, Dexie.minKey], [s, Dexie.maxKey])
           .toArray()
-          .then((cs) => cs.filter(studiable)),
+          .then((cs) => cs.filter((c) => isStudiable(c))),
       ),
     );
     // ADR 0079: the daily new-card budget opens Kelime çalışma cards only; the extra modes'
@@ -270,7 +269,7 @@ export async function getWorkloadInput(now: Millis = Date.now()): Promise<Worklo
         .where('[state+due]')
         .between([CardState.New, Dexie.minKey], [CardState.New, Dexie.maxKey])
         .toArray()
-    ).filter((c) => studiable(c) && isDailyMode(studyModeOf(c.card_type))).length;
+    ).filter((c) => isStudiable(c) && isDailyMode(studyModeOf(c.card_type))).length;
     const introducedToday = await countIntroducedToday(bounds[0]!, bounds[1]!);
     const skipDays = days.map((d, i) => i > 0 && isOnVacation(settings, d));
     const newFactor = days.map((d, i) => {

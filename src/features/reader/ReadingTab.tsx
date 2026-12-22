@@ -1,36 +1,49 @@
-// The lists of Oku (v0.5 İP1; ADR 0092): "Metinlerim" (continue where
-// you left off, delete with "Geri al") and the graded library below it (İP5's
-// GradedLibraryList). A library text the user started is listed once, here, with its progress
-// (decision 0054); the library list below leaves it out. One opened but not started yet stays
-// in the library list (decision 0089).
+// The lists of Oku (v0.5 İP1; ADR 0092): "Seviyene uygun", then what the page puts between
+// (today's story), "Metinlerim" (delete with "Geri al") and the whole graded library, closed
+// until asked for (GradedLibraryList). A library text the user started is listed once, in
+// Metinlerim, with its progress (decision 0054). One opened but not started yet stays in the
+// library list (decision 0089).
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Link } from 'react-router';
 import { deleteText, listTexts, logError, restoreText } from '@/data';
 import { readerPath, readingProgress, type ReaderText } from '@/domain/texts';
 import { openAddSheet } from '@/features/add/addSheetStore';
 import { GradedLibraryList } from '@/features/library/GradedLibraryList';
-import {
-  Button,
-  EmptyState,
-  IconButton,
-  ListGroup,
-  ListRow,
-  ProgressBar,
-  SectionHeader,
-  Skeleton,
-  toast,
-} from '@/ui';
+import { Button, IconButton, ListGroup, Skeleton, toast } from '@/ui';
 import { useTextKindLabel } from './kindLabel';
 import { progressLabel } from './progressLabel';
 
-export function ReadingTab() {
+/** Metinlerim shows this many texts first; the rest are one tap away. */
+const SHORT = 4;
+
+export function ReadingTab({ children }: { children?: ReactNode } = {}) {
+  return (
+    <div className="flex flex-col gap-9">
+      <GradedLibraryList
+        hideOwn
+        between={
+          <>
+            {children}
+            <MyTexts />
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+function MyTexts() {
   const { t } = useTranslation();
   const kindLabel = useTextKindLabel();
   // A library text opened but not started yet stays in the library list below, not here
   // (decision 0089): a mistaken tap does not move it.
   const texts = useLiveQuery(
     async () =>
-      (await listTexts()).filter((x) => x.kind !== 'graded' || readingProgress(x).state !== 'unread'),
+      (await listTexts()).filter(
+        (x) => x.kind !== 'graded' || readingProgress(x).state !== 'unread',
+      ),
     [],
   );
 
@@ -52,72 +65,67 @@ export function ReadingTab() {
     }
   };
 
-  return (
-    <div className="flex flex-col gap-8">
-      <section aria-labelledby="my-texts">
-        <SectionHeader
-          id="my-texts"
-          title={t('reader.list.title')}
-          action={
-            <Button variant="ghost" size="sm" leadingIcon="plus" onClick={() => openAddSheet('text')}>
-              {t('reader.list.add')}
-            </Button>
-          }
-        />
-        {texts === undefined ? (
-          <Skeleton lines={3} />
-        ) : texts.length === 0 ? (
-          <EmptyState
-            compact
-            tone="placeholder"
-            icon="file"
-            title={t('reader.list.emptyTitle')}
-            description={t('reader.list.empty')}
-            action={
-              <Button variant="secondary" leadingIcon="plus" onClick={() => openAddSheet('text')}>
-                {t('reader.list.add')}
-              </Button>
-            }
-          />
-        ) : (
-          <ListGroup data-testid="my-texts">
-            {texts.map((text) => {
-              const p = readingProgress(text);
-              return (
-                <div key={text.id} className="flex items-center pr-2">
-                  <ListRow
-                    to={readerPath(text.id)}
-                    term
-                    className="min-w-0 flex-1 pr-2"
-                    title={text.title}
-                    description={
-                      <span className="flex flex-col gap-1.5">
-                        <span>
-                          {kindLabel(text)} · {progressLabel(t, text)}
-                        </span>
-                        {p.state === 'started' && p.pct > 0 && (
-                          <span aria-hidden="true" className="block max-w-48">
-                            <ProgressBar value={p.pct} label={progressLabel(t, text)} />
-                          </span>
-                        )}
-                      </span>
-                    }
-                  />
-                  <IconButton
-                    icon="trash"
-                    size="sm"
-                    label={t('reader.list.delete', { title: text.title })}
-                    tooltip={false}
-                    onClick={() => void remove(text)}
-                  />
-                </div>
-              );
-            })}
-          </ListGroup>
-        )}
-      </section>
+  const [all, setAll] = useState(false);
+  const shown = all ? texts : texts?.slice(0, SHORT);
 
-      <GradedLibraryList hideOwn />
-    </div>
+  return (
+    <section aria-labelledby="my-texts">
+      <div className="flex min-h-11 items-center justify-between gap-3 px-2">
+        <h2 id="my-texts" className="text-body font-semibold text-fg">
+          {t('reader.list.title')}
+        </h2>
+        {texts && texts.length > 0 && (
+          <Button variant="ghost" size="sm" className="-mr-3" onClick={() => openAddSheet('text')}>
+            {t('reader.list.add')}
+          </Button>
+        )}
+      </div>
+      {shown === undefined || texts === undefined ? (
+        <Skeleton lines={3} />
+      ) : texts.length === 0 ? (
+        <div className="flex flex-col items-start gap-1 px-2">
+          <p className="text-body text-fg">{t('reader.list.emptyTitle')}</p>
+          <p className="max-w-prose text-ui text-fg-muted">{t('reader.list.empty')}</p>
+          <Button variant="secondary" className="mt-3" onClick={() => openAddSheet('text')}>
+            {t('reader.list.add')}
+          </Button>
+        </div>
+      ) : (
+        <>
+          <ListGroup plain data-testid="my-texts">
+            {shown.map((text) => (
+              <div key={text.id} className="flex items-center">
+                <Link
+                  to={readerPath(text.id)}
+                  className="flex min-h-[4.625rem] min-w-0 flex-1 flex-col justify-center gap-0.5 rounded-sm px-2 py-3 transition-colors duration-(--duration-micro) hover:bg-hover focus-visible:outline-offset-[-2px]"
+                >
+                  <span
+                    lang="en"
+                    className="line-clamp-2 font-serif text-word font-normal text-ink [overflow-wrap:anywhere]"
+                  >
+                    {text.title}
+                  </span>
+                  <span className="text-ui text-fg-muted">
+                    {kindLabel(text)} · {progressLabel(t, text)}
+                  </span>
+                </Link>
+                <IconButton
+                  icon="trash"
+                  label={t('reader.list.delete', { title: text.title })}
+                  tooltip={false}
+                  className="-mr-2"
+                  onClick={() => void remove(text)}
+                />
+              </div>
+            ))}
+          </ListGroup>
+          {texts.length > shown.length && (
+            <Button variant="ghost" size="sm" className="mt-1 -ml-2" onClick={() => setAll(true)}>
+              {t('reader.list.showAll', { count: texts.length })}
+            </Button>
+          )}
+        </>
+      )}
+    </section>
   );
 }

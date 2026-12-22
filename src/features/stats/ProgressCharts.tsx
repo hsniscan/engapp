@@ -6,15 +6,16 @@ import { useTranslation } from 'react-i18next';
 import type { RetentionStat, WeekPoint } from '@/domain/retention';
 import { cn } from '@/ui';
 import { formatDayMonth, formatDayMonthShort, formatNumber, formatPercent } from './format';
+import { QuietDetails } from './KeySection';
 
 const pct = (x: number) => `${(x * 100).toFixed(2)}%`;
 
-/** One horizontal retention bar with its 95 % interval as a thin whisker. */
+/** One horizontal recall bar. The 95 % interval is in the row's label and tooltip, in words. */
 export function RetentionBar({ stat }: { stat: RetentionStat }) {
   const show = stat.enough && stat.rate !== null;
   return (
     <svg aria-hidden="true" className="block h-3 w-full overflow-visible" focusable="false">
-      <rect x="0" y="2" width="100%" height="8" rx="4" className="fill-surface-sunken" />
+      <rect x="0" y="2" width="100%" height="8" rx="4" className="fill-field" />
       {show && (
         <rect
           x="0"
@@ -22,15 +23,8 @@ export function RetentionBar({ stat }: { stat: RetentionStat }) {
           width={pct(Math.max(stat.rate!, 0.01))}
           height="8"
           rx="4"
-          className="fill-accent"
+          className="fill-chart-bar"
         />
-      )}
-      {show && stat.ci && (
-        <g className="stroke-fg" strokeWidth="1.5" strokeLinecap="round">
-          <line x1={pct(stat.ci.low)} x2={pct(stat.ci.high)} y1="6" y2="6" />
-          <line x1={pct(stat.ci.low)} x2={pct(stat.ci.low)} y1="3" y2="9" />
-          <line x1={pct(stat.ci.high)} x2={pct(stat.ci.high)} y1="3" y2="9" />
-        </g>
       )}
     </svg>
   );
@@ -150,7 +144,7 @@ export function LearnedChart({ series }: { series: WeekPoint[] }) {
             y={100 - h}
             width="5"
             height={h}
-            className="fill-heat-completed"
+            className="fill-chart-bar"
           />
         ) : null;
       })}
@@ -205,7 +199,7 @@ export function RetentionLineChart({ series }: { series: WeekPoint[] }) {
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 flex items-center justify-center px-4 text-center text-meta text-fg-muted"
           >
-            <span className="bg-surface px-2">{t('progress.series.notEnough')}</span>
+            <span className="bg-canvas px-2">{t('progress.series.notEnough')}</span>
           </span>
         ) : (
           segments
@@ -214,7 +208,7 @@ export function RetentionLineChart({ series }: { series: WeekPoint[] }) {
               <span
                 key={i}
                 aria-hidden="true"
-                className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent-text ring-2 ring-surface"
+                className="pointer-events-none absolute size-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-chart-bar ring-2 ring-canvas"
                 style={{ left: `${((i + 0.5) / n) * 100}%`, top: `${(1 - y(r)) * 100}%` }}
               />
             ))
@@ -228,7 +222,7 @@ export function RetentionLineChart({ series }: { series: WeekPoint[] }) {
             key={s[0]!.i}
             points={s.map(({ i, r }) => `${i * 10 + 5},${(1 - y(r)) * 100}`).join(' ')}
             fill="none"
-            className="stroke-accent-text"
+            className="stroke-chart-bar"
             strokeWidth="2"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -243,11 +237,8 @@ export function RetentionLineChart({ series }: { series: WeekPoint[] }) {
 export function SeriesTable({ series }: { series: WeekPoint[] }) {
   const { t } = useTranslation();
   return (
-    <details className="text-meta">
-      <summary className="cursor-pointer text-accent-text">
-        {t('progress.series.showTable')}
-      </summary>
-      <div className="mt-3 overflow-x-auto">
+    <QuietDetails label={t('progress.series.showTable')}>
+      <div className="overflow-x-auto">
         <table className="tabular w-full text-left">
           <caption className="sr-only">{t('progress.series.title')}</caption>
           <thead className="text-fg-muted">
@@ -280,6 +271,6 @@ export function SeriesTable({ series }: { series: WeekPoint[] }) {
           </tbody>
         </table>
       </div>
-    </details>
+    </QuietDetails>
   );
 }

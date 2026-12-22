@@ -3,8 +3,8 @@
 // hazırla" went with the on-demand generation in v0.5.2, ADR 0061.)
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { EXAMPLE_CONTEXT_KEYS, selectedContexts } from '@/domain/examples';
-import { cn, Icon, Skeleton, Switch } from '@/ui';
+import { EXAMPLE_CONTEXT_KEYS, selectedContexts, showsExampleTr } from '@/domain/examples';
+import { cn, Skeleton, Switch } from '@/ui';
 import {
   MAX_EXAMPLE_CONTEXTS,
   MIN_SELECTED_CONTEXTS,
@@ -57,14 +57,13 @@ export function ExamplesSettingsSection() {
                     title={locked ? t('settings.examples.contextsLimit', { min: MIN_SELECTED_CONTEXTS, max: MAX_EXAMPLE_CONTEXTS }) : undefined}
                     onClick={() => toggle(key)}
                     className={cn(
-                      'inline-flex min-h-10 items-center gap-1.5 rounded-full border px-3.5 text-meta transition-colors duration-(--duration-micro)',
+                      'inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-ui font-medium transition-colors duration-(--duration-micro)',
                       on
-                        ? 'border-accent bg-accent-soft text-accent-text'
-                        : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
-                      locked && !on && 'opacity-55 hover:border-border hover:text-fg-muted',
+                        ? 'bg-accent text-accent-fg'
+                        : 'bg-field text-fg hover:bg-field-hover',
+                      locked && !on && 'opacity-55',
                     )}
                   >
-                    {on && <Icon name="check" size={16} />}
                     {t(`examples.contexts.${key}`)}
                   </button>
                 );
@@ -76,7 +75,7 @@ export function ExamplesSettingsSection() {
               className="w-full"
               label={t('settings.examples.showTr')}
               description={t('settings.examples.showTrHint')}
-              checked={settings.example_tr_visible === true}
+              checked={showsExampleTr(settings)}
               onCheckedChange={(v) => void update({ example_tr_visible: v })}
             />
           </SettingsRow>

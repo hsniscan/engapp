@@ -23,7 +23,6 @@ import { useAppSettings } from '@/features/settings/useAppSettings';
 import { requestSync } from '@/sync';
 import { AddFlowPage, Notice, StickyBar } from '@/features/add/ui';
 import {
-  Badge,
   Button,
   Checkbox,
   Chip,
@@ -66,8 +65,6 @@ export function ImportPreviewPage() {
     return (
       <AddFlowPage title={t('importer.preview.title')} back={jobsBack(t)}>
         <EmptyState
-          tone="card"
-          icon="file"
           title={t('importer.preview.notFound')}
           description={t('importer.preview.notFoundBody')}
           action={
@@ -83,8 +80,6 @@ export function ImportPreviewPage() {
     return (
       <AddFlowPage title={t('importer.preview.title')} back={jobsBack(t)}>
         <EmptyState
-          tone="card"
-          icon="check"
           title={t('importer.preview.alreadyDone')}
           description={t('importer.preview.alreadyDoneBody')}
           action={
@@ -373,8 +368,7 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
         />
       }
     >
-      <ReadTextLink textId={job.text_id} className="-mt-2 mb-2" />
-      <p className="text-ui text-fg-muted" data-testid="smart-summary">
+      <p className="px-2 text-body text-fg-muted" data-testid="smart-summary">
         {t('importer.preview.smartSummary', {
           level: job.level,
           total: counts.all + hiddenHard,
@@ -384,6 +378,8 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
         })}
         {hiddenHard > 0 && <> {t('importer.preview.tooHardHidden', { count: hiddenHard })}</>}
       </p>
+
+      <ReadTextLink textId={job.text_id} className="mt-1 px-2" />
 
       {filterOptions.length > 2 && (
         <ChipRow label={t('importer.preview.filter')} className="mt-4">
@@ -406,12 +402,12 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
           const bodyId = `section-${s}-body`;
           return (
             <section key={s} aria-labelledby={headingId} className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-                <h2 id={headingId} className="m-0 text-title font-semibold text-fg">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-2">
+                <h2 id={headingId} className="m-0 font-serif text-word font-normal text-ink">
                   {s === 'for_you' ? (
                     <span className="inline-flex items-baseline gap-2">
                       {t(`importer.preview.sections.${s}`)}{' '}
-                      <span className="tabular text-ui font-normal text-fg-muted">{total}</span>
+                      <span className="tabular font-sans text-ui text-fg-muted">{total}</span>
                     </span>
                   ) : (
                     <button
@@ -419,8 +415,10 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
                       aria-expanded={expanded}
                       aria-controls={bodyId}
                       onClick={() => setOpen((o) => ({ ...o, [s]: !expanded }))}
-                      className="-ml-1 inline-flex min-h-11 items-center gap-2 rounded-control px-1 text-left hover:text-accent-text"
+                      className="inline-flex min-h-11 items-center gap-2 rounded-full text-left hover:text-accent-text"
                     >
+                      {t(`importer.preview.sections.${s}`)}{' '}
+                      <span className="tabular font-sans text-ui text-fg-muted">{total}</span>
                       <Icon
                         name="chevron-down"
                         size={18}
@@ -429,13 +427,11 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
                           expanded && 'rotate-180',
                         )}
                       />
-                      {t(`importer.preview.sections.${s}`)}{' '}
-                      <span className="tabular text-ui font-normal text-fg-muted">{total}</span>
                     </button>
                   )}
                 </h2>
                 {expanded && visible.length > 0 && (
-                  <span className="flex gap-1">
+                  <span className="-mx-4 flex flex-wrap">
                     <Button
                       variant="ghost"
                       size="sm"
@@ -463,7 +459,7 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
               </div>
               {expanded && (
                 <div id={bodyId} className="flex flex-col gap-3">
-                  <p className="-mt-1 text-meta text-fg-muted">
+                  <p className="-mt-1 px-2 text-ui text-fg-muted">
                     {t(`importer.preview.sectionHints.${s}`, { level: job.level })}
                   </p>
                   {s === 'for_you' && !sections.for_you.some((r) => r.cefr === job.level) && (
@@ -485,7 +481,7 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
                     )
                   ) : (
                     <ul
-                      className="divide-y divide-border overflow-hidden rounded-card border border-border bg-surface"
+                      className="divide-y divide-border px-2"
                       aria-label={t(`importer.preview.sections.${s}`)}
                     >
                       {visible.map((r) => {
@@ -513,7 +509,7 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
       </div>
 
       <StickyBar>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
           <span className="tabular shrink-0 text-meta text-fg-muted" aria-live="polite">
             {t('importer.preview.summary', { selected: selectedCount, total: counts.all })}
           </span>
@@ -522,7 +518,7 @@ function CandidateList({ job, rows }: { job: ImportJobRecord; rows: ImportCandid
             loading={busy}
             disabled={selectedCount === 0}
             onClick={() => void confirm()}
-            className="min-w-0 flex-1 sm:flex-none sm:min-w-56"
+            className="flex-1 sm:flex-none sm:min-w-56"
           >
             {busy
               ? t('importer.preview.confirming')
@@ -595,18 +591,10 @@ const CandidateRow = memo(function CandidateRow({
 
   const status =
     c.user_status === 'exists'
-      ? {
-          tone: 'neutral' as const,
-          label: t('importer.preview.exists'),
-          hint: t('importer.preview.existsHint'),
-        }
+      ? { label: t('importer.preview.exists'), hint: t('importer.preview.existsHint') }
       : c.user_status === 'add_sense'
-        ? {
-            tone: 'accent' as const,
-            label: t('importer.preview.addSense'),
-            hint: t('importer.preview.addSenseHint'),
-          }
-        : { tone: 'success' as const, label: t('importer.preview.new'), hint: null };
+        ? { label: t('importer.preview.addSense'), hint: t('importer.preview.addSenseHint') }
+        : null;
 
   const commit = () => {
     const v = edit !== null && edit.trim() !== '' && edit.trim() !== base ? edit.trim() : null;
@@ -619,9 +607,8 @@ const CandidateRow = memo(function CandidateRow({
   return (
     <li
       className={cn(
-        'flex gap-3 py-3 pr-4 pl-3 transition-colors duration-(--duration-micro) sm:gap-4 sm:py-4 sm:pr-5 sm:pl-4',
+        'flex gap-3 py-5',
         '[contain-intrinsic-size:auto_168px] [content-visibility:auto]',
-        !selected && 'bg-canvas/40',
       )}
       data-testid="candidate-row"
     >
@@ -634,14 +621,14 @@ const CandidateRow = memo(function CandidateRow({
       />
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-          <Term className="font-semibold text-fg">{c.term}</Term>
+          <Term>{c.term}</Term>
           {c.ipa && (
             <span lang="en" className="font-serif text-meta text-fg-muted">
               {c.ipa}
             </span>
           )}
           {c.pos && <span className="text-meta text-fg-muted">{posLabel(t, c.pos)}</span>}
-          <span className="flex flex-wrap items-center gap-1.5 self-center sm:ml-auto">
+          <span className="flex flex-wrap items-center gap-1.5 text-meta text-fg-muted">
             {c.cefr && (
               <LevelBadge
                 level={{
@@ -654,20 +641,15 @@ const CandidateRow = memo(function CandidateRow({
               />
             )}
             {low && (
-              <Badge tone="warn" title={t('importer.preview.lowConfidenceHint', { pct })}>
-                <Icon name="alert" size={14} />
-                {t('importer.preview.lowConfidence')}
-                <span className="tabular">%{pct}</span>
-              </Badge>
+              <span title={t('importer.preview.lowConfidenceHint', { pct })}>
+                {t('importer.preview.lowConfidence')} <span className="tabular">%{pct}</span>
+              </span>
             )}
-            <Badge tone={status.tone} title={status.hint ?? undefined}>
-              {c.user_status === 'exists' && <Icon name="check" size={14} />}
-              {status.label}
-            </Badge>
+            {status && <span title={status.hint}>{status.label}</span>}
           </span>
         </div>
 
-        <p lang="en" className="font-serif text-body text-fg-muted italic">
+        <p lang="en" className="font-serif text-lead text-fg">
           <HighlightedSentence sentence={c.source_sentence} span={c.span} surface={c.surface} />
         </p>
         {c.source_sentence_tr && (
@@ -690,9 +672,8 @@ const CandidateRow = memo(function CandidateRow({
               if (e.key === 'Enter') e.currentTarget.blur();
             }}
             className={cn(
-              'h-11 w-full rounded-control border border-transparent bg-surface-sunken px-3 text-ui font-medium text-fg sm:max-w-sm',
-              'transition-[border-color,background-color] duration-(--duration-micro) hover:border-border-strong/60',
-              'focus-visible:border-accent focus-visible:bg-surface focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-focus/30',
+              'h-12 w-full rounded-control bg-field px-5 text-body font-semibold text-fg sm:max-w-sm',
+              'transition-colors duration-(--duration-micro) hover:bg-field-hover',
             )}
           />
           {c.gloss_en && (
@@ -702,11 +683,10 @@ const CandidateRow = memo(function CandidateRow({
           )}
         </div>
         {onKnown && (
-          <div className="-mb-1 flex justify-end">
+          <div className="-ml-4 flex">
             <Button
               variant="ghost"
               size="sm"
-              leadingIcon="check"
               aria-label={t('importer.preview.knowIt', { term: c.term })}
               onClick={() => onKnown(c.id, c.term)}
             >
@@ -716,7 +696,6 @@ const CandidateRow = memo(function CandidateRow({
         )}
         {edited && (
           <p className="flex items-center gap-2 text-meta text-fg-muted">
-            <Icon name="pencil" size={14} />
             {t('importer.preview.meaningEdited')}
             <button
               type="button"

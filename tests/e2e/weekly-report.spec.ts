@@ -21,9 +21,9 @@ test('weekly report: numbers offline, comment once online, synced once', async (
   // Offline: the report is made from the device's numbers alone.
   backend.offline = true;
   await page.goto('/progress?tab=rapor');
-  const report = page.getByRole('region', { name: 'Geçen haftanın raporu' });
+  const report = page.getByRole('region', { name: 'Geçen hafta', exact: true });
   await expect(report).toBeVisible({ timeout: 20_000 });
-  await expect(report.getByText('Çalıştığın gün')).toBeVisible();
+  await expect(report.getByText('gün çalıştın')).toBeVisible();
   await expect(report.getByText(/^\d \/ 7$/)).toBeVisible();
   await expect(report.getByTestId('report-comment-missing')).toHaveText(
     'Yorum, internete bağlanınca eklenecek. Sayılar şimdiden hazır.',
@@ -81,7 +81,7 @@ test('weekly report: numbers offline, comment once online, synced once', async (
   await expect.poll(() => backend.pushedIds('weekly_reports').length, { timeout: 20_000 }).toBe(1);
   await page.reload();
   await expect(
-    page.getByRole('region', { name: 'Geçen haftanın raporu' }).getByTestId('report-comment'),
+    page.getByRole('region', { name: 'Geçen hafta', exact: true }).getByTestId('report-comment'),
   ).toBeVisible();
   expect(backend.count('ai-report')).toBe(1);
 

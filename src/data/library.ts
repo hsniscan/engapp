@@ -20,6 +20,7 @@ import type { GradedRemote } from '@/ai/graded';
 import {
   gradedReaderBody,
   scoreGradedText,
+  stretchTexts,
   suggestTexts,
   type GradedBody,
   type GradedCatalogEntry,
@@ -372,6 +373,7 @@ export const summaryOf = (s: ScoredGradedText): GradedSummary => ({
 /**
  * Library texts that fit the user's difficulty, best first (domain/library.ts suggestTexts):
  * inside the band, the user's interests first, nearest the band's centre; finished texts last.
+ * When every text is over the user's level, the closest harder ones (`fit` 1: say so).
  * Works offline on the downloaded catalogue (pulled after each sync for a signed-in user, and
  * when the library opens); never calls the network itself.
  */
@@ -383,5 +385,6 @@ export async function suggestedGradedTexts(difficulty: ReadingDifficulty, limit:
   const unfinished = lib.texts.filter((s) => !lib.finished.has(s.entry.id));
   const fresh = suggestTexts(unfinished, lib.difficulty, limit, lib.finished);
   if (fresh.length > 0) return fresh.map(summaryOf);
-  return suggestTexts(lib.texts, lib.difficulty, limit, lib.finished).map(summaryOf);
+  const fitting = suggestTexts(lib.texts, lib.difficulty, limit, lib.finished);
+  return (fitting.length > 0 ? fitting : stretchTexts(lib.texts, limit, lib.finished)).map(summaryOf);
 }

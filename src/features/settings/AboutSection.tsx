@@ -9,13 +9,11 @@ export function AboutSection() {
     <SettingsSection id="hakkinda" title={t('settings.sections.hakkinda')}>
       <ListRow
         to="/settings/kaynaklar"
-        leadingIcon="book"
         title={t('settings.about.sources')}
         description={t('settings.about.sourcesHint')}
       />
       <ListRow
         to="/gizlilik"
-        leadingIcon="eye"
         title={t('settings.about.privacy')}
         description={t('settings.about.privacyHint')}
       />

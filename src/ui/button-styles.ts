@@ -1,7 +1,7 @@
 import { cn } from './cn';
 
 /**
- * primary: the one main action of a screen (filled night blue). secondary: a faint tint that shows on white and on cards, for a peer
+ * primary: the one main action of a screen (filled night blue). secondary: a pale field that shows on white and on cards, for a peer
  * action. tonal: soft blue, for a recommended-but-not-main action (e.g. "Ekle" in the rail).
  * ghost: text-only, toolbars and "Vazgeç". danger: destructive confirmation only.
  * Rule: at most ONE primary per screen region (docs/design.md → Buttons).
@@ -17,7 +17,7 @@ const base =
 const variants: Record<ButtonVariant, string> = {
   primary: 'bg-accent text-accent-fg hover:bg-accent-hover',
   secondary:
-    'bg-hover text-fg hover:bg-selected',
+    'bg-field text-fg hover:bg-field-hover',
   tonal: 'bg-accent-soft text-accent-text hover:bg-selected',
   ghost: 'text-fg hover:bg-hover',
   danger: 'bg-danger text-danger-fg hover:bg-danger-hover',

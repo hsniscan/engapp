@@ -32,7 +32,7 @@ export function DropdownMenu({ trigger, items, align = 'end', label }: DropdownM
           align={align}
           sideOffset={6}
           aria-label={label}
-          className="z-50 min-w-52 rounded-card border border-border bg-surface-raised p-1 shadow-overlay data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out"
+          className="z-50 min-w-52 rounded-card bg-surface-raised p-2 shadow-overlay data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out"
         >
           {items.map((item, i) =>
             item.kind === 'separator' ? (
@@ -43,7 +43,7 @@ export function DropdownMenu({ trigger, items, align = 'end', label }: DropdownM
                 disabled={item.disabled}
                 onSelect={item.onSelect}
                 className={cn(
-                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-sm px-3 text-ui outline-none select-none',
+                  'flex min-h-11 cursor-pointer items-center gap-3 rounded-control px-3.5 text-ui outline-none select-none',
                   'data-[disabled]:pointer-events-none data-[disabled]:opacity-45',
                   item.danger
                     ? 'text-danger-text data-[highlighted]:bg-danger-soft'

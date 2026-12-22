@@ -1,5 +1,5 @@
 import * as RadixDialog from '@radix-ui/react-dialog';
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
 import { IconButton } from './IconButton';
@@ -33,12 +33,12 @@ export interface DialogProps {
 
 const placement = {
   responsive:
-    'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-sheet border-t pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out ' +
-    'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[min(calc(100vw-2rem),30rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-card sm:border sm:pb-6 sm:[--sheet-offset:12px] sm:data-[state=open]:animate-pop-in sm:data-[state=closed]:animate-pop-out',
+    'inset-x-0 bottom-0 max-h-[92dvh] rounded-t-sheet pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out ' +
+    'sm:inset-x-auto sm:bottom-auto sm:top-1/2 sm:left-1/2 sm:w-[min(calc(100vw-2rem),30rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-sheet sm:pb-6 sm:[--sheet-offset:12px] sm:data-[state=open]:animate-pop-in sm:data-[state=closed]:animate-pop-out',
   sheet:
-    'inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-xl rounded-t-sheet border-t pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:border-x data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out',
+    'inset-x-0 bottom-0 mx-auto max-h-[92dvh] w-full max-w-xl rounded-t-sheet pb-[max(1.25rem,env(safe-area-inset-bottom))] data-[state=open]:animate-sheet-in data-[state=closed]:animate-sheet-out',
   dialog:
-    'top-1/2 left-1/2 w-[min(calc(100vw-2rem),30rem)] -translate-x-1/2 -translate-y-1/2 rounded-card border pb-6 data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out',
+    'top-1/2 left-1/2 w-[min(calc(100vw-2rem),30rem)] -translate-x-1/2 -translate-y-1/2 rounded-sheet pb-6 data-[state=open]:animate-pop-in data-[state=closed]:animate-pop-out',
 } as const;
 
 export function Dialog({
@@ -58,6 +58,9 @@ export function Dialog({
 }: DialogProps) {
   const { t } = useTranslation();
   const isSheetish = variant !== 'dialog';
+  // Radix only gives the focus back to a `trigger`. A dialog opened from state (a tapped row)
+  // remembers what had the focus, so closing it leaves keyboard users where they were.
+  const opener = useRef<Element | null>(null);
   return (
     <RadixDialog.Root
       open={open}
@@ -71,10 +74,25 @@ export function Dialog({
           <RadixDialog.Overlay className="fixed inset-0 z-40 bg-scrim data-[state=open]:animate-fade-in data-[state=closed]:animate-fade-out" />
         )}
         <RadixDialog.Content
+          onOpenAutoFocus={() => {
+            opener.current = document.activeElement;
+          }}
+          onCloseAutoFocus={(e) => {
+            if (!modal || trigger) return;
+            e.preventDefault();
+            const active = document.activeElement;
+            if (active && active !== document.body && active.isConnected) return;
+            if (opener.current instanceof HTMLElement) opener.current.focus();
+          }}
           className={cn(
-            'fixed z-50 flex flex-col overflow-y-auto border-border bg-surface-raised px-5 pt-5 text-fg shadow-overlay sm:px-6 sm:pt-6',
+            'fixed z-50 flex flex-col overflow-y-auto bg-surface-raised px-5 pt-5 text-fg sm:px-6 sm:pt-6',
             'focus-visible:outline-none',
             placement[variant],
+            variant === 'sheet'
+              ? 'shadow-sheet'
+              : variant === 'responsive'
+                ? 'shadow-sheet sm:shadow-overlay'
+                : 'shadow-overlay',
             className,
           )}
         >
@@ -92,11 +110,16 @@ export function Dialog({
             {centerTitle && !hideClose && <span aria-hidden="true" className="size-11 shrink-0" />}
             <div
               className={cn(
-                'flex min-w-0 flex-1 flex-col gap-1.5 pt-1.5',
+                'flex min-w-0 flex-1 flex-col gap-1.5 pt-1 pl-1',
                 centerTitle && 'items-center text-center',
               )}
             >
-              <RadixDialog.Title className="text-title font-semibold text-fg">
+              <RadixDialog.Title
+                className={cn(
+                  'font-serif font-normal text-balance text-ink',
+                  variant === 'sheet' ? 'text-sheet' : 'text-heading',
+                )}
+              >
                 {title}
               </RadixDialog.Title>
               {description ? (
@@ -112,8 +135,8 @@ export function Dialog({
                 <IconButton
                   icon="x"
                   label={t('common.close')}
+                  variant="secondary"
                   tooltip={false}
-                  className="-mt-1 sm:-mr-2"
                 />
               </RadixDialog.Close>
             )}

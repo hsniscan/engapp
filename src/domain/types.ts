@@ -32,6 +32,12 @@ export const recognitionOnly = (t: NoteTermType): boolean => t === 'affix' || t 
  */
 export type CardType = 'recognition' | 'production' | 'cloze' | 'image' | 'dictation';
 
+/**
+ * A card of a removed type: picture cards (decision 0091). A linked device keeps them until its
+ * next sync (data/pictureCards.ts), so whatever counts or lists cards asks this.
+ */
+export const isRemovedCard = (c: { card_type: CardType }): boolean => c.card_type === 'image';
+
 /** FSRS card states (numeric values match ts-fsrs State enum). */
 export const CardState = { New: 0, Learning: 1, Review: 2, Relearning: 3 } as const;
 export type CardStateValue = (typeof CardState)[keyof typeof CardState];
@@ -373,7 +379,10 @@ export interface Settings extends SyncedRow {
   level_change: LevelChangeNote | null;
   fsrs_params: number[] | null; // null = ts-fsrs defaults
   last_backup_at: Millis | null;
-  /** Example sentences: Turkish translation always shown (default: hidden until tapped). */
+  /**
+   * Example sentences: false = the Turkish translation waits for a tap. Absent/null = never
+   * chosen: shown (domain/examples.ts showsExampleTr, ADR 0094).
+   */
   example_tr_visible?: boolean | null;
   /** Example contexts prepared in the background, in order (null/absent = defaults). */
   example_contexts?: string[] | null;

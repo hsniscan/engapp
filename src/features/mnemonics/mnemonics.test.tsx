@@ -9,8 +9,8 @@ import { AiClientError } from '@/ai/client';
 import { addNoteWithSenses, db, ensureSettings, getCardView, getMnemonicView, type CardView } from '@/data';
 import type { Id, Sense } from '@/domain/types';
 import { setAuthStateForTesting } from '@/features/auth/session';
-import { CardBack } from '@/features/review/CardFaces';
 import { resetDb } from '@/test/db';
+import { StudyBack } from '@/test/studyCard';
 import { renderRoute } from '@/test/ui';
 import { Toaster } from '@/ui';
 import { MnemonicHint } from './CardMnemonic';
@@ -142,9 +142,11 @@ describe('Anımsatıcı section', () => {
     expect(await within(section).findByText(IMAGE)).toBeInTheDocument();
     expect(deps.calls[1]).toEqual({ sense_id: 'ls-rel', more: true });
 
-    // The card back shows the user's mnemonic, small.
-    renderRoute(<CardBack view={await backView()} isNew={false} speech={{ available: false, onSpeak: vi.fn() }} />);
-    expect(await screen.findByTestId('card-mnemonic')).toHaveTextContent('Anımsatıcı: Rölanti gibi ağır: reluctant.');
+    // The card back shows the user's mnemonic, on a field of its own.
+    renderRoute(<StudyBack view={await backView()} speech={{ available: false, onSpeak: vi.fn() }} />);
+    const onCard = await screen.findByTestId('card-mnemonic');
+    expect(onCard).toHaveTextContent('Rölanti gibi ağır: reluctant.');
+    expect(onCard).toHaveAccessibleName('Anımsatıcı');
   });
 
   it('says plainly when no good association was found and offers to write one', async () => {

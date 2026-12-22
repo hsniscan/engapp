@@ -171,17 +171,31 @@ describe('SubtitlePage', () => {
     });
   });
 
-  it('refuses a file that is not a subtitle file', async () => {
+  it('opens a plain .txt file as an ordinary text (the Ekle sheet\'s "Dosya")', async () => {
+    const router = renderAt(<SubtitlePage />);
+    const file = new File(['The morning was quiet.\r\n\r\nNobody spoke.'], 'Morning.txt', {
+      type: 'text/plain',
+    });
+    await userEvent.upload(screen.getByTestId('subtitle-file'), file);
+    expect(await screen.findByTestId('text-result-title')).toHaveTextContent('Morning');
+    fireEvent.click(screen.getByTestId('text-open-reader'));
+    await waitFor(() => expect(router.state.location.pathname).toMatch(/^\/oku\//));
+    expect(await db.texts.get(router.state.location.pathname.split('/')[2]!)).toMatchObject({
+      kind: 'paste',
+      title: 'Morning',
+      body: 'The morning was quiet.\n\nNobody spoke.',
+    });
+  });
+
+  it('refuses a file that is neither subtitles nor plain text', async () => {
     renderAt(<SubtitlePage />);
     // The picker filters by `accept`; a file manager can still hand over anything.
     await userEvent
       .setup({ applyAccept: false })
       .upload(
         screen.getByTestId('subtitle-file'),
-        new File(['just words'], 'notes.txt', { type: 'text/plain' }),
+        new File(['just words'], 'notes.docx', { type: 'application/msword' }),
       );
-    expect(await screen.findByTestId('subtitle-problem')).toHaveTextContent(
-      'Bu bir altyazı dosyası değil',
-    );
+    expect(await screen.findByTestId('subtitle-problem')).toHaveTextContent('Bu dosya okunamıyor');
   });
 });

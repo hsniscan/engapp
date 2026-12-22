@@ -36,19 +36,21 @@ async function shot(page: Page, name: string, full = false) {
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
 }
 
+/** "Destelerim" (named "N deste" once there are decks) over the word list. */
+async function openDecksSheet(page: Page) {
+  await page.goto('/decks');
+  await page.getByRole('button', { name: /^(Destelerim|\d+ deste)$/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Destelerim' })).toBeVisible();
+}
+
 async function newDeck(
   page: Page,
   name: string,
   pick: (editor: ReturnType<Page['getByRole']>) => Promise<void>,
 ) {
-  await page.goto('/decks');
-  const menu = page.getByRole('button', { name: 'Yeni deste' });
-  if (await menu.isVisible()) {
-    await menu.click();
-    await page.getByRole('menuitem', { name: 'Kurallarla' }).click();
-  } else {
-    await page.getByRole('button', { name: /Kurallarla/ }).click();
-  }
+  await openDecksSheet(page);
+  await page.getByRole('button', { name: 'Yeni deste' }).click();
+  await page.getByRole('menuitem', { name: 'Kurallarla' }).click();
   const editor = page.getByRole('dialog', { name: 'Yeni deste' });
   await editor.getByRole('textbox', { name: 'Adı' }).fill(name);
   await pick(editor);
@@ -63,7 +65,7 @@ test('W2 screens: Kelimelerim, Tüm kelimelerim, word sheet, decks, tags, Kelime
 
   // A first visit: nothing yet, and no word bank to download.
   await page.goto('/decks');
-  await expect(page.getByRole('heading', { level: 1, name: 'Kelimelerim' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Kelimeler' })).toBeVisible();
   await shot(page, '01-kelimelerim-bos', true);
   await page.goto('/decks?tab=bank');
   await expect(
@@ -91,28 +93,38 @@ test('W2 screens: Kelimelerim, Tüm kelimelerim, word sheet, decks, tags, Kelime
   await second.getByRole('button', { name: 'Oluştur' }).click();
   await expect(page).toHaveURL(/\/decks\/[^/?]+$/);
 
-  // Kelimelerim with words and decks.
+  // Kelimeler with words; the decks sheet, its menu, and the tags.
   await page.goto('/decks');
-  await expect(page.getByRole('list', { name: 'Destelerim' }).getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByRole('list', { name: 'Kelimeler' }).getByRole('listitem').first()).toBeVisible();
   await shot(page, '05-kelimelerim', true);
+  await openDecksSheet(page);
+  await expect(page.getByRole('list', { name: 'Destelerim' }).getByRole('listitem')).toHaveCount(2);
+  await shot(page, '05b-destelerim');
   await page.getByRole('button', { name: 'Yeni deste' }).click();
   await expect(page.getByRole('menuitem', { name: 'Kurallarla' })).toBeVisible();
   await shot(page, '06-yeni-deste-menusu');
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: /^Etiketler/ }).click();
+  await expect(page.getByRole('menu')).toHaveCount(0);
+  const decks = page.getByRole('dialog', { name: 'Destelerim' });
+  await decks.getByRole('button', { name: 'Kapat' }).click();
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+  await page.getByRole('menuitem', { name: 'Etiketler' }).click();
   await expect(page.getByRole('dialog', { name: 'Etiketler' })).toBeVisible();
   await shot(page, '07-etiketler');
   await page.keyboard.press('Escape');
 
-  // Tüm kelimelerim: the list, a search with no match, a selection with the bulk bar and tags.
-  await page.goto('/library');
+  // The word list: a search with no match, a selection with the bulk bar and tags.
+  await page.goto('/decks');
   const list = page.getByRole('list', { name: 'Kelimeler' });
   await expect(list.getByRole('listitem').first()).toBeVisible();
   await shot(page, '08-tum-kelimelerim');
   await page.getByRole('searchbox').fill('zzz');
-  await expect(page.getByText('Eşleşen kelime yok')).toBeVisible();
+  await expect(page.getByText('Kelime bulunamadı')).toBeVisible();
   await shot(page, '09-tum-kelimelerim-sonuc-yok');
   await page.getByRole('searchbox').fill('');
+  await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+  await page.getByRole('menuitem', { name: 'Kelime seç' }).click();
   const boxes = list.getByRole('checkbox');
   await boxes.nth(0).click();
   await boxes.nth(2).click();
@@ -125,9 +137,8 @@ test('W2 screens: Kelimelerim, Tüm kelimelerim, word sheet, decks, tags, Kelime
   await expect(page.getByRole('dialog', { name: 'Etiketler' })).toBeVisible();
   await shot(page, '11-etiket-sayfasi');
   await page.keyboard.press('Escape');
-  await boxes.nth(0).click();
-  await boxes.nth(2).click();
-  await page.getByRole('button', { name: /^Süz($| )/ }).click();
+  await page.getByRole('button', { name: 'Bitti', exact: true }).click();
+  await page.getByRole('button', { name: /^Süz ve sırala($|,)/ }).click();
   await expect(page.getByRole('dialog', { name: 'Süz ve sırala' })).toBeVisible();
   await shot(page, '12-suz-ve-sirala');
   await page.keyboard.press('Escape');
@@ -151,10 +162,10 @@ test('W2 screens: Kelimelerim, Tüm kelimelerim, word sheet, decks, tags, Kelime
   await bank.getByTestId('word-bank-row').first().getByRole('button').first().click();
   await shot(page, '16-kelime-bankasi-ayrinti');
 
-  // Keşfet › Desteler and a suggested deck.
-  await page.goto('/kesfet?f=desteler');
+  // Hazır desteler and a suggested deck.
+  await page.goto('/decks?tab=ready');
   await expect(page.getByRole('link', { name: /^B1 kelimeleri/ })).toBeVisible({ timeout: 30_000 });
-  await shot(page, '17-kesfet-desteler', true);
+  await shot(page, '17-hazir-desteler', true);
   await page.goto('/decks/suggested/level-b1');
   await expect(page.getByRole('heading', { level: 1, name: 'B1 kelimeleri' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'Destedeki kelimeler' })).toBeVisible();

@@ -224,33 +224,24 @@ function Intro({
     t('levelTest.introPoint4'),
   ];
   return (
-    <div className="flex flex-1 flex-col pt-6 md:pt-12">
-      <p className="text-meta text-fg-muted">
-        {t('levelTest.title')}
-      </p>
-      <h2 className="mt-2 text-page font-semibold text-fg md:text-page-lg">
-        {t('levelTest.introTitle')}
-      </h2>
-      <p className="mt-3 text-lead text-fg-muted">{t('levelTest.introBody')}</p>
-      <ol className="mt-8 flex flex-col gap-5">
-        {points.map((p, i) => (
-          <li key={p} className="flex items-start gap-4">
-            <span
-              aria-hidden="true"
-              className="tabular flex size-8 shrink-0 items-center justify-center rounded-full bg-accent-soft text-meta font-semibold text-accent-text"
-            >
-              {i + 1}
-            </span>
-            <p className="pt-1 text-ui text-fg">{p}</p>
-          </li>
-        ))}
-      </ol>
+    <div className="flex flex-1 flex-col pt-10 md:pt-16">
+      <div className="flex flex-col gap-4 px-2">
+        <h2 className="font-serif text-page font-normal text-ink wrap-break-word md:text-page-lg">
+          {t('levelTest.introTitle')}
+        </h2>
+        <p className="text-lead text-fg-muted">{t('levelTest.introBody')}</p>
+        <ul className="mt-2 flex flex-col gap-3 text-body text-fg">
+          {points.map((p) => (
+            <li key={p}>{p}</li>
+          ))}
+        </ul>
+      </div>
       {failed && (
-        <p role="alert" className="mt-6 text-ui text-danger-text">
+        <p role="alert" className="mt-6 px-2 text-ui text-danger-text">
           {t('levelTest.loadFailed')}
         </p>
       )}
-      <div className="mt-auto flex flex-col gap-2 pt-10">
+      <div className="mt-auto flex flex-col gap-2 pt-10 md:mt-0">
         <Button
           size="lg"
           fullWidth
@@ -259,7 +250,6 @@ function Intro({
           aria-busy={!ready && !failed}
         >
           {t('levelTest.start')}
-          <Icon name="chevron-right" size={20} />
         </Button>
         <Button
           variant="ghost"
@@ -344,17 +334,17 @@ function TestView({
 
       <div
         key={step}
-        className="flex min-h-[min(40dvh,20rem)] flex-1 flex-col items-center justify-center gap-3 rounded-card border border-border bg-surface-raised px-6 py-8 text-center shadow-raised motion-safe:animate-fade-in"
+        className="flex min-h-[min(40dvh,20rem)] flex-1 flex-col items-center justify-center gap-4 px-2 py-8 text-center motion-safe:animate-fade-in md:flex-none md:py-20"
         data-testid="level-question"
         data-kind={q.kind}
         data-step={step}
       >
-        <p className="text-meta text-fg-muted">
+        <p className="text-ui text-fg-muted">
           {q.kind === 'word' ? t('levelTest.question') : t('levelTest.meaningQuestion')}
         </p>
         <p
           lang="en"
-          className="font-serif text-display font-semibold break-words text-fg sm:text-numeral"
+          className="max-w-full font-serif text-[clamp(2.25rem,11vw,3.25rem)] leading-tight font-normal text-ink wrap-anywhere"
           data-testid="level-word"
         >
           {q.w}
@@ -390,7 +380,7 @@ function TestView({
                 key={o}
                 type="button"
                 onClick={() => onAnswer({ kind: 'meaning', choice: i })}
-                className="relative flex min-h-14 items-center gap-3 rounded-inner border border-border bg-surface px-4 text-left text-body text-fg transition-[background-color,border-color,transform] duration-(--duration-micro) ease-standard hover:border-border-strong/60 hover:bg-surface-hover motion-safe:active:scale-[0.99]"
+                className="relative flex min-h-15 items-center gap-3 rounded-inner bg-field px-5 py-3 text-left text-body text-fg transition-[background-color,transform] duration-(--duration-micro) ease-standard hover:bg-field-hover motion-safe:active:scale-[0.99]"
               >
                 <span aria-hidden="true" className="hidden md:pointer-fine:inline-flex">
                   <Kbd size="sm">{i + 1}</Kbd>
@@ -437,23 +427,19 @@ function AnswerButton({
       type="button"
       onClick={onClick}
       className={cn(
-        'relative flex min-h-16 items-center justify-center rounded-control px-3 text-ui font-semibold select-none',
-        'transition-[background-color,border-color,transform] duration-(--duration-micro) ease-standard motion-safe:active:scale-[0.97]',
+        'relative flex min-h-15 items-center justify-center rounded-full px-4 text-lead font-semibold select-none',
+        'transition-[background-color,transform] duration-(--duration-micro) ease-standard motion-safe:active:scale-[0.97]',
         tone === 'yes'
           ? 'bg-accent text-accent-fg hover:bg-accent-hover'
-          : 'border border-border-strong bg-surface text-fg hover:bg-surface-hover',
+          : 'bg-field text-fg hover:bg-field-hover',
       )}
     >
       {children}
-      <span aria-hidden="true" className="absolute right-2 bottom-2 hidden md:pointer-fine:flex">
-        <Kbd
-          size="sm"
-          className={
-            tone === 'yes' ? 'border-accent-fg/40 bg-transparent text-accent-fg' : undefined
-          }
-        >
-          {shortcut}
-        </Kbd>
+      <span
+        aria-hidden="true"
+        className="absolute right-6 hidden text-meta font-normal md:pointer-fine:block"
+      >
+        {shortcut}
       </span>
     </button>
   );

@@ -12,12 +12,15 @@ export function SignInNeeded({
   body,
   children,
   testId,
+  plain = false,
 }: {
   title: string;
   body?: string;
   /** More ways on, under the button (e.g. "Metni kopyala-yapıştır"). */
   children?: ReactNode;
   testId?: string;
+  /** Without its own field: it already stands in one (the Ekle sheet's word card). */
+  plain?: boolean;
 }) {
   const { t } = useTranslation();
   const auth = useAuth();
@@ -33,14 +36,23 @@ export function SignInNeeded({
     }
   };
   return (
-    <Card tone="sunken" inset className="flex flex-col items-start gap-3" data-testid={testId}>
-      <p className="text-ui font-semibold text-fg" data-testid="signin-needed-title">
+    <Card
+      tone={plain ? 'plain' : 'default'}
+      padding={plain ? 'none' : 'md'}
+      className="flex flex-col gap-3"
+      data-testid={testId}
+    >
+      <p
+        className={plain ? 'text-ui text-fg-muted' : 'text-lead font-semibold text-fg'}
+        data-testid="signin-needed-title"
+      >
         {title}
       </p>
-      {body && <p className="text-meta text-fg-muted">{body}</p>}
-      <div className="flex flex-col gap-2 sm:flex-row">
+      {body && <p className="text-ui text-fg-muted">{body}</p>}
+      <div className={plain ? 'flex flex-col gap-2' : 'flex flex-col gap-2 pt-1 sm:flex-row'}>
         <Button
-          variant="secondary"
+          variant={plain ? 'primary' : 'tonal'}
+          size={plain ? 'lg' : 'md'}
           leadingIcon="google"
           loading={busy}
           onClick={() => void signIn()}

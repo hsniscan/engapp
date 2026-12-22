@@ -33,7 +33,7 @@ export interface SectionHeaderProps {
   className?: string;
 }
 
-/** Title of a section inside a page: 20 px semibold sans, optional eyebrow/description/action. */
+/** Title of a section inside a page: 23 px serif, optional eyebrow/description/action. */
 export function SectionHeader({
   title,
   as: H = 'h2',
@@ -44,15 +44,15 @@ export function SectionHeader({
   className,
 }: SectionHeaderProps) {
   return (
-    <div className={cn('mb-3 flex items-center justify-between gap-3', className)}>
+    <div className={cn('mb-3 flex items-center justify-between gap-3 px-2', className)}>
       <div className="flex min-w-0 flex-col gap-1">
         {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-        <H id={id} className="text-title font-semibold text-fg">
+        <H id={id} className="font-serif text-word font-normal text-ink">
           {title}
         </H>
         {description && <p className="text-meta text-fg-muted">{description}</p>}
       </div>
-      {action && <div className="-mr-2 flex shrink-0 items-center">{action}</div>}
+      {action && <div className="flex shrink-0 items-center">{action}</div>}
     </div>
   );
 }

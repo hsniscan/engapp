@@ -158,13 +158,18 @@ describe('getCardView rotation', () => {
       return (await getCardView(card.id, T))!.sentence;
     };
     expect(await at(0)).toMatchObject({ text: 'I can cope.', exampleId: null, tr: 'Başa çıkabilirim.', trOnTap: false });
-    expect(await at(1)).toMatchObject({ exampleId: 'e1', trOnTap: true });
+    // Never chosen: the example's Turkish shows at once (ADR 0094).
+    expect(await at(1)).toMatchObject({ exampleId: 'e1', trOnTap: false });
     expect(await at(2)).toMatchObject({ exampleId: 'e2' });
     expect(await at(3)).toMatchObject({ exampleId: null });
 
     await setExampleVerdict('e1', 'skip', T);
     expect(await at(1)).toMatchObject({ exampleId: 'e2' });
 
+    // An explicit choice is kept, both ways; the user's own translation never waits.
+    await updateSettings({ example_tr_visible: false }, T);
+    expect(await at(1)).toMatchObject({ exampleId: 'e2', trOnTap: true });
+    expect(await at(0)).toMatchObject({ exampleId: null, trOnTap: false });
     await updateSettings({ example_tr_visible: true }, T);
     expect(await at(1)).toMatchObject({ trOnTap: false });
   });

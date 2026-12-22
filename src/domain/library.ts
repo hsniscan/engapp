@@ -6,7 +6,8 @@
 // Suggestions ("Sana uygun"): every text's lemma profile is measured against what the user
 // knows (coverage.ts measureCoverage, the reader's knowledge model) and placed against the
 // chosen reading difficulty (bandFit). Only texts inside the band are suggested; when none
-// is, the closest easier ones are (never a harder one, never one over the 10 % cap).
+// is, the closest easier ones are. When there is no easier one either (every text is over the
+// user's level), the closest harder ones are offered apart, labelled as harder (stretchTexts).
 import { bandFit, measureCoverage } from './coverage';
 import { DIFFICULTY_BANDS, type ReadingDifficulty } from './texts';
 
@@ -131,6 +132,27 @@ export function suggestTexts(
       (a, b) =>
         Number(finished.has(a.entry.id)) - Number(finished.has(b.entry.id)) ||
         b.unknownRate - a.unknownRate ||
+        a.entry.id.localeCompare(b.entry.id),
+    )
+    .slice(0, limit);
+}
+
+/**
+ * When suggestTexts has nothing: the harder texts closest to the band. The screen says that
+ * they are harder. A text the user already finished comes last.
+ */
+export function stretchTexts(
+  scored: readonly ScoredGradedText[],
+  limit: number,
+  finished: ReadonlySet<string> = new Set(),
+): ScoredGradedText[] {
+  if (limit <= 0) return [];
+  return scored
+    .filter((s) => s.fit === 1)
+    .sort(
+      (a, b) =>
+        Number(finished.has(a.entry.id)) - Number(finished.has(b.entry.id)) ||
+        a.unknownRate - b.unknownRate ||
         a.entry.id.localeCompare(b.entry.id),
     )
     .slice(0, limit);

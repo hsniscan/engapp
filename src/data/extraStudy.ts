@@ -6,6 +6,7 @@
 //   - practice: see data/practice.ts.
 import { dayKeyOf } from '../domain/day';
 import { isStudyMode, STUDY_MODES, type StudyMode } from '../domain/studyMode';
+import { extraAfterStep } from '../domain/studyPlan';
 import type { Millis } from '../domain/types';
 import { db } from './db';
 import { ActionError } from './errors';
@@ -13,6 +14,9 @@ import { EXTRA_NEW_PREFIX, extraNewKey, setMeta } from './meta';
 import { getPracticeSourceCounts, type PracticeSourceCounts } from './practice';
 import { getExtraNewToday, getStudyQueue, getStudyQueues } from './queries';
 import { dayConfig, getSettings } from './settings';
+
+/** The largest step the "+N" buttons offer. */
+const OFFERED_STEP = 10;
 
 /** Largest single extra step the UI offers is 10; this only guards against nonsense. */
 export const MAX_EXTRA_NEW_STEP = 100;
@@ -25,11 +29,13 @@ export async function addExtraNew(n: number, mode: StudyMode = 'word', now: Mill
   if (!Number.isInteger(n) || n < 1 || n > MAX_EXTRA_NEW_STEP)
     throw new ActionError('invalid_input', 'Invalid extra count');
   if (!isStudyMode(mode)) throw new ActionError('invalid_input', 'Invalid study mode');
+  // Words introduced past the limit (a deck session, a lowered limit) must not swallow the step.
+  const { newToday, newLimitToday } = await getStudyQueue({ studyMode: mode, learnAheadMs: 0 }, now);
   return db.transaction('rw', [db.meta, db.settings], async () => {
     const settings = await getSettings(now);
     const day = dayKeyOf(now, dayConfig(settings));
     const extra = await getExtraNewToday(day);
-    extra[mode] += n;
+    extra[mode] = extraAfterStep({ step: n, extra: extra[mode], introduced: newToday, limit: newLimitToday });
     const stale = (await db.meta.where('key').startsWith(EXTRA_NEW_PREFIX).primaryKeys()).filter(
       (k) => k !== extraNewKey(day),
     );
@@ -57,13 +63,20 @@ export interface MoreStudyOverview {
 }
 
 export async function getMoreStudyOverview(now: Millis = Date.now()): Promise<MoreStudyOverview> {
-  const [queues, ahead, practice, settings] = await Promise.all([
+  const [queues, stepped, ahead, practice, settings] = await Promise.all([
     getStudyQueues({ learnAheadMs: 0 }, now),
+    getStudyQueues({ learnAheadMs: 0, moreNew: OFFERED_STEP }, now),
     getStudyQueue({ mode: 'ahead', learnAheadMs: 0 }, now),
     getPracticeSourceCounts(now),
     getSettings(now),
   ]);
-  const byMode = Object.fromEntries(STUDY_MODES.map((m) => [m, queues[m].newWaiting])) as Record<StudyMode, number>;
+  // Look-alikes the interference guard holds back today are no offer: when the largest step
+  // would not be filled, the waiting count is what it really brings.
+  const waiting = (m: StudyMode) => {
+    const served = stepped[m].counts.new - queues[m].counts.new;
+    return served < OFFERED_STEP ? Math.min(served, queues[m].newWaiting) : queues[m].newWaiting;
+  };
+  const byMode = Object.fromEntries(STUDY_MODES.map((m) => [m, waiting(m)])) as Record<StudyMode, number>;
   let extraMode: StudyMode | null = null;
   // Kelime çalışma first (ADR 0079: new words start there); otherwise the fullest extra mode.
   if (byMode.word > 0) extraMode = 'word';

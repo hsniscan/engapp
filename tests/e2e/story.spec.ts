@@ -1,6 +1,6 @@
-// "Bugünün hikâyesi" (v0.5 İP8, decision 0050) at phone width: Bugün offers the story, the
+// "Bugünün hikâyesi" (v0.5 İP8, decision 0050) at phone width: Oku offers the story, the
 // mocked ai-story writes it from the words it is sent, the reader shows the words in bold and
-// the three questions, and Bugün opens the same story again without a second request. Only
+// the three questions, and Bugün and Oku open the same story again without a second request. Only
 // the allowed fields leave the device (the privacy snapshot of the request's keys).
 import AxeBuilder from '@axe-core/playwright';
 import type { Page } from '@playwright/test';
@@ -95,7 +95,7 @@ function storyFor(targets: string[]) {
   };
 }
 
-test('Bugün → "Bugünün hikâyesi": written once, read with bold words and three questions', async ({
+test('Oku → "Bugünün hikâyesi": written once, read with bold words and three questions', async ({
   context,
   page,
   backend,
@@ -116,11 +116,11 @@ test('Bugün → "Bugünün hikâyesi": written once, read with bold words and t
   });
 
   await restoreFile(page, await storyBackup(Date.now()));
-  await page.goto('/');
+  await page.goto('/oku');
   const row = page.getByTestId('today-story');
   await expect(row).toBeVisible({ timeout: 20_000 });
   await noSideScroll(page);
-  await axe(page, 'bugün');
+  await axe(page, 'oku');
   await row.getByTestId('today-story-make').click();
   await expect(page).toHaveURL(/\/oku\/[0-9a-f-]+$/, { timeout: 20_000 });
   const url = page.url();
@@ -149,12 +149,19 @@ test('Bugün → "Bugünün hikâyesi": written once, read with bold words and t
   await noSideScroll(page);
   await axe(page, 'reader story');
 
-  // Bugün again: the same story, no new request.
+  // Bugün and Oku again: the same story, no new request.
   const asked = calls.length;
   await page.goto('/');
-  await expect(page.getByTestId('today-reading').getByRole('link', { name: /A Week in the Park/ })).toHaveAttribute(
-    'href',
-    new URL(url).pathname,
-  );
+  const line = page.getByTestId('today-reading');
+  await expect(line).toContainText('A Week in the Park');
+  await expect(line).toHaveAttribute('href', new URL(url).pathname);
+  await page.goto('/oku');
+  // Left unfinished it is the large "continue" card; opened only for a moment, the story section.
+  await expect(
+    page
+      .getByTestId('read-continue')
+      .or(page.getByTestId('today-story'))
+      .getByRole('link'),
+  ).toHaveAttribute('href', new URL(url).pathname);
   expect(calls.length).toBe(asked);
 });

@@ -3,7 +3,8 @@
 import { useTranslation } from 'react-i18next';
 import type { TopicWeight } from '@/domain/profile';
 import type { TopicKey } from '@/domain/topics';
-import { Button, Card, Icon, ProgressBar, Skeleton } from '@/ui';
+import { QuietDetails } from '@/features/stats/KeySection';
+import { Button, ProgressBar, Skeleton } from '@/ui';
 import { pickTopic, muteTopic } from './actions';
 import { formatWeight, topicReason } from './reasons';
 import { TopicChips } from './TopicChips';
@@ -17,13 +18,11 @@ export function InterestsBody() {
       {!profile ? (
         <div aria-busy="true" className="flex flex-col gap-4">
           {[0, 1].map((i) => (
-            <Card key={i}>
-              <Skeleton lines={4} />
-            </Card>
+            <Skeleton key={i} lines={4} />
           ))}
         </div>
       ) : (
-        <div className="flex flex-col gap-4">
+        <div className="flex flex-col gap-12 px-2">
           <InterestsSection weights={profile.weights} />
           <WeightsSection weights={profile.weights} />
           <MutedSection weights={profile.weights} />
@@ -37,7 +36,7 @@ export function InterestsBody() {
 function SectionHead({ id, title, body }: { id: string; title: string; body?: string }) {
   return (
     <div className="mb-4 flex flex-col gap-1">
-      <h2 id={id} className="text-title font-semibold text-fg">
+      <h2 id={id} className="font-serif text-heading text-ink">
         {title}
       </h2>
       {body && <p className="text-ui text-fg-muted">{body}</p>}
@@ -50,15 +49,17 @@ function InterestsSection({ weights }: { weights: TopicWeight[] }) {
   const selected = new Set(weights.filter((w) => w.selected).map((w) => w.topic));
   const muted = new Set(weights.filter((w) => w.muted).map((w) => w.topic));
   return (
-    <Card as="section" aria-labelledby="profile-pick" padding="none" className="p-5 sm:p-6">
-      <SectionHead id="profile-pick" title={t('profile.pickTitle')} body={t('profile.pickBody')} />
+    <section aria-labelledby="profile-pick">
+      <h2 id="profile-pick" className="sr-only">
+        {t('profile.pickTitle')}
+      </h2>
       <TopicChips
         labelledBy="profile-pick"
         selected={selected}
         muted={muted}
         onToggle={(topic, on) => void pickTopic(topic, on)}
       />
-    </Card>
+    </section>
   );
 }
 
@@ -67,7 +68,7 @@ function WeightsSection({ weights }: { weights: TopicWeight[] }) {
   const shown = weights.filter((w) => w.weight > 0);
   const max = Math.max(...shown.map((w) => w.weight), 1);
   return (
-    <Card as="section" aria-labelledby="profile-weights" padding="none" className="p-5 sm:p-6">
+    <section aria-labelledby="profile-weights">
       <SectionHead
         id="profile-weights"
         title={t('profile.weightsTitle')}
@@ -76,7 +77,7 @@ function WeightsSection({ weights }: { weights: TopicWeight[] }) {
       {shown.length === 0 ? (
         <p className="text-ui text-fg-muted">{t('profile.weightsEmpty')}</p>
       ) : (
-        <ul className="-my-3 divide-y divide-border">
+        <ul className="-my-3">
           {shown.map((w) => {
             const name = t(`topics.${w.topic}`);
             const value = formatWeight(w.weight, i18n.language);
@@ -113,7 +114,7 @@ function WeightsSection({ weights }: { weights: TopicWeight[] }) {
           })}
         </ul>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -122,20 +123,20 @@ function MutedSection({ weights }: { weights: TopicWeight[] }) {
   const muted: TopicKey[] = weights.filter((w) => w.muted).map((w) => w.topic);
   if (muted.length === 0) return null;
   return (
-    <Card as="section" aria-labelledby="profile-muted" padding="none" className="p-5 sm:p-6">
+    <section aria-labelledby="profile-muted">
       <SectionHead
         id="profile-muted"
         title={t('profile.mutedTitle')}
         body={t('profile.mutedBody')}
       />
-      <ul className="-my-1 divide-y divide-border">
+      <ul className="-my-1">
         {muted.map((topic) => {
           const name = t(`topics.${topic}`);
           return (
             <li key={topic} className="flex min-h-12 items-center justify-between gap-3 py-1">
               <span className="text-fg-muted">{name}</span>
               <Button
-                variant="secondary"
+                variant="tonal"
                 size="sm"
                 aria-label={t('profile.unmuteLabel', { topic: name })}
                 onClick={() => void muteTopic(topic, false)}
@@ -146,26 +147,16 @@ function MutedSection({ weights }: { weights: TopicWeight[] }) {
           );
         })}
       </ul>
-    </Card>
+    </section>
   );
 }
 
 function RuleNote() {
   const { t } = useTranslation();
   return (
-    <details className="group rounded-card px-1 text-meta text-fg-muted">
-      <summary className="inline-flex min-h-11 cursor-pointer list-none items-center gap-1.5 font-medium text-fg [&::-webkit-details-marker]:hidden">
-        <Icon
-          name="chevron-right"
-          size={16}
-          className="transition-transform duration-(--duration-micro) group-open:rotate-90 motion-reduce:transition-none"
-        />
-        {t('profile.ruleTitle')}
-      </summary>
-      <div className="mt-1 flex flex-col gap-2 pl-5.5">
-        <p>{t('profile.rule')}</p>
-        <p>{t('profile.ruleUse')}</p>
-      </div>
-    </details>
+    <QuietDetails label={t('profile.ruleTitle')}>
+      <p>{t('profile.rule')}</p>
+      <p>{t('profile.ruleUse')}</p>
+    </QuietDetails>
   );
 }

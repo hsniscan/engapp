@@ -1,5 +1,5 @@
-// Practice round screen: the same cards as a review, but two answers ("Bilemedim" /
-// "Bildim") and a banner that says the schedule does not change. Keyboard: Space flips,
+// Practice round screen: the same frame, faces and two answers as the study session, and one
+// quiet line that says the schedule does not change. Keyboard: Space flips,
 // 1 = Bilemedim, 2 = Bildim.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { type ReactNode, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -8,19 +8,22 @@ import { Link, useLocation, useSearchParams } from 'react-router';
 import { getSettings } from '@/data';
 import type { PracticeResult } from '@/domain/practice';
 import { parsePracticeParams } from '@/features/extra/links';
-import { CardBack, CardFront } from '@/features/review/CardFaces';
+import { LeechHint } from '@/features/leech';
+import { StudyClose } from '@/features/review/CloseRow';
+import { ShowAnswer } from '@/features/review/ShowAnswer';
+import {
+  BackRegion,
+  BlankSentence,
+  CardSurface,
+  MeaningHead,
+  RecognitionBack,
+  RecognitionFront,
+  type StudyCardProps,
+} from '@/features/review/StudyCards';
+import { StudyFrame } from '@/features/review/StudyFrame';
 import { useSpeech } from '@/features/review/useSpeech';
 import { requestSync } from '@/sync';
-import {
-  Badge,
-  Button,
-  buttonClasses,
-  EmptyState,
-  FlipCard,
-  ProgressBar,
-  RatingButton,
-  Skeleton,
-} from '@/ui';
+import { Button, buttonClasses, EmptyState, ProgressBar, Skeleton } from '@/ui';
 import { HandsFreeScreen } from './HandsFreeScreen';
 import { PracticeSummary } from './PracticeSummary';
 import { usePracticeSession } from './usePracticeSession';
@@ -89,37 +92,50 @@ export function PracticeScreen() {
     if (state.phase === 'done') void session.settled().then(() => requestSync(0));
   }, [state.phase, session]);
 
+  const top = (progress?: ReactNode) => (
+    <div className="safe-top pb-2">
+      <div className="flex min-h-14 items-center gap-3">
+        <StudyClose />
+        {progress}
+      </div>
+    </div>
+  );
+
   if (state.phase === 'loading') {
     return (
-      <Frame>
+      <StudyFrame
+        top={top()}
+        footer={
+          <Button size="lg" fullWidth disabled className="h-16">
+            {t('review.showAnswer')}
+          </Button>
+        }
+      >
+        <h1 className="sr-only">{t('practice.title')}</h1>
         <p className="sr-only" role="status">
           {t('common.loading')}
         </p>
-        <div className="mb-4 flex h-11 items-center">
-          <Skeleton className="h-1 w-full" />
-        </div>
-        <div className="flex min-h-[min(52dvh,26rem)] flex-col items-center justify-center gap-4 rounded-card border border-border bg-surface-raised shadow-raised">
+        <div className="flex flex-col gap-4 px-2 pt-[clamp(0.5rem,20vh_-_4rem,6.5rem)]">
           <Skeleton className="h-9 w-40" />
           <Skeleton className="w-56" />
         </div>
-      </Frame>
+      </StudyFrame>
     );
   }
 
   if (state.phase === 'empty') {
     return (
-      <Frame className="pt-6 md:pt-12">
+      <StudyFrame top={top()}>
+        <h1 className="sr-only">{t('practice.title')}</h1>
         <EmptyState
-          tone="card"
-          icon="cards"
           title={t('practice.empty')}
           action={
-            <Link to="/study/more" className={buttonClasses({ size: 'lg', className: 'min-w-60' })}>
+            <Link to="/study/more" className={buttonClasses({ size: 'lg' })}>
               {t('practice.backToMore')}
             </Link>
           }
         />
-      </Frame>
+      </StudyFrame>
     );
   }
 
@@ -147,96 +163,113 @@ export function PracticeScreen() {
     session.answer(result);
   };
 
-  return (
-    <Frame>
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <Badge tone="accent">{t('practice.badge')}</Badge>
-        {state.repeat && <span className="text-meta text-fg-muted">{t('practice.repeat')}</span>}
-      </div>
-      <div className="mb-4 flex items-center gap-2">
-        <ProgressBar
-          value={answered}
-          max={Math.max(1, total)}
-          label={t('a11y.progress')}
-          valueText={t('review.progress', { done: answered, total })}
-        />
-        <span aria-hidden="true" className="tabular shrink-0 pl-1 text-meta font-semibold text-fg-muted">
-          {answered} / {total}
-        </span>
-      </div>
+  const progress = (
+    <>
+      <ProgressBar
+        value={answered}
+        max={Math.max(1, total)}
+        size="md"
+        className="ml-1.5"
+        label={t('a11y.progress')}
+        valueText={t('review.progress', { done: answered, total })}
+      />
+      <span aria-hidden="true" className="tabular shrink-0 text-ui text-fg-muted">
+        {answered} / {total}
+      </span>
+    </>
+  );
+  const flip = (keyboard: boolean) => {
+    if (keyboard) focusAfter.current = 'answers';
+    session.flip();
+  };
 
+  return (
+    <StudyFrame
+      top={top(progress)}
+      scrollLabel={state.flipped ? t('study.scrollCard') : undefined}
+      footer={
+        state.flipped ? (
+          <div
+            ref={groupRef}
+            tabIndex={-1}
+            role="group"
+            aria-label={t('practice.group')}
+            className="flex gap-2.5 outline-none"
+          >
+            <Button
+              variant="tonal"
+              className={ANSWER}
+              onClick={(e) => choose('unknown', e.detail === 0)}
+            >
+              {t('practice.dontKnow')}
+            </Button>
+            <Button className={ANSWER} onClick={(e) => choose('known', e.detail === 0)}>
+              {t('practice.know')}
+            </Button>
+          </div>
+        ) : (
+          <ShowAnswer
+            ref={showRef}
+            hint={state.repeat ? t('practice.repeat') : t('practice.badge')}
+            onShow={flip}
+          />
+        )
+      }
+    >
+      <h1 className="sr-only">{t('practice.title')}</h1>
       <div
         key={`${view.card.id}:${answered}`}
         data-card-type={view.card.card_type}
         data-flipped={state.flipped}
         className="contents"
       >
-        <FlipCard
-          flipped={state.flipped}
-          onFlip={state.flipped ? undefined : session.flip}
-          front={<CardFront view={view} isNew={false} speech={speak} />}
-          back={<CardBack view={view} isNew={false} speech={speak} />}
-        />
-      </div>
-
-      <div className="mt-auto pt-4 md:mt-0 md:pt-6">
         {state.flipped ? (
-          <div
-            ref={groupRef}
-            tabIndex={-1}
-            role="group"
-            aria-label={t('practice.group')}
-            className="grid grid-cols-2 gap-2 outline-none"
-          >
-            <RatingButton
-              rating="again"
-              label={t('practice.dontKnow')}
-              shortcut="1"
-              onClick={(e) => choose('unknown', e.detail === 0)}
-            />
-            <RatingButton
-              rating="good"
-              label={t('practice.know')}
-              shortcut="2"
-              onClick={(e) => choose('known', e.detail === 0)}
-            />
-          </div>
-        ) : (
-          <div className="flex flex-col items-center gap-3">
-            <Button
-              ref={showRef}
-              variant="secondary"
-              size="lg"
-              fullWidth
-              onClick={(e) => {
-                if (e.detail === 0) focusAfter.current = 'answers';
-                session.flip();
-              }}
-            >
-              {t('review.showAnswer')}
-            </Button>
-            <p className="text-meta text-fg-muted">
-              <span className="pointer-fine:hidden">{t('review.tapToFlip')}</span>
-              <span className="hidden pointer-fine:inline">{t('review.spaceToFlip')}</span>
+          <BackRegion>
+            <p className="sr-only" role="status">
+              {t('study.answerShown')}
             </p>
-          </div>
+            <RecognitionBack view={view} speech={speak} />
+          </BackRegion>
+        ) : (
+          <PracticeFront view={view} speech={speak} onFlip={() => flip(false)} />
         )}
       </div>
-    </Frame>
+    </StudyFrame>
   );
 }
 
-function Frame({ children, className }: { children: ReactNode; className?: string }) {
+const ANSWER = 'min-h-16 min-w-0 flex-1 px-2 text-lead';
+
+/** The question side: the same faces as the study session; nothing is typed in practice. */
+function PracticeFront({ view, speech, onFlip }: StudyCardProps & { onFlip: () => void }) {
   const { t } = useTranslation();
+  const { card, note, sense, cloze, hint } = view;
+  const asksWord =
+    note.term_type !== 'contrast' &&
+    !!sense &&
+    (card.card_type === 'production' || (card.card_type === 'cloze' && !!cloze));
+  if (!asksWord) return <RecognitionFront view={view} speech={speech} onFlip={onFlip} />;
   return (
-    <div
-      className={
-        'mx-auto flex min-h-[calc(100dvh-3.5rem)] w-full max-w-(--page-reading) flex-col px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:px-6 sm:pt-5 ' +
-        (className ?? '')
-      }
-    >
-      <h1 className="sr-only">{t('practice.title')}</h1>
-      {children}
-    </div>
+    <CardSurface onClick={onFlip} className="min-h-full flex-1" testId="study-front">
+      <div className="flex flex-col gap-5 pb-6">
+        <MeaningHead view={view} />
+        {card.card_type === 'cloze' && cloze ? (
+          <BlankSentence
+            before={cloze.before}
+            answer={cloze.answer}
+            after={cloze.after}
+            filled={false}
+          />
+        ) : (
+          hint && (
+            <p className="font-serif text-heading tracking-[0.18em] text-fg-muted">
+              <span className="sr-only">{t('review.firstLetter')} </span>
+              <span lang="en">{hint}</span>
+            </p>
+          )
+        )}
+        <LeechHint view={view} />
+      </div>
+    </CardSurface>
   );
 }

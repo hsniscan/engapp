@@ -21,7 +21,8 @@ export interface TabHeaderProps {
 }
 
 /**
- * The ONE page header: 40 px (48 px ≥768) serif h1, same left edge on every tab.
+ * The ONE page header: 40 px (48 px ≥768) serif h1, same left edge on every tab. Text sits 8 px
+ * inside the edge of the rounded fields below it, and so does the last action on the right.
  */
 export function TabHeader({
   title,
@@ -34,23 +35,23 @@ export function TabHeader({
   className,
 }: TabHeaderProps) {
   return (
-    <header className={cn('mb-6 flex flex-col gap-2 md:mb-8', hideTitle && 'sr-only', className)}>
+    <header className={cn('mb-6 flex flex-col gap-2 px-2 md:mb-8', hideTitle && 'sr-only', className)}>
       {back && (
         <Link
           to={back.to}
-          className="-ml-2 inline-flex h-11 w-fit items-center gap-1 rounded-control pr-3 pl-1 text-ui font-medium text-fg-muted hover:bg-hover hover:text-fg"
+          className="-ml-2 inline-flex h-11 w-fit items-center gap-1 rounded-full pr-3 pl-1 text-ui font-medium text-fg-muted hover:bg-hover hover:text-fg"
         >
           <Icon name="chevron-left" size={20} />
           {back.label}
         </Link>
       )}
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex min-w-0 flex-col gap-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-[min(100%,7rem)] flex-1 flex-col gap-1">
           {eyebrow && <Eyebrow>{eyebrow}</Eyebrow>}
-          <H className="font-serif text-page font-normal text-accent-text md:text-page-lg">{title}</H>
+          <H className="font-serif text-page font-normal text-ink wrap-break-word md:text-page-lg">{title}</H>
           {description && <p className="max-w-prose text-ui text-fg-muted">{description}</p>}
         </div>
-        {actions && <div className="-mr-2 flex shrink-0 items-center gap-1">{actions}</div>}
+        {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
       </div>
     </header>
   );

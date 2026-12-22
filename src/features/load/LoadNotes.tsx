@@ -16,51 +16,38 @@ import {
 } from '@/data';
 import { formatDayLong } from '@/features/stats/format';
 import { HomeNote } from '@/features/home/HomeNote';
-import { Button, buttonClasses, cn, Icon, type IconName, toast } from '@/ui';
+import { Button, buttonClasses, Icon, toast } from '@/ui';
 import { useWorkload } from './useWorkload';
 
 function Note({
   id,
-  icon,
   title,
   children,
   actions,
-  tone = 'accent',
 }: {
   id: string;
-  icon: IconName;
   title: string;
   children?: ReactNode;
   actions?: ReactNode;
-  tone?: 'accent' | 'warn';
 }) {
   return (
     <HomeNote
       titleId={`${id}-title`}
       data-testid={id}
-      icon={icon}
       title={title}
       actions={actions}
-      tone={tone === 'warn' ? 'warn' : 'calm'}
     >
       {children}
     </HomeNote>
   );
 }
 
-export function LoadNotes({ className }: { className?: string }) {
+/** At most one: what the plan is doing now, else the warning about the days ahead. */
+export function LoadNotes() {
   const status = useLiveQuery(() => getLoadStatus(), []);
   const snoozed = useLiveQuery(() => isLoadWarningSnoozed(), []);
   if (!status) return null;
-  const note = statusNote(status);
-  return (
-    <div className={cn('flex flex-col gap-4 empty:hidden', className)}>
-      {note}
-      {status.plan.mode !== 'catchup' && status.plan.mode !== 'vacation' && snoozed === false && (
-        <LoadWarning />
-      )}
-    </div>
-  );
+  return statusNote(status) ?? (snoozed === false ? <LoadWarning /> : null);
 }
 
 function statusNote(s: LoadStatus): ReactNode {
@@ -74,7 +61,7 @@ function statusNote(s: LoadStatus): ReactNode {
 function VacationNow({ end }: { end: string }) {
   const { t } = useTranslation();
   return (
-    <Note id="load-vacation" icon="sun" title={t('load.vacationTitle')}>
+    <Note id="load-vacation" title={t('load.vacationTitle')}>
       <p>{t('load.vacationNow', { end: formatDayLong(end) })}</p>
     </Note>
   );
@@ -85,7 +72,6 @@ function VacationSoon({ status }: { status: LoadStatus }) {
   return (
     <Note
       id="load-vacation-soon"
-      icon="sun"
       title={t('load.vacationSoon', { date: formatDayLong(status.vacation!.start) })}
       actions={
         status.aheadCount > 0 && (
@@ -106,7 +92,6 @@ function CatchupNote({ status }: { status: LoadStatus }) {
   return (
     <Note
       id="load-catchup"
-      icon="refresh"
       title={
         status.catchupDays === null
           ? t('load.catchupTitle')
@@ -127,7 +112,7 @@ function CatchupNote({ status }: { status: LoadStatus }) {
 function RampNote({ status }: { status: LoadStatus }) {
   const { t } = useTranslation();
   return (
-    <Note id="load-ramp" icon="info" title={t('load.rampTitle')}>
+    <Note id="load-ramp" title={t('load.rampTitle')}>
       <p>
         {status.plan.newFactor === 0
           ? t('load.rampZero')
@@ -161,8 +146,6 @@ function LoadWarningNote({ view }: { view: WorkloadView }) {
   return (
     <Note
       id="load-warning"
-      icon="alert"
-      tone="warn"
       title={t('load.warningTitle')}
       actions={
         <>

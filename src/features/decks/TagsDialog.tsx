@@ -1,5 +1,5 @@
-// "Etiketler" from Destelerim → Düzenleme araçları: the user's tags with their counts, open one
-// in Tüm kelimelerim, rename (merging) or delete it. Moved here from the old Desteler page.
+// "Etiketler" from the ⋯ of Kelimeler › Benim: the user's tags with their counts; open one in the
+// word list, rename (merging) or delete it.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -45,11 +45,12 @@ export function TagsDialog({ open, onOpenChange }: { open: boolean; onOpenChange
               {tags.map((x) => (
                 <li key={x.tag} className="flex items-center gap-1">
                   <Link
-                    to={`/library?tag=${encodeURIComponent(x.tag)}`}
-                    className="flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-control px-2 text-ui hover:bg-hover"
+                    onClick={() => onOpenChange(false)}
+                    to={`/decks?tag=${encodeURIComponent(x.tag)}`}
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-3 px-2 text-body hover:bg-hover"
                   >
                     <span className="truncate font-medium text-fg">#{x.tag}</span>
-                    <span className="tabular ml-auto shrink-0 text-meta text-fg-muted">
+                    <span className="tabular ml-auto shrink-0 text-ui text-fg-muted">
                       {t('decks.count', { count: x.count, formattedCount: nf.format(x.count) })}
                     </span>
                   </Link>
@@ -61,12 +62,10 @@ export function TagsDialog({ open, onOpenChange }: { open: boolean; onOpenChange
                     items={[
                       {
                         label: t('decks.tags.rename'),
-                        icon: 'pencil',
                         onSelect: () => setRenaming(x.tag),
                       },
                       {
                         label: t('decks.tags.delete'),
-                        icon: 'trash',
                         danger: true,
                         onSelect: () => setDeleting(x),
                       },

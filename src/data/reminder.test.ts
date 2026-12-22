@@ -20,6 +20,8 @@ describe('reminder facts from the device', () => {
       makeCard({ note_id: 'n', state: CardState.Review, due: NOW, deleted_at: NOW }),
       makeCard({ note_id: 'n', state: CardState.Review, due: NOW, unlocked: false }),
       makeCard({ note_id: 'n', state: CardState.Review, due: NOW + 40 * D }),
+      // Picture cards of older versions (decision 0091), not yet removed on a linked device.
+      makeCard({ note_id: 'n', state: CardState.Review, due: NOW, card_type: 'image' }),
     ]);
     const f = await getReminderFacts(NOW);
     expect(f.dueTimes).toEqual([NOW - 1000, NOW + 1000]);

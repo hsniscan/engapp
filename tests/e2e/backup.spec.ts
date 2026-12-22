@@ -15,7 +15,7 @@ test('backup → restore into an empty browser: notes, cards, review history and
   const ratings = ['3', '1', '4', '2', '3', '3', '4', '3', '3', '3', '3', '3', '3', '3'];
   for (let i = 0; ; i++) {
     const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
-    const summary = page.getByRole('heading', { name: 'Oturum tamamlandı' });
+    const summary = page.locator('#summary-title');
     await expect(show.or(summary)).toBeVisible();
     if (await summary.isVisible()) break;
     await page.locator('body').press('Space');

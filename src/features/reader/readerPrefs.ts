@@ -8,7 +8,7 @@ export const LISTEN_RATES = ['0.75', '1', '1.25'] as const;
 export type ListenRate = (typeof LISTEN_RATES)[number];
 export const TEXT_SIZES = ['s', 'm', 'l'] as const;
 export type TextSize = (typeof TEXT_SIZES)[number];
-/** Text size → scale of the reader's 19 px body. */
+/** Text size → scale of the reader's 21 px body. */
 export const TEXT_SCALE: Record<TextSize, number> = { s: 0.9, m: 1, l: 1.2 };
 
 export interface ReaderPrefs {

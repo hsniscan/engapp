@@ -164,7 +164,7 @@ describe('QuickSheet (presentational)', () => {
         onClose={() => {}}
       />,
     );
-    expect(screen.getByTestId('quick-extract')).toHaveTextContent(/bunun için giriş yap/);
+    expect(screen.getByTestId('quick-extract')).toHaveAccessibleDescription(/bunun için giriş yap/);
   });
 });
 

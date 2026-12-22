@@ -1,12 +1,12 @@
 // "Oku" (ADR 0092; was Keşfet → Okuma): the text left unfinished as the one large card, today's
-// story, then Metinlerim and the graded library (ReadingTab).
+// story, then the texts for the user's level, Metinlerim and the graded library (ReadingTab).
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router';
 import { lastUnfinishedText } from '@/data';
 import { readerPath, readingProgress, type ReaderText } from '@/domain/texts';
 import { TodayStoryRow } from '@/features/story/TodayStoryRow';
-import { buttonClasses, Card, PageFrame, ProfileButton, ProgressBar, Term } from '@/ui';
+import { buttonClasses, Card, PageFrame, ProfileButton } from '@/ui';
 import { progressLabel } from './progressLabel';
 import { ReadingTab } from './ReadingTab';
 
@@ -15,10 +15,11 @@ export function ReadPage() {
   const last = useLiveQuery(() => lastUnfinishedText(), []);
   return (
     <PageFrame title={t('read.title')} actions={<ProfileButton />}>
-      <div className="flex flex-col gap-8">
+      <div className="flex max-w-(--page-reading) flex-col gap-9">
         {last && <ContinueCard text={last} />}
-        {last !== undefined && <TodayStoryRow hideTextId={last?.id ?? null} />}
-        <ReadingTab />
+        <ReadingTab>
+          {last !== undefined && <TodayStoryRow hideTextId={last?.id ?? null} />}
+        </ReadingTab>
       </div>
     </PageFrame>
   );
@@ -33,6 +34,7 @@ function opening(text: ReaderText): string {
 function ContinueCard({ text }: { text: ReaderText }) {
   const { t } = useTranslation();
   const p = readingProgress(text);
+  const words = text.body.split(/\s+/).filter(Boolean).length;
   return (
     <Card
       as="section"
@@ -42,25 +44,25 @@ function ContinueCard({ text }: { text: ReaderText }) {
       className="flex flex-col gap-3"
       data-testid="read-continue"
     >
-      <h2 id="read-continue">
-        <Term size="title" className="text-page leading-[1.1] text-accent-text">
-          {text.title}
-        </Term>
+      <h2
+        id="read-continue"
+        lang="en"
+        className="font-serif text-[clamp(1.5rem,8.5vw,2.125rem)] leading-[1.12] font-normal tracking-[-0.015em] text-ink [overflow-wrap:anywhere]"
+      >
+        {text.title}
       </h2>
       {opening(text) && (
-        <p lang="en" className="line-clamp-2 font-serif text-lead text-fg-muted">
+        <p lang="en" className="line-clamp-2 font-serif text-title leading-[1.4] text-fg [overflow-wrap:anywhere]">
           {opening(text)}
         </p>
       )}
       <p className="text-ui text-fg-muted">
+        {t('read.words', { count: words })},{' '}
         {p.state === 'unread' ? t('read.start') : progressLabel(t, text)}
       </p>
-      {p.pct > 0 && (
-        <ProgressBar value={p.pct} label={t('read.continue')} valueText={progressLabel(t, text)} />
-      )}
       <Link
         to={readerPath(text.id)}
-        className={buttonClasses({ fullWidth: true, size: 'lg', className: 'mt-2' })}
+        className={buttonClasses({ fullWidth: true, wrap: true, size: 'lg', className: 'mt-3 text-center' })}
       >
         {t(p.state === 'unread' ? 'read.begin' : 'read.continue')}
       </Link>

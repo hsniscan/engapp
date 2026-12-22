@@ -1,5 +1,5 @@
 // The text to read, as one line of Bugün (ADR 0092): the one left unfinished, otherwise the
-// library text that best fits the user's difficulty, which opens itself in the reader; nothing
+// library text that best fits the user's difficulty (or the closest harder one, called so), which opens itself in the reader; nothing
 // when there is neither (Oku and the (+) sheet are where texts are added). The library's data
 // code is loaded on demand (it stays out of the start-up bundle, decision 0053).
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -62,7 +62,7 @@ export function TodayReading() {
       to={gradedReaderPath(suggestion.id)}
       term
       title={suggestion.title}
-      body={t('reader.today.suggested', { level: suggestion.level, count: suggestion.words })}
+      body={t(suggestion.fit === 1 ? 'reader.today.stretch' : 'reader.today.suggested', { level: suggestion.level, count: suggestion.words })}
       testId="today-reading-suggestion"
     />
   );

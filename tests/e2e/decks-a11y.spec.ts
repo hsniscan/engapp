@@ -1,6 +1,6 @@
 /**
  * Accessibility (axe, WCAG 2.2 AA) of the İP8 screens with realistic data: Desteler
- * (Destelerim, Keşfet), a deck's own page, the rules editor, Tüm kelimelerim with the bulk bar,
+ * (the word list, Destelerim, Hazır desteler), a deck's own page, the rules editor, the word list with the bulk bar,
  * the tag sheet and the theme preview, at phone and desktop width, light and dark. With SHOTS_DIR=<dir> it also writes
  * screenshots there (kept out of docs/screenshots on purpose).
  */
@@ -76,9 +76,17 @@ for (const width of [360, 1280]) {
       await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' });
       await restoreSeed(page, 150);
 
-      // Desteler, no decks yet, then the rules editor ("Yeni deste · Kurallarla").
+      // Kelimeler, no decks yet: the word list, the empty "Destelerim" sheet, then the rules
+      // editor ("Yeni deste · Kurallarla").
       await page.goto('/decks');
-      await page.getByRole('button', { name: /Kurallarla/ }).click();
+      await expect(page.getByRole('list', { name: 'Kelimeler' })).toBeVisible();
+      await check(page, 'mine', tag);
+      await page.getByRole('button', { name: 'Destelerim' }).click();
+      const decksSheet = page.getByRole('dialog', { name: 'Destelerim' });
+      await expect(decksSheet.getByText('Henüz desten yok.')).toBeVisible();
+      await check(page, 'decks-empty', tag);
+      await decksSheet.getByRole('button', { name: 'Yeni deste' }).click();
+      await page.getByRole('menuitem', { name: 'Kurallarla' }).click();
       const editor = page.getByRole('dialog', { name: 'Yeni deste' });
       await editor.getByRole('textbox', { name: 'Adı' }).fill('İş · zorlandıklarım');
       await editor.getByRole('button', { name: /#iş/ }).click();
@@ -94,8 +102,9 @@ for (const width of [360, 1280]) {
         page.getByRole('heading', { level: 1, name: 'İş · zorlandıklarım' }),
       ).toBeVisible();
       await check(page, 'deck-detail', tag);
-      // With a deck in the list, new decks come from the "Yeni deste" menu.
+      // With a deck in the list.
       await page.goto('/decks');
+      await page.getByRole('button', { name: '1 deste' }).click();
       await page.getByRole('button', { name: 'Yeni deste' }).click();
       await page.getByRole('menuitem', { name: 'Kurallarla' }).click();
       await editor.getByRole('textbox', { name: 'Adı' }).fill('Bu hafta eklediklerim');
@@ -103,26 +112,33 @@ for (const width of [360, 1280]) {
       await editor.getByRole('button', { name: 'Oluştur' }).click();
       await expect(page).toHaveURL(/\/decks\/[^/?]+$/);
       await page.goto('/decks');
+      await page.getByRole('button', { name: '2 deste' }).click();
       await expect(
         page.getByRole('list', { name: 'Destelerim' }).getByRole('listitem'),
       ).toHaveCount(2);
       await check(page, 'decks', tag);
-      // Keşfet › Desteler before the word bank is downloaded.
+      // "Hazır desteler" before the word bank is downloaded (the old Keşfet address lands there).
       await page.goto('/kesfet?f=desteler');
-      await expect(page.getByRole('button', { name: 'Desteler', exact: true })).toHaveAttribute(
+      await expect(page).toHaveURL(/\/decks\?tab=ready$/);
+      await expect(page.getByRole('button', { name: 'Hazır desteler', exact: true })).toHaveAttribute(
         'aria-pressed',
         'true',
       );
       await check(page, 'decks-discover', tag);
 
-      // Tüm kelimelerim: one deck's words, then a selection with the bulk bar and the tag sheet.
+      // The word list: one deck's words, then a selection with the bulk bar and the tag sheet.
       await page.goto(`/library?deck=${deckId}`);
       await expect(page.getByRole('link', { name: 'Desteyi aç' })).toBeVisible();
       await check(page, 'library-deck', tag);
-      await page.goto('/library');
+      await page.goto('/decks');
+      await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+      await page.getByRole('menuitem', { name: 'Kelime seç' }).click();
       const boxes = page.getByRole('list', { name: 'Kelimeler' }).getByRole('checkbox');
       for (let i = 0; i < 3; i++) await boxes.nth(i).click();
       await expect(page.getByRole('region', { name: 'Seçili kelimeler için işlemler' })).toBeVisible();
+      // The floating bar rests over whichever row sits under it; axe reports a checkbox cut in half
+      // by it as too small. Move the list so that row is fully under the bar.
+      await page.evaluate(() => window.scrollBy(0, 30));
       await check(page, 'library-bulk', tag);
       await page
         .getByRole('region', { name: 'Seçili kelimeler için işlemler' })

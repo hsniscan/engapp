@@ -23,12 +23,7 @@ export function ImportJobsPage() {
   return (
     <AddFlowPage title={t('importer.jobs.title')} description={t('importer.jobs.body')}>
       {jobs && jobs.length === 0 ? (
-        <EmptyState
-          tone="card"
-          icon="file"
-          title={t('importer.jobs.empty')}
-          description={t('importer.jobs.emptyBody')}
-        />
+        <EmptyState title={t('importer.jobs.empty')} description={t('importer.jobs.emptyBody')} />
       ) : (
         <div className="flex flex-col gap-3">
           {open.map((j) => (

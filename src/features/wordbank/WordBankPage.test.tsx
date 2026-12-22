@@ -6,7 +6,8 @@ import { resetDb } from '@/test/db';
 import { getToasts } from '@/ui/toast-store';
 import { renderRoute } from '@/test/ui';
 import type { WordBankRow } from '../../../supabase/functions/_shared/wordbank-contract';
-import { WordBankPage, WordBankPanel } from './WordBankPage';
+import { DecksPage } from '@/features/decks/DecksPage';
+import { WordBankPage } from './WordBankPage';
 
 // The full suite runs many jsdom files at once; give the live queries room.
 configure({ asyncUtilTimeout: 5000 });
@@ -50,7 +51,16 @@ const liveTerms = async () =>
     .map((n) => n.term)
     .sort();
 
-const renderBank = () => renderRoute(<WordBankPanel />, { path: '/decks', url: '/decks?tab=bank' });
+const openFilters = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: /^Süz ve sırala/ }));
+  await screen.findByRole('dialog', { name: 'Süz ve sırala' });
+};
+const closeFilters = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Bitti' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+};
+
+const renderBank = () => renderRoute(<DecksPage />, { path: '/decks', url: '/decks?tab=bank' });
 
 beforeEach(async () => {
   seq = 0;
@@ -58,7 +68,7 @@ beforeEach(async () => {
   await updateSettings({ level: 'A2' });
 });
 
-describe('word bank (Desteler › Kelime Bankası)', () => {
+describe('word bank (Kelimeler › Banka)', () => {
   it('opens on the user level and hides words already known or carded', async () => {
     await applyWordBankPage([
       row('garden', 'A2', 'bahçe', 5),
@@ -75,7 +85,7 @@ describe('word bank (Desteler › Kelime Bankası)', () => {
     renderBank();
     await waitFor(() => expect(rowTerms()).toEqual(['garden', 'kitchen']));
     expect(screen.getByRole('button', { name: 'A2', pressed: true })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'A2 · 2 kelime' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'A2, 2 kelime' })).toBeInTheDocument();
     expect(screen.getByText('bahçe')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Kaynaklar' })).toHaveAttribute(
       'href',
@@ -86,7 +96,9 @@ describe('word bank (Desteler › Kelime Bankası)', () => {
       '/decks/suggested/level-a2',
     );
 
+    await openFilters(user);
     await user.click(screen.getByRole('switch', { name: 'Bildiklerimi gizle' }));
+    await closeFilters(user);
     await waitFor(() => expect(rowTerms()).toEqual(['garden', 'ticket', 'kitchen', 'village']));
     expect(screen.getByText('Biliyorum')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'village kelimelerinde' })).toBeInTheDocument();
@@ -96,7 +108,7 @@ describe('word bank (Desteler › Kelime Bankası)', () => {
     // Pressing the level again shows every level.
     await user.click(screen.getByRole('button', { name: 'B1', pressed: true }));
     await waitFor(() => expect(rowTerms()).toHaveLength(6));
-    expect(screen.getByRole('heading', { name: 'Tüm seviyeler · 6 kelime' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Tüm seviyeler, 6 kelime' })).toBeInTheDocument();
   });
 
   it('filters by part of speech, sorts A–Z and offers the matching suggested deck', async () => {
@@ -109,15 +121,19 @@ describe('word bank (Desteler › Kelime Bankası)', () => {
     const user = userEvent.setup();
     renderBank();
     await waitFor(() => expect(rowTerms()).toHaveLength(4));
+    await openFilters(user);
     const pos = screen.getByRole('group', { name: 'Kelime türü' });
     await user.click(within(pos).getByRole('button', { name: /fiil\s*2/i }));
+    await closeFilters(user);
     await waitFor(() => expect(rowTerms()).toEqual(['suggest', 'avoid']));
     expect(screen.getByRole('link', { name: 'Deste yap' })).toHaveAttribute(
       'href',
       '/decks/suggested/a2-verb',
     );
-    await user.click(screen.getByRole('button', { name: 'Sıralama: Sıklık' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Alfabetik' }));
+    await openFilters(user);
+    await user.click(screen.getByRole('combobox', { name: 'Sıralama' }));
+    await user.click(await screen.findByRole('option', { name: 'Alfabetik' }));
+    await closeFilters(user);
     await waitFor(() => expect(rowTerms()).toEqual(['avoid', 'suggest']));
   });
 

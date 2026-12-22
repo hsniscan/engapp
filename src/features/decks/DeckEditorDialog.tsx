@@ -191,17 +191,17 @@ function EditorBody({ deck, onDone }: { deck: Deck | null; onDone: (d: Deck) => 
       />
 
       {unsupported ? (
-        <p className="rounded-control bg-warn-soft px-3 py-2.5 text-meta text-warn-text">
+        <p className="px-2 text-ui text-fg-muted">
           {t('decks.editor.unsupported')}
         </p>
       ) : (
         <>
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-meta font-semibold text-fg">{t('decks.editor.states')}</legend>
+            <legend className="mb-1.5 px-2 text-ui font-medium text-fg">{t('decks.editor.states')}</legend>
             <div className="flex flex-wrap gap-2">
               {DECK_STAGES.map((s) => (
                 <Chip key={s} selected={stages.includes(s)} onClick={() => toggleStage(s)}>
-                  {t(`library.stage.${s}`)}
+                  {t(`library.stageWord.${s}`)}
                 </Chip>
               ))}
               {DECK_OVERLAYS.map((s) => (
@@ -210,13 +210,13 @@ function EditorBody({ deck, onDone }: { deck: Deck | null; onDone: (d: Deck) => 
                 </Chip>
               ))}
             </div>
-            <p className="text-meta text-fg-muted">{t('decks.editor.statesHint')}</p>
+            <p className="px-2 text-meta text-fg-muted">{t('decks.editor.statesHint')}</p>
           </fieldset>
 
           <fieldset className="flex flex-col gap-2" aria-describedby={`${id}-tags`}>
-            <legend className="mb-1 text-meta font-semibold text-fg">{t('decks.editor.tags')}</legend>
+            <legend className="mb-1.5 px-2 text-ui font-medium text-fg">{t('decks.editor.tags')}</legend>
             {tagOptions.length === 0 ? (
-              <p id={`${id}-tags`} className="text-meta text-fg-muted">
+              <p id={`${id}-tags`} className="px-2 text-meta text-fg-muted">
                 {t('decks.editor.tagsNone')}
               </p>
             ) : (
@@ -248,7 +248,7 @@ function EditorBody({ deck, onDone }: { deck: Deck | null; onDone: (d: Deck) => 
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-meta font-semibold text-fg">{t('decks.editor.levels')}</legend>
+            <legend className="mb-1.5 px-2 text-ui font-medium text-fg">{t('decks.editor.levels')}</legend>
             <div className="flex flex-wrap gap-2">
               {CEFR_ORDER.map((l) => (
                 <Chip key={l} selected={levels.includes(l)} onClick={() => toggleLevel(l)}>
@@ -256,11 +256,11 @@ function EditorBody({ deck, onDone }: { deck: Deck | null; onDone: (d: Deck) => 
                 </Chip>
               ))}
             </div>
-            <p className="text-meta text-fg-muted">{t('decks.editor.levelsHint')}</p>
+            <p className="px-2 text-meta text-fg-muted">{t('decks.editor.levelsHint')}</p>
           </fieldset>
 
           <fieldset className="flex flex-col gap-2">
-            <legend className="mb-1 text-meta font-semibold text-fg">{t('decks.editor.topics')}</legend>
+            <legend className="mb-1.5 px-2 text-ui font-medium text-fg">{t('decks.editor.topics')}</legend>
             <div className="flex max-h-48 flex-wrap gap-2 overflow-y-auto p-0.5">
               {topicOptions.map((k) => (
                 <Chip key={k} selected={topics.includes(k)} onClick={() => toggleTopic(k)}>
@@ -268,7 +268,7 @@ function EditorBody({ deck, onDone }: { deck: Deck | null; onDone: (d: Deck) => 
                 </Chip>
               ))}
             </div>
-            <p className="text-meta text-fg-muted">{t('decks.editor.topicsHint')}</p>
+            <p className="px-2 text-meta text-fg-muted">{t('decks.editor.topicsHint')}</p>
           </fieldset>
 
           <SegmentedControl<Added>
@@ -284,7 +284,7 @@ function EditorBody({ deck, onDone }: { deck: Deck | null; onDone: (d: Deck) => 
 
           <p
             aria-live="polite"
-            className="rounded-control bg-surface-sunken px-3 py-2.5 text-ui text-fg"
+            className="px-2 text-ui text-fg"
           >
             {count === undefined || count === null ? ' ' : t('decks.editor.preview', { count })}
             {filter &&

@@ -1,21 +1,26 @@
-// How the reader draws a word (v0.5 İP1; Çam look v0.5.2, docs/design.md §4.13). Calm on
-// purpose (plan risk "çok renkli ve yorucu"): known and learned words have no mark at all,
-// likely-new words (and cards not studied yet) a soft pine wash with a dotted underline, words being learned a solid pine
-// underline and words settling in a faint one. The marks are never the only cue: each marked
-// word is described to screen readers ("yeni kelime"), the word sheet says the stage in words,
-// and the colours can be switched off.
+// How the reader draws a word (sample "Okuyucu", ADR 0092). Calm on purpose: a known or learned
+// word has no mark at all, a likely-new word (and a card not studied yet) sits on a pale field,
+// a word being learned has a solid thin line and one that is settling a dotted one; the chosen
+// word is white on night blue. The three marks differ in shape, not only in colour; each marked
+// word is also described to screen readers ("yeni kelime"), high-contrast modes add a line under
+// the field, and the marks can be switched off.
 import type { WordMark } from '@/domain/readerView';
 
-const NEW_CLASS =
-  'bg-accent-soft text-accent-text underline decoration-accent-text decoration-dotted decoration-2 underline-offset-[5px]';
+/** A field behind the word, lower than the line and clear of the punctuation after it. */
+const BOX = 'rounded-sm px-[3px] -ml-0.5 -mr-px leading-[1.32]';
+const NEW_CLASS = `${BOX} bg-accent-soft text-accent-text hover:bg-selected contrast-more:underline contrast-more:decoration-2 contrast-more:underline-offset-[5px]`;
+const LINE = 'rounded-xs underline underline-offset-[6px] hover:bg-hover';
 
 export const MARK_CLASS: Record<WordMark, string> = {
   new: NEW_CLASS,
   fresh: NEW_CLASS,
-  learning: 'underline decoration-accent-text/60 decoration-2 underline-offset-[5px]',
-  consolidating: 'underline decoration-accent-text/25 decoration-2 underline-offset-[5px]',
-  plain: '',
+  learning: `${LINE} decoration-1 decoration-accent-text`,
+  consolidating: `${LINE} decoration-2 decoration-accent-text/70 decoration-dotted`,
+  plain: 'rounded-xs hover:bg-hover',
 };
+
+/** The chosen word, in place of its mark. */
+export const SELECTED_CLASS = `${BOX} bg-accent text-accent-fg`;
 
 /** The hidden description each marked word points at (aria-describedby). */
 export const MARK_DESCRIPTION_ID = {

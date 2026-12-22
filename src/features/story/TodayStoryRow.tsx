@@ -1,4 +1,4 @@
-// "Bugünün hikâyesi" (v0.5 İP8, decision 0050): a card of its own on Oku (ADR 0092). Today's
+// "Bugünün hikâyesi" (v0.5 İP8, decision 0050): a section of its own on Oku (ADR 0092). Today's
 // story when there is one; otherwise, with at least five words to practise, an invitation to
 // have it written (guests: to sign in first). Hidden when there are not enough words, so a new
 // user's screen stays calm. Nothing is drawn until it knows its state (no empty card, B11).
@@ -13,7 +13,7 @@ import { readerPath } from '@/domain/texts';
 import type { Id } from '@/domain/types';
 import { useAuth } from '@/features/auth/session';
 import { isOnline, useOnline } from '@/lib/online';
-import { Button, buttonClasses, Card, Eyebrow, Spinner, Term } from '@/ui';
+import { Button, buttonClasses, Spinner, Term } from '@/ui';
 import { storyError, type StoryError } from './storyError';
 
 type RunState = { status: 'idle' } | { status: 'loading' } | { status: 'error'; error: StoryError };
@@ -30,21 +30,20 @@ function StoryCard({
 }) {
   const { t } = useTranslation();
   return (
-    <Card
-      as="section"
+    <section
       aria-labelledby="today-story-title"
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-1 px-2"
       data-testid="today-story"
     >
-      <Eyebrow as="h2" className="flex items-center gap-2">
-        <span id="today-story-title">{t('story.title')}</span>
-      </Eyebrow>
+      <h2 id="today-story-title" className="text-body font-semibold text-fg">
+        {t('story.title')}
+      </h2>
       {title}
-      <p className="text-ui text-fg-muted" aria-live="polite">
+      <p className="max-w-prose text-ui text-fg-muted" aria-live="polite">
         {sub}
       </p>
-      {action && <div className="flex pt-1">{action}</div>}
-    </Card>
+      {action && <div className="flex pt-2">{action}</div>}
+    </section>
   );
 }
 
@@ -72,7 +71,7 @@ export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null })
     return (
       <StoryCard
         title={
-          <Term as="p" size="title" className="text-fg">
+          <Term as="p" size="title" className="text-ink">
             {story.title}
           </Term>
         }
@@ -80,7 +79,7 @@ export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null })
         action={
           <Link
             to={readerPath(story.id)}
-            className={buttonClasses({ variant: 'secondary', size: 'sm' })}
+            className={buttonClasses({ variant: 'secondary', size: 'md' })}
             data-testid="today-story-open"
           >
             {story.finished_at !== null ? t('story.again') : t('story.open')}
@@ -98,7 +97,7 @@ export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null })
       <StoryCard
         sub={t('story.guest')}
         action={
-          <Button variant="secondary" size="sm" onClick={() => void auth.signIn()}>
+          <Button variant="secondary" onClick={() => void auth.signIn()}>
             {t('story.signIn')}
           </Button>
         }
@@ -147,7 +146,6 @@ export function TodayStoryRow({ hideTextId = null }: { hideTextId?: Id | null })
         retryable ? (
           <Button
             variant="secondary"
-            size="sm"
             onClick={start}
             disabled={!online}
             data-testid="today-story-make"

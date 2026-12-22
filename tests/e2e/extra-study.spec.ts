@@ -32,7 +32,13 @@ test('done for today → "Biraz daha çalış": +5 new cards, then a practice ro
   await page.goto('/');
   await page.getByTestId('start-study').click();
   expect(await reviewAll(page, '4')).toBe(2);
-  await page.getByRole('link', { name: 'Biraz daha çalış' }).click();
+  // The end screen offers more new words; every other way to go on is one tap from Bugün.
+  await expect(page.getByTestId('summary-more-new')).toHaveText('5 yeni kelime daha');
+  await page.getByRole('link', { name: 'Bitir', exact: true }).click();
+  await page
+    .getByRole('region', { name: 'Biraz daha çalış' })
+    .getByRole('link', { name: 'Tümü' })
+    .click();
   await expect(page).toHaveURL(/\/study\/more$/);
   await expect(page.getByRole('heading', { name: 'Biraz daha çalış', level: 1 })).toBeVisible();
   const newCards = page.getByRole('region', { name: 'Yeni kartlar' });
@@ -53,7 +59,7 @@ test('done for today → "Biraz daha çalış": +5 new cards, then a practice ro
   // Practice: the 7 cards first studied this week. Nothing was hard, so that source is off.
   const practice = page.getByRole('region', { name: 'Pratik turu' });
   await expect(practice.getByRole('radio', { name: /Zorlandıklarım/ })).toBeDisabled();
-  await expect(practice.getByRole('radio', { name: /Bu hafta yeni başladıkların/ })).toBeChecked();
+  await expect(practice.getByRole('radio', { name: 'Bu hafta başladıkların' })).toBeChecked();
   await expect(practice.getByText('7 kelime')).toBeVisible();
 
   const before = await dumpTables(page, ['cards', 'review_logs', 'daily_activity']);
@@ -61,10 +67,10 @@ test('done for today → "Biraz daha çalış": +5 new cards, then a practice ro
 
   await practice.getByRole('button', { name: 'Pratiğe başla' }).click();
   await expect(page).toHaveURL(/\/practice\?source=recent&size=10$/);
-  await expect(page.getByText('Pratik · takvim ve seri değişmez')).toBeVisible();
+  await expect(page.getByText('Pratik: takvimin değişmez')).toBeVisible();
 
   // Keyboard only: Space flips, 1 = Bilemedim (asked again at the end), 2 = Bildim.
-  const done = page.getByRole('heading', { name: 'Pratik bitti' });
+  const done = page.getByRole('heading', { name: /^Pratik\s+bitti$/ });
   let answers = 0;
   for (; answers < 40; answers++) {
     const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
@@ -75,8 +81,8 @@ test('done for today → "Biraz daha çalış": +5 new cards, then a practice ro
     await page.locator('body').press(answers === 0 ? '1' : '2');
   }
   expect(answers).toBe(8); // 7 cards + the missed one once more
-  await expect(page.getByText('Kartlarının takvimi değişmedi; pratik seriye sayılmaz.')).toBeVisible();
-  await expect(page.getByText('6/7')).toBeVisible();
+  await expect(page.getByText(/· Takvim ve seri değişmedi$/)).toBeVisible();
+  await expect(page.getByTestId('summary-words')).toHaveText("7 kartın 6'sını ilk seferde bildin.");
   await expect(page.getByRole('heading', { name: 'En çok zorlandıkların' })).toBeVisible();
 
   // Schedules, review logs and today's activity are untouched; the round is in practice_logs.
@@ -102,7 +108,7 @@ test('signed in: practice logs reach the server as insert-only rows', async ({
   await page.goto('/review');
   await reviewAll(page, '4');
   await page.goto('/practice?source=recent&size=10');
-  const done = page.getByRole('heading', { name: 'Pratik bitti' });
+  const done = page.getByRole('heading', { name: /^Pratik\s+bitti$/ });
   for (let i = 0; i < 20; i++) {
     const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
     await expect(show.or(done)).toBeVisible();

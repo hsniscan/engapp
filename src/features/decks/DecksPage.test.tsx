@@ -68,7 +68,13 @@ beforeEach(async () => {
 });
 
 describe('DecksPage', () => {
-  it('Benim: all words, the decks and the three views', async () => {
+  const more = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(await screen.findByRole('button', { name: 'Diğer işlemler' }));
+    return screen.findByRole('menu', { name: 'Diğer işlemler' });
+  };
+
+  it('Benim: the words themselves, the decks one tap away, and the three views', async () => {
+    const user = userEvent.setup();
     const a = await word('deadline');
     await word('colleague');
     await db.notes.update(a.note.id, { tags: ['iş'] });
@@ -77,36 +83,74 @@ describe('DecksPage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Kelimeler' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Profil' })).toHaveAttribute('href', '/profile');
-    // Three views of one place: a segmented control (radios), kept in the URL.
+    expect(screen.getByRole('searchbox', { name: 'Kelime ara' })).toBeInTheDocument();
+    // Three views of one place: pills, kept in the URL.
     const views = screen.getByRole('group', { name: 'Deste görünümü' });
-    const segments = within(views).getAllByRole('radio');
-    expect(segments.map((r) => r.closest('label')?.textContent)).toEqual(['Benim', 'Hazır desteler', 'Banka']);
-    expect(within(views).getByRole('radio', { name: 'Benim' })).toBeChecked();
-    // Import is a tool row (it opens the (+) sheet).
-    expect(await screen.findByRole('button', { name: /İçe aktar/ })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Hazır destelere göz at/ })).toHaveAttribute('href', '/decks?tab=ready');
-    // Search is the header's icon: it opens Tüm kelimelerim with the field focused.
-    expect(screen.getByRole('button', { name: 'Kelimelerimde ara' })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(within(views).getAllByRole('button').map((x) => x.textContent)).toEqual([
+        'Benim, 2',
+        'Hazır desteler',
+        'Banka',
+      ]),
+    );
+    expect(within(views).getByRole('button', { name: 'Benim, 2' })).toHaveAttribute('aria-pressed', 'true');
+    const list = await screen.findByRole('list', { name: 'Kelimeler' });
+    expect(within(list).getAllByRole('listitem')).toHaveLength(2);
 
-    const all = await screen.findByRole('link', { name: /Tüm kelimelerim/ });
-    expect(all).toHaveAttribute('href', '/library');
-    await waitFor(() => expect(all).toHaveTextContent(/2\s*kelime/));
-    // The five-stage bar is announced as one sentence.
-    expect(within(all).getByRole('img', { name: /Yeni 2/ })).toBeInTheDocument();
-    const deck = await screen.findByRole('link', { name: /^İş/ });
+    // The decks are a sheet over the words; a row opens the deck.
+    await user.click(await screen.findByRole('button', { name: '1 deste' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Destelerim' });
+    const deck = await within(sheet).findByRole('link', { name: /^İş/ });
     expect(deck.getAttribute('href')).toMatch(/^\/decks\/.+/);
-    expect(screen.getByText('1 deste')).toBeInTheDocument();
-    // Two words are too few to group into themes: the tool is not offered yet.
-    expect(screen.queryByRole('link', { name: /temalara ayır/ })).toBeNull();
+    expect(deck).toHaveTextContent('1 kelime');
+    expect(within(sheet).getByRole('button', { name: 'Yeni deste' })).toBeInTheDocument();
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+
+    // The organising tools are in the menu. Two words are too few to group into themes.
+    const menu = await more(user);
+    expect(within(menu).getAllByRole('menuitem').map((x) => x.textContent)).toEqual([
+      'Kelime seç',
+      'Etiketler',
+      'İçe aktar',
+    ]);
   });
 
   it('offers theme grouping once there are enough words', async () => {
+    const user = userEvent.setup();
     for (const w of ['deadline', 'colleague', 'thrive', 'scarce', 'budget', 'invoice']) await word(w);
+    const { router } = renderRoute(<DecksPage />, { path: '/decks' });
+    await screen.findByRole('list', { name: 'Kelimeler' });
+    await user.click(within(await more(user)).getByRole('menuitem', { name: 'Temalara ayır' }));
+    expect(router.state.location.pathname).toBe('/decks/themes');
+  });
+
+  it('without words: one line and one button', async () => {
     renderRoute(<DecksPage />, { path: '/decks' });
-    expect(await screen.findByRole('link', { name: /Yapay zekâ ile temalara ayır/ })).toHaveAttribute(
+    expect(await screen.findByRole('heading', { name: 'Henüz kelimen yok' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Kelime ekle' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Benim' })).toBeInTheDocument();
+  });
+
+  it('keeps the search text from view to view and in the address', async () => {
+    const user = userEvent.setup();
+    await word('deadline');
+    await applyWordBankPage(BANK());
+    const { router } = renderRoute(<DecksPage />, { path: '/decks' });
+    await screen.findByRole('list', { name: 'Kelimeler' });
+    await user.type(screen.getByRole('searchbox'), 'A2 fiil');
+    await waitFor(() => expect(router.state.location.search).toBe('?q=A2+fiil'));
+    await user.click(screen.getByRole('button', { name: 'Hazır desteler' }));
+    expect(screen.getByRole('searchbox', { name: 'Deste ara' })).toHaveValue('A2 fiil');
+    const found = await screen.findByRole('list', { name: 'Hazır desteler' });
+    expect(within(found).getByRole('link', { name: /^A2 fiiller/ })).toHaveAttribute(
       'href',
-      '/decks/themes',
+      '/decks/suggested/a2-verb',
     );
+    expect(within(found).getAllByRole('listitem')).toHaveLength(1);
+    // A new address from outside (the tab bar) clears the field.
+    await router.navigate('/decks');
+    await waitFor(() => expect(screen.getByRole('searchbox')).toHaveValue(''));
   });
 });
 
@@ -117,12 +161,12 @@ describe('Hazır desteler (was Keşfet → Desteler)', () => {
     await applyWordBankPage(BANK());
     const user = userEvent.setup();
     const { router } = renderRoute(<DecksPage />, { path: '/decks' });
-    await user.click(screen.getByRole('radio', { name: 'Hazır desteler' }));
+    await user.click(screen.getByRole('button', { name: 'Hazır desteler' }));
     expect(router.state.location.search).toBe('?tab=ready');
     expect(router.state.historyAction).toBe('REPLACE');
-    expect(screen.getByRole('radio', { name: 'Hazır desteler' })).toBeChecked();
+    expect(screen.getByRole('button', { name: 'Hazır desteler', pressed: true })).toHaveFocus();
     expect(await screen.findByRole('region', { name: 'A2 fiiller' })).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: 'Benim' }));
+    await user.click(screen.getByRole('button', { name: 'Benim' }));
     expect(router.state.location.search).toBe('');
   });
 

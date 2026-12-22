@@ -91,7 +91,7 @@ function DayProgress({ done, total }: { done: number; total: number }) {
       aria-valuemax={total}
       aria-valuenow={done}
       aria-valuetext={t('today.ringLabel', { done, total })}
-      className="h-2 overflow-hidden rounded-full bg-hero-raised"
+      className="h-2 overflow-hidden rounded-full bg-hero-line"
     >
       <span
         className="block h-full rounded-full bg-hero-fg transition-[width] duration-(--duration-medium)"
@@ -207,9 +207,8 @@ function ReadyCard({ data }: { data: HeroData }) {
   const { study } = data;
   const done = study.doneCards;
   const answered = answeredToday(data);
-  const review = study.dailyModes.reduce((n, m) => n + study.counts[m].left.review, 0);
-  const steps = study.dailyModes.reduce((n, m) => n + study.counts[m].left.learning, 0);
-  const fresh = study.dailyModes.reduce((n, m) => n + study.counts[m].newCount, 0);
+  // The numbers of the block are the button's: the session it opens, not the whole day.
+  const { cards, review, learning: steps, fresh, minutes, rest } = study.session;
   // Only what there is: "16 tekrar, 8 yeni".
   const split = [
     review > 0 ? t('today.countReview', { count: review }) : null,
@@ -219,18 +218,25 @@ function ReadyCard({ data }: { data: HeroData }) {
   return (
     <TodayFrame
       testId="today-hero"
-      title={t('today.heroTitle', { count: study.left })}
+      title={t('today.heroTitle', { count: cards })}
       meta={
         <>
           <p data-testid="today-split">
             {split.join(', ')}
-            {study.minutes > 0 && (
+            {minutes > 0 && (
               <>
                 <br />
-                {t('today.aboutMinutesLong', { count: study.minutes })}
+                {t('today.aboutMinutesLong', { count: minutes })}
               </>
             )}
           </p>
+          {(rest > 0 || study.later > 0) && (
+            <p data-testid="today-later" className="text-ui">
+              {rest > 0
+                ? t('today.restLater', { count: rest + study.later })
+                : t('today.stepsLater', { count: study.later })}
+            </p>
+          )}
           {done > 0 && <DayProgress done={done} total={done + study.left} />}
         </>
       }
@@ -244,7 +250,7 @@ function ReadyCard({ data }: { data: HeroData }) {
 
 /**
  * Nothing to study right now, but learning steps come back later today (v0.5.2, review B1):
- * "5 kart 10 dk sonra". Not "Bugünlük tamam", and no "Biraz daha çalış" yet. The numbers
+ * "5 kelime / 10 dk sonra". Not "Bugünlük tamam", and no "Biraz daha çalış" yet. The numbers
  * refresh by themselves when the steps fall due (studyClock.ts).
  */
 function WaitingCard({ data }: { data: HeroData }) {
@@ -252,7 +258,9 @@ function WaitingCard({ data }: { data: HeroData }) {
   const now = useNow();
   const { study } = data;
   const at = study.nextLearningDue;
-  const time = at === null ? '' : durationText(t, Math.max(60_000, at - now));
+  // A number and its unit stay on one line of the large title.
+  const time =
+    at === null ? '' : durationText(t, Math.max(60_000, at - now)).replaceAll(' ', '\u00a0');
   return (
     <TodayFrame
       testId="today-hero-waiting"
@@ -275,20 +283,19 @@ function DoneCard({ data, moreBelow }: { data: HeroData; moreBelow: boolean }) {
   const { t } = useTranslation();
   const { activity } = data;
   const studied = answeredToday(data) > 0;
+  const { reviewed, fresh } = activity.word;
+  // Only what there is: "2 yeni kart", not "0 tekrar, 2 yeni kart".
+  const split = [
+    reviewed > 0 ? t('today.countReview', { count: reviewed }) : null,
+    fresh > 0 ? t('today.doneNew', { count: fresh }) : null,
+  ].filter(Boolean);
   return (
     <TodayFrame
       testId="today-hero-done"
       title={studied ? t('today.doneTitle') : t('today.nothingTitle')}
       meta={
         <>
-          <p>
-            {studied
-              ? t('today.doneSplit', {
-                  reviewed: activity.word.reviewed,
-                  fresh: activity.word.fresh,
-                })
-              : t('today.nothingBody')}
-          </p>
+          <p className="empty:hidden">{studied ? split.join(', ') : t('today.nothingBody')}</p>
           {data.next && <p role="status">{nextDueText(t, data.next, data.now, data.timezone)}</p>}
         </>
       }

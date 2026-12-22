@@ -8,7 +8,9 @@ import type { MoreStudyOverview } from '@/data';
 import { HANDS_FREE_SIZES, handsFreeHref } from '@/domain/handsFree';
 import type { PracticeSource } from '@/domain/practice';
 import { modeLeft, useTodayStudy } from '@/features/review/studyModes';
-import { buttonClasses, Card, Icon, SegmentedControl } from '@/ui';
+import { MoreSection } from '@/features/extra/MoreSection';
+import { PillRadios } from '@/features/extra/PillRadios';
+import { buttonClasses } from '@/ui';
 
 export function ListenSection({ data }: { data: MoreStudyOverview }) {
   const { t } = useTranslation();
@@ -19,42 +21,44 @@ export function ListenSection({ data }: { data: MoreStudyOverview }) {
   const source: PracticeSource | null =
     data.practice.hard > 0 ? 'hard' : data.practice.recent > 0 ? 'recent' : null;
   return (
-    <Card as="section" aria-labelledby="more-listen" padding="lg">
-      <h2 id="more-listen" className="text-title font-semibold text-fg">
-        {t('modes.handsFree.moreTitle')}
-      </h2>
-      <p className="mt-1 text-ui text-fg-muted">{t('modes.handsFree.moreBody')}</p>
-      <div className="mt-5 flex flex-col gap-4">
-        {dictation > 0 && (
-          <Link
-            to="/study?mode=dictation"
-            data-testid="more-dictation"
-            className={buttonClasses({ variant: 'secondary', fullWidth: true })}
-          >
-            {t('modes.handsFree.moreDictation', { count: dictation })}
-            <Icon name="chevron-right" size={18} />
-          </Link>
-        )}
+    <MoreSection
+      id="more-listen"
+      title={t('modes.handsFree.moreTitle')}
+      body={<p>{t('modes.handsFree.moreBody')}</p>}
+    >
+      <div className="flex flex-col gap-5">
         {source ? (
           <>
-            <SegmentedControl
+            <PillRadios
               legend={t('more.sizeLegend')}
-              options={HANDS_FREE_SIZES.map((n) => ({ value: String(n), label: t('more.size', { count: n }) }))}
+              options={HANDS_FREE_SIZES.map((n) => ({
+                value: String(n),
+                label: t('more.size', { count: n }),
+              }))}
               value={String(size)}
               onValueChange={(v) => setSize(Number(v))}
             />
             <Link
               to={handsFreeHref(source, size)}
               data-testid="more-hands-free"
-              className={buttonClasses({ variant: 'secondary', fullWidth: true })}
+              className={buttonClasses({ variant: 'tonal', size: 'lg', fullWidth: true, wrap: true })}
             >
               {t('modes.handsFree.moreStart')}
             </Link>
           </>
         ) : (
-          <p className="text-ui text-fg">{t('more.practiceNone')}</p>
+          <p className="px-2 text-ui text-fg">{t('more.practiceNone')}</p>
+        )}
+        {dictation > 0 && (
+          <Link
+            to="/study?mode=dictation"
+            data-testid="more-dictation"
+            className={buttonClasses({ variant: 'ghost', fullWidth: true, wrap: true })}
+          >
+            {t('modes.handsFree.moreDictation', { count: dictation })}
+          </Link>
         )}
       </div>
-    </Card>
+    </MoreSection>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dayMinutesGoal, targetLevel } from '@/domain/goals';
+import { dayMinutesGoal } from '@/domain/goals';
 import { settingsSchema } from '@/domain/schemas';
 import { homeDate } from './greeting';
 import { weekDots } from './todayQueries';
@@ -39,12 +39,7 @@ describe('week dots', () => {
   });
 });
 
-describe('level goal', () => {
-  it('aims for the next level unless a target is set', () => {
-    expect(targetLevel(null, 'B1')).toBe('B2');
-    expect(targetLevel({ target_level: 'C1' }, 'B1')).toBe('C1');
-    expect(targetLevel(undefined, 'C2')).toBe('C2');
-  });
+describe('daily goal', () => {
   it('accepts only a valid daily minutes goal', () => {
     expect(dayMinutesGoal({ day_minutes: 15 })).toBe(15);
     expect(dayMinutesGoal({ day_minutes: 0 })).toBeNull();

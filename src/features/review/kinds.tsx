@@ -4,9 +4,9 @@ import type { ReactNode, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CardView } from '@/data';
 import { type AnswerMode, type RatingValue } from '@/domain/types';
-import { Button } from '@/ui';
 import type { SpeakProps } from './CardFaces';
 import { RatingBar } from './RatingBar';
+import { ShowAnswer } from './ShowAnswer';
 import { BackRegion, RecognitionBack, RecognitionFront } from './StudyCards';
 
 export interface KindProps {
@@ -14,8 +14,12 @@ export interface KindProps {
   speech: SpeakProps;
   /** The answer side is showing (session state "flipped"). */
   revealed: boolean;
-  /** Show the answer side; `mode`: picked from choices, typed and checked, or flipped (default). */
-  onReveal: (viaKeyboard: boolean, mode?: AnswerMode) => void;
+  /**
+   * Show the answer side; `mode`: picked from choices, typed and checked, or flipped (default).
+   * False when it was a stray tap: the front stays as it is. `viaKeyboard` with 'typed' is Enter
+   * in the answer field, which is never a stray tap.
+   */
+  onReveal: (viaKeyboard: boolean, mode?: AnswerMode) => boolean;
   /**
    * v0.5.3 B6 (ADR 0071): the answer side came very late for this user and this format
    * (domain/pace.ts): a right answer then suggests Zor.
@@ -61,20 +65,10 @@ export function RecognitionStudy({
   }
   return frame(
     <RecognitionFront view={view} speech={speech} onFlip={() => onReveal(false)} />,
-    <div className="flex flex-col items-center gap-3">
-      <p className="text-ui text-fg-muted">
-        {t('study.askSelf')}
-        <span className="hidden pointer-fine:inline"> {t('study.spaceKey')}</span>
-      </p>
-      <Button
-        ref={showRef}
-        size="lg"
-        fullWidth
-        className="h-16"
-        onClick={(e) => onReveal(e.detail === 0)}
-      >
-        {t('review.showAnswer')}
-      </Button>
-    </div>,
+    <ShowAnswer
+      ref={showRef}
+      hint={t(view.note.term_type === 'contrast' ? 'study.askSelf' : 'study.askMeaning')}
+      onShow={(viaKeyboard) => onReveal(viaKeyboard)}
+    />,
   );
 }

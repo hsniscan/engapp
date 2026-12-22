@@ -18,7 +18,6 @@ export function StreakFreezeNote() {
   return (
     <HomeNote
       titleId="streak-freeze-title"
-      icon="flame"
       title={t('smart.freeze.title')}
       data-testid="streak-freeze-note"
       onClose={() =>

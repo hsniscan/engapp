@@ -36,6 +36,8 @@ test('signed in: shipped sentences arrive with a new card and are controlled on 
 
   // Back of the card: the section opens on demand.
   await page.goto('/review');
+  await expect(page.getByRole('button', { name: 'Cevabı göster' })).toBeEnabled();
+  await page.waitForTimeout(450); // a tap right after a new card is ignored (ADR 0092)
   await page.getByRole('button', { name: 'Cevabı göster' }).click();
   const back = page.getByRole('region', { name: 'Arka yüz' });
   await back.getByRole('button', { name: 'Örnek cümleler' }).click();
@@ -89,7 +91,10 @@ test('signed in: shipped sentences arrive with a new card and are controlled on 
   }
 
   // Answering still works with the section open.
-  await page.getByRole('group', { name: 'Ne kadar iyi hatırladın?' }).getByRole('button').nth(2).click();
+  await page
+    .getByRole('group', { name: 'Hatırladın mı?' })
+    .getByRole('button', { name: 'Bildim', exact: true })
+    .click();
   await expect.poll(() => backend.pushedIds('content_feedback').length, { timeout: 20_000 }).toBe(2);
 
   if (SHOTS) {

@@ -99,7 +99,7 @@ function HomeFrame({
         <ProfileButton />
       </header>
       {title && (
-        <h1 className="mb-6 px-2 font-serif text-page text-accent-text">{title}</h1>
+        <h1 className="mb-6 px-2 font-serif text-page text-ink">{title}</h1>
       )}
       {children}
     </div>
@@ -162,7 +162,7 @@ function Dashboard({ core }: { core: HomeCore }) {
               testId="home-report"
             />
           )}
-          {study.extraModes.length > 0 && !waiting && (
+          {study.extraModes.length > 0 && (
             <PlaceRow
               to="/study"
               title={t('today.otherStudy')}
@@ -258,7 +258,6 @@ function StageRuleNote() {
   return (
     <HomeNote
       titleId="stage-rule-title"
-      icon="info"
       title={t('today.ruleTitle')}
       data-testid="stage-rule-note"
       onClose={() =>
@@ -302,8 +301,6 @@ function DecksForYou({ decks }: { decks: HomeDeck[] }) {
           <ListRow
             key={d.key}
             to={`/decks/suggested/${d.key}`}
-            leadingIcon="layers"
-            leadingTone="accent"
             title={
               d.kind === 'freq'
                 ? t('today.deckFreq', { count: HOME_FREQ_SIZE })

@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addNoteWithSenses, db, ensureSettings, getCardView, setInterest, type CardView } from '@/data';
+import { addNoteWithSenses, db, ensureSettings, getCardView, setInterest, updateSettings, type CardView } from '@/data';
 import { applyLexiconExamples as storeExamples } from '@/data/sync';
 import type { LexiconExample } from '@/domain/types';
-import { CardBack } from '@/features/review/CardFaces';
 import { resetDb } from '@/test/db';
+import { StudyBack } from '@/test/studyCard';
 import { renderRoute } from '@/test/ui';
 
 const T = Date.UTC(2026, 9, 22, 9);
@@ -48,9 +48,17 @@ beforeEach(async () => {
 });
 
 describe('example sentences on the back of a card', () => {
-  it('opens on demand with context tabs; the translation waits for a tap', async () => {
+  it('shows the translation with the sentence unless the user turned that off (ADR 0094)', async () => {
+    localStorage.setItem('engapp.examples.open', '1');
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
+    expect(await screen.findByText('Gecikmeyle başa çıkmak zorunda kaldık.')).toHaveAttribute('lang', 'tr');
+    expect(screen.queryByRole('button', { name: 'Türkçesini göster' })).not.toBeInTheDocument();
+  });
+
+  it('opens on demand with context tabs; with the setting off the translation waits for a tap', async () => {
+    await updateSettings({ example_tr_visible: false }, T);
     const user = userEvent.setup();
-    renderRoute(<CardBack view={await view()} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
     const toggle = await screen.findByRole('button', { name: 'Örnek cümleler' });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
@@ -94,7 +102,7 @@ describe('example sentences on the back of a card', () => {
     ]);
     localStorage.setItem('engapp.examples.open', '1');
     const user = userEvent.setup();
-    renderRoute(<CardBack view={await view()} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
     // The model-written sentence carries no credit; the Tatoeba one names its authors.
     expect(await screen.findByText(/with stress well/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /Tatoeba/ })).not.toBeInTheDocument();
@@ -112,7 +120,7 @@ describe('example sentences on the back of a card', () => {
 
   it('orders the context tabs by the interest profile (İP7) and follows its changes', async () => {
     localStorage.setItem('engapp.examples.open', '1');
-    renderRoute(<CardBack view={await view()} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
     const tabs = await screen.findByRole('tablist', { name: 'Bağlamlar' });
     expect(within(tabs).getAllByRole('tab').map((t) => t.textContent)).toEqual(['Günlük2', 'İş1']);
     await setInterest('business', true, T);
@@ -124,7 +132,7 @@ describe('example sentences on the back of a card', () => {
   it('like is a toggle with a text label; reject hides the sentence for good', async () => {
     const user = userEvent.setup();
     localStorage.setItem('engapp.examples.open', '1');
-    renderRoute(<CardBack view={await view()} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
     const like = await screen.findByRole('button', { name: 'Beğen' });
     expect(like).toHaveAttribute('aria-pressed', 'false');
     await user.click(like);
@@ -141,7 +149,7 @@ describe('example sentences on the back of a card', () => {
   it('edits stay private and show instead of the shared sentence', async () => {
     const user = userEvent.setup();
     localStorage.setItem('engapp.examples.open', '1');
-    renderRoute(<CardBack view={await view()} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
     await user.click(await screen.findByRole('button', { name: 'Cümle için diğer işlemler' }));
     await user.click(await screen.findByRole('menuitem', { name: 'Düzenle' }));
     const box = await screen.findByRole('textbox', { name: 'Cümle' });
@@ -157,7 +165,7 @@ describe('example sentences on the back of a card', () => {
   it('a sense without shipped sentences: the card back has no empty "Örnek cümleler" (2026-11-26 #9)', async () => {
     await db.lexicon_examples.clear();
     localStorage.setItem('engapp.examples.open', '1');
-    renderRoute(<CardBack view={await view()} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view()} speech={speech} />);
     expect(await screen.findByText('başa çıkmak')).toBeInTheDocument();
     await new Promise((r) => setTimeout(r, 200));
     expect(screen.queryByText('Örnek cümleler')).not.toBeInTheDocument();
@@ -165,9 +173,17 @@ describe('example sentences on the back of a card', () => {
     expect(screen.queryByRole('button', { name: 'Yenisini üret' })).not.toBeInTheDocument();
   });
 
-  it('the back repeats the rotating sentence of the front, its translation behind a tap', async () => {
+  it('the back repeats the rotating sentence of the front with its translation in the answer field', async () => {
+    renderRoute(<StudyBack view={await view(1)} speech={speech} />);
+    expect(await screen.findByText(/We had to/)).toBeInTheDocument();
+    expect(within(screen.getByTestId('answer-field')).getByText('Gecikmeyle başa çıkmak zorunda kaldık.')).toHaveAttribute('lang', 'tr');
+    expect(screen.queryByRole('button', { name: 'Türkçesini göster' })).not.toBeInTheDocument();
+  });
+
+  it('with the setting off that translation waits for a tap', async () => {
+    await updateSettings({ example_tr_visible: false }, T);
     const user = userEvent.setup();
-    renderRoute(<CardBack view={await view(1)} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await view(1)} speech={speech} />);
     expect(await screen.findByText(/We had to/)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Türkçesini göster' }));
     expect(screen.getByText('Gecikmeyle başa çıkmak zorunda kaldık.')).toBeInTheDocument();

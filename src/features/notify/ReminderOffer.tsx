@@ -93,7 +93,6 @@ export function ReminderOffer({
   return (
     <HomeNote
       titleId="reminder-offer-title"
-      icon="bell"
       data-testid="reminder-offer"
       title={t('reminderOffer.title')}
       actions={

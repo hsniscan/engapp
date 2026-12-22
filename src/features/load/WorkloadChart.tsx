@@ -8,30 +8,29 @@ import { useTranslation } from 'react-i18next';
 import type { WorkloadView } from '@/data';
 import { averagePerDay } from '@/domain/forecast';
 import { formatDayLong } from '@/features/stats/format';
-import { BarChart, Button, Card, cn, SectionHeader, Skeleton } from '@/ui';
+import { KeySection } from '@/features/stats/KeySection';
+import { BarChart, Button, cn, Skeleton } from '@/ui';
 import { useWorkload } from './useWorkload';
 
 export function WorkloadSection() {
   const { t } = useTranslation();
   const view = useWorkload();
   return (
-    <section aria-labelledby="workload-title">
-      <SectionHeader
-        id="workload-title"
-        title={t('load.forecastTitle')}
-        description={t('load.forecastSubtitle')}
-      />
-      <Card>
-        {view ? (
-          <WorkloadChart view={view} />
-        ) : (
-          <div aria-busy="true">
-            <span className="sr-only">{t('load.forecastLoading')}</span>
-            <Skeleton className="h-44 w-full" />
-          </div>
-        )}
-      </Card>
-    </section>
+    <KeySection
+      id="workload-title"
+      title={t('load.forecastTitle')}
+      value={view ? averagePerDay(view.totals) : undefined}
+      unit={t('load.forecastUnit')}
+    >
+      {view ? (
+        <WorkloadChart view={view} />
+      ) : (
+        <div aria-busy="true">
+          <span className="sr-only">{t('load.forecastLoading')}</span>
+          <Skeleton className="h-44 w-full" />
+        </div>
+      )}
+    </KeySection>
   );
 }
 
@@ -44,7 +43,6 @@ export function WorkloadChart({ view }: { view: WorkloadView }) {
   const listId = useId();
   const counts = view.totals.map((x) => Math.round(x));
   const over = counts.filter((c) => c > view.capacity).length;
-  const avg = averagePerDay(view.totals);
   let peak = 0;
   counts.forEach((c, i) => {
     if (c > counts[peak]!) peak = i;
@@ -60,9 +58,8 @@ export function WorkloadChart({ view }: { view: WorkloadView }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-ui text-fg">
+      <p className="-mt-4 text-ui text-fg-muted">
         {t('load.forecastSummary', {
-          avg,
           // Mid-sentence: "En yoğun gün yarın".
           peakDay: peak <= 1 ? longDay(peak).toLocaleLowerCase('tr') : longDay(peak),
           peak: counts[peak],
@@ -85,15 +82,17 @@ export function WorkloadChart({ view }: { view: WorkloadView }) {
           highlight: i === 0,
         }))}
       />
-      <p className="flex items-center gap-2 text-meta text-fg-muted">
-        <span aria-hidden="true" className="w-4 border-t-2 border-dashed border-border-strong" />
-        {t('load.forecastCapacity', { cards: view.capacity, min: view.capacityMin })}
-      </p>
-      <div className="flex flex-col gap-2 border-t border-border pt-3">
+      {view.capacity <= Math.max(...counts, 5, Math.round(view.capacity * 0.25)) ? (
+        <p className="flex items-center gap-2 text-meta text-fg-muted">
+          <span aria-hidden="true" className="w-4 border-t-2 border-dashed border-border-strong" />
+          {t('load.forecastCapacity', { cards: view.capacity, min: view.capacityMin })}
+        </p>
+      ) : null}
+      <div className="flex flex-col gap-2">
         <Button
           variant="ghost"
           size="sm"
-          className="-mx-2 self-start text-accent-text"
+          className="-mx-3.5 self-start text-accent-text"
           trailingIcon={listOpen ? 'chevron-up' : 'chevron-down'}
           aria-expanded={listOpen}
           aria-controls={listId}
@@ -101,6 +100,12 @@ export function WorkloadChart({ view }: { view: WorkloadView }) {
         >
           {t('load.forecastTable')}
         </Button>
+        {listOpen && (
+          <p className="text-meta text-fg-muted">
+            {t('load.forecastCapacity', { cards: view.capacity, min: view.capacityMin })}{' '}
+            {t('load.forecastNote')}
+          </p>
+        )}
         {listOpen && (
           <table id={listId} className="w-full text-left text-meta">
             <caption className="sr-only">{t('load.forecastTable')}</caption>
@@ -137,7 +142,6 @@ export function WorkloadChart({ view }: { view: WorkloadView }) {
           </table>
         )}
       </div>
-      <p className="text-caption font-normal text-fg-muted">{t('load.forecastNote')}</p>
     </div>
   );
 }

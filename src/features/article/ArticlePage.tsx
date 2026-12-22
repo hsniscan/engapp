@@ -49,7 +49,7 @@ export function ArticlePage() {
     );
   return (
     <AddFlowPage title={t('article.pageTitle')} description={t('article.pageLead')}>
-      <form id={formId} onSubmit={submit} className="mb-6 flex flex-col gap-3" noValidate>
+      <form id={formId} onSubmit={submit} className="mb-8 flex flex-col gap-4" noValidate>
         <TextField
           label={t('article.urlLabel')}
           type="url"
@@ -65,21 +65,20 @@ export function ArticlePage() {
             setInvalid(false);
           }}
           error={invalid ? t('article.urlInvalid') : undefined}
-          leadingIcon="link"
           data-testid="article-url"
         />
-        <div>
+        <div className="flex flex-col">
           <Button
             type="submit"
             size="lg"
+            fullWidth
             variant={url ? 'secondary' : 'primary'}
-            leadingIcon="arrow-right"
             data-testid="article-submit"
           >
             {t('article.fetch')}
           </Button>
         </div>
-        <p className="text-meta text-fg-muted">{t('article.privacy')}</p>
+        <p className="px-2 text-ui text-fg-muted">{t('article.privacy')}</p>
       </form>
       {url && auth.status === 'signed_in' && <ArticleFetch key={url} url={url} />}
     </AddFlowPage>

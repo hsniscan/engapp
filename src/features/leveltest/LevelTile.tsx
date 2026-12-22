@@ -5,17 +5,8 @@ import { Link } from 'react-router';
 import type { LevelOverview } from '@/data';
 import { LEVELS, levelIndex } from '@/domain/levelTest';
 import type { CefrLevel } from '@/domain/types';
-import {
-  Badge,
-  buttonClasses,
-  Card,
-  cn,
-  Icon,
-  ListGroup,
-  ListRow,
-  ProgressBar,
-  Skeleton,
-} from '@/ui';
+import { KeySection, QuietDetails } from '@/features/stats/KeySection';
+import { buttonClasses, cn, ListGroup, ListRow, Skeleton } from '@/ui';
 import { pct, useLevelOverview, useOfferVisible } from './levelText';
 
 const THRESHOLD = 0.8;
@@ -52,14 +43,14 @@ export function LevelLadder({
             <span
               aria-hidden="true"
               className={cn(
-                'relative w-full overflow-hidden rounded-sm bg-surface-sunken',
+                'relative w-full overflow-hidden rounded-sm bg-field',
                 size === 'md' ? 'h-14' : 'h-14 sm:h-32',
               )}
             >
               <span
                 className={cn(
                   'absolute inset-x-0 bottom-0 rounded-t-xs transition-[height] duration-(--duration-large) ease-standard motion-reduce:transition-none',
-                  i <= own ? 'bg-accent' : 'bg-accent/40',
+                  i <= own ? 'bg-chart-bar' : 'bg-chart-bar-muted',
                 )}
                 style={{ height: `${r * 100}%` }}
               />
@@ -91,23 +82,20 @@ const flatRatios = (o: LevelOverview) =>
 function LevelCta({ className }: { className?: string }) {
   const { t } = useTranslation();
   return (
-    <Card
-      as="section"
-      aria-labelledby="level-cta-title"
-      className={cn('flex flex-col gap-4', className)}
-      data-testid="level-cta"
+    <KeySection
+      id="level-cta-title"
+      testId="level-cta"
+      title={t('level.ctaTitle')}
+      note={t('level.ctaBody')}
+      className={className}
     >
-      <div className="flex flex-col gap-1">
-        <h2 id="level-cta-title" className="text-title font-semibold text-fg">
-          {t('level.ctaTitle')}
-        </h2>
-        <p className="text-ui text-fg-muted">{t('level.ctaBody')}</p>
-      </div>
-      <Link to="/level-test" className={buttonClasses({ variant: 'secondary', fullWidth: true })}>
+      <Link
+        to="/level-test"
+        className={buttonClasses({ variant: 'secondary', className: 'self-start' })}
+      >
         {t('level.ctaAction')}
-        <Icon name="chevron-right" size={18} />
       </Link>
-    </Card>
+    </KeySection>
   );
 }
 
@@ -128,10 +116,10 @@ export function LevelTile({
   const offered = useOfferVisible();
   if (!overview) {
     return (
-      <Card className={className} aria-busy="true">
+      <div className={cn('px-2', className)} aria-busy="true">
         <Skeleton className="h-8 w-40" />
         <Skeleton className="mt-5 h-14 w-full" />
-      </Card>
+      </div>
     );
   }
   // While the home screen offers the test, a second invitation would only repeat it.
@@ -143,7 +131,6 @@ export function LevelTile({
         <ListGroup>
           <ListRow
             to="/level-test"
-            leadingIcon="chart"
             title={t('level.measureRow')}
             description={t('level.measureRowHint')}
           />
@@ -166,35 +153,20 @@ function LevelSummary({ overview: o, className }: { overview: LevelOverview; cla
         ? t('level.reachedNext', { next })
         : t('level.nextShare', { next, pct: pct(nextRatio) });
   return (
-    <Card
-      as="section"
-      aria-labelledby="level-tile-title"
-      className={cn('flex flex-col', className)}
-      data-testid="level-tile"
+    <KeySection
+      id="level-tile-title"
+      testId="level-tile"
+      title={t('level.tileTitle')}
+      value={o.level}
+      note={<span data-testid="level-next">{nextLine}</span>}
+      className={className}
     >
-      <div className="flex items-baseline justify-between gap-3">
-        <h2 id="level-tile-title" className="text-title font-semibold text-fg">
-          {t('level.tileTitle')}
-        </h2>
-        <Badge tone="accent">{o.level}</Badge>
-      </div>
-      <LevelLadder level={o.level} ratios={ratios} className="mt-5" />
-      <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <span className="text-ui font-medium text-fg" data-testid="level-next">
-            {nextLine}
-          </span>
-          {next && nextRatio !== null && (
-            <span className="tabular text-meta text-fg-muted">%{pct(nextRatio)} / %80</span>
-          )}
-        </div>
-        {next && nextRatio !== null && (
-          <>
-            <ProgressBar value={Math.min(1, nextRatio / THRESHOLD) * 100} label={nextLine} />
-            <p className="text-meta text-fg-muted">{t('level.updateHint')}</p>
-          </>
-        )}
-      </div>
-    </Card>
+      <LevelLadder level={o.level} ratios={ratios} />
+      {next && nextRatio !== null && (
+        <QuietDetails label={t('level.howTitle')}>
+          <p>{t('level.updateHint')}</p>
+        </QuietDetails>
+      )}
+    </KeySection>
   );
 }

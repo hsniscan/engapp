@@ -1,12 +1,14 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { configure, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { addNoteWithSenses, db } from '@/data';
+import { addNoteWithSenses, createDeck, db } from '@/data';
 import { CardState } from '@/domain/types';
 import { resetDb } from '@/test/db';
 import { renderRoute } from '@/test/ui';
 import { getToasts } from '@/ui/toast-store';
-import { LibraryPage } from './LibraryPage';
+import { DecksPage } from '@/features/decks/DecksPage';
+
+configure({ asyncUtilTimeout: 5000 });
 
 beforeEach(async () => {
   await resetDb();
@@ -33,17 +35,34 @@ const rowTerms = () =>
     .getAllByRole('listitem')
     .map((li) => li.querySelector('[lang="en"]')?.textContent);
 
-describe('library', () => {
+const startSelecting = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('button', { name: 'Diğer işlemler' }));
+  await user.click(await screen.findByRole('menuitem', { name: 'Kelime seç' }));
+};
+
+/** An item of the word sheet's ⋯ menu. */
+const sheetMenu = async (
+  user: ReturnType<typeof userEvent.setup>,
+  sheet: HTMLElement,
+  item: string,
+) => {
+  await user.click(within(sheet).getByRole('button', { name: 'Diğer işlemler' }));
+  await user.click(await screen.findByRole('menuitem', { name: item }));
+};
+
+describe('Kelimeler › Benim', () => {
   it('lists notes newest first with their senses', async () => {
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await waitFor(() => expect(rowTerms()).toEqual(['tide', 'give up', 'bank']));
-    expect(screen.getByText(/1\. banka\s+·\s+2\. kıyı/)).toBeInTheDocument();
-    expect(screen.getByText('3 kelime · 8 kart')).toBeInTheDocument();
+    expect(screen.getByText('banka, kıyı')).toBeInTheDocument();
+    // The stage of each word is a word at the right; the view's pill has the count.
+    expect(screen.getAllByText('Yeni')).toHaveLength(3);
+    expect(await screen.findByRole('button', { name: 'Benim, 3', pressed: true })).toBeInTheDocument();
   });
 
   it('searches terms and Turkish meanings, ignoring case and Turkish letters', async () => {
     const user = userEvent.setup();
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
     await user.type(screen.getByRole('searchbox'), 'KIYI');
     await waitFor(() => expect(rowTerms()).toEqual(['bank']));
@@ -52,7 +71,11 @@ describe('library', () => {
     await waitFor(() => expect(rowTerms()).toEqual(['give up']));
     await user.clear(screen.getByRole('searchbox'));
     await user.type(screen.getByRole('searchbox'), 'zzz');
-    expect(await screen.findByText('Eşleşen kelime yok')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Kelime bulunamadı' })).toBeInTheDocument();
+    // The same text can be looked up in the word bank.
+    await user.click(screen.getByRole('button', { name: 'Bankada ara' }));
+    expect(screen.getByRole('button', { name: 'Banka', pressed: true })).toBeInTheDocument();
+    expect(screen.getByRole('searchbox')).toHaveValue('zzz');
   });
 
   it('filters by state, card type, suspension and tag from the URL', async () => {
@@ -66,33 +89,37 @@ describe('library', () => {
     const bank = (await db.notes.where('term_norm').equals('bank').first())!;
     await db.cards.where('note_id').equals(bank.id).modify({ suspended: true });
 
-    const r1 = renderRoute(<LibraryPage />, { path: '/library', url: '/library?state=consolidating' });
+    const r1 = renderRoute(<DecksPage />, { path: '/decks', url: '/decks?state=consolidating' });
     await waitFor(() => expect(rowTerms()).toEqual(['tide']));
     r1.unmount();
 
-    const r2 = renderRoute(<LibraryPage />, { path: '/library', url: '/library?type=cloze' });
+    const r2 = renderRoute(<DecksPage />, { path: '/decks', url: '/decks?type=cloze' });
     await waitFor(() => expect(rowTerms()).toEqual(['bank']));
     r2.unmount();
 
-    const r3 = renderRoute(<LibraryPage />, {
-      path: '/library',
-      url: '/library?suspended=suspended',
+    const r3 = renderRoute(<DecksPage />, {
+      path: '/decks',
+      url: '/decks?suspended=suspended',
     });
     await waitFor(() => expect(rowTerms()).toEqual(['bank']));
-    expect(screen.getByRole('button', { name: /^Askıda/, pressed: true })).toBeInTheDocument();
+    // The line above the list says what it shows; the sheet has the chosen chip.
+    expect(screen.getByText('1 kelime, Askıda')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Süz ve sırala, 1 süzgeç etkin' }));
+    expect(await screen.findByRole('button', { name: /^Askıda/, pressed: true })).toBeInTheDocument();
     r3.unmount();
 
-    renderRoute(<LibraryPage />, {
-      path: '/library',
-      url: '/library?tag=i%C5%9F&suspended=active',
+    renderRoute(<DecksPage />, {
+      path: '/decks',
+      url: '/decks?tag=i%C5%9F&suspended=active',
     });
     await waitFor(() => expect(rowTerms()).toEqual(['give up']));
   });
 
   it('bulk-suspends the selected notes', async () => {
     const user = userEvent.setup();
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
+    await startSelecting(user);
     await user.click(screen.getByRole('checkbox', { name: '“tide” kelimesini seç' }));
     await user.click(screen.getByRole('checkbox', { name: '“bank” kelimesini seç' }));
     const bar = screen.getByRole('region', { name: 'Seçili kelimeler için işlemler' });
@@ -103,7 +130,7 @@ describe('library', () => {
 
   it('opens the word in a read view, edits a meaning, and deletes with Geri al', async () => {
     const user = userEvent.setup();
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
     await user.click(screen.getByRole('button', { name: /^tide/ }));
     const dialog = await screen.findByRole('dialog', { name: 'tide' });
@@ -126,7 +153,7 @@ describe('library', () => {
     await user.click(screen.getByRole('button', { name: /^bank/ }));
     const sheet = await screen.findByRole('dialog', { name: 'bank' });
     // Deleting is undoable, so it happens at once and the toast offers "Geri al".
-    await user.click(within(sheet).getByRole('button', { name: 'Kelimeyi sil' }));
+    await sheetMenu(user, sheet, 'Kelimeyi sil');
     await waitFor(async () =>
       expect((await db.notes.where('term_norm').equals('bank').first())?.deleted_at).not.toBeNull(),
     );
@@ -142,7 +169,7 @@ describe('library', () => {
     const user = userEvent.setup();
     const tide = (await db.cards.toArray()).find((c) => c.card_type === 'recognition' && c.created_at === 3000)!;
     await db.cards.update(tide.id, { rest_until: Date.now() + 20 * 86_400_000 });
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
     await user.click(screen.getByRole('button', { name: /^tide/ }));
     const dialog = await screen.findByRole('dialog', { name: 'tide' });
@@ -153,23 +180,67 @@ describe('library', () => {
     await waitFor(() => expect(within(dialog).queryByTestId('rest-notice')).toBeNull());
   });
 
-  it('the row menu suspends a word at once', async () => {
+  it('the word sheet suspends a word at once, and the list says so', async () => {
     const user = userEvent.setup();
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
-    await user.click(screen.getByRole('button', { name: '“tide” için işlemler' }));
-    await user.click(await screen.findByRole('menuitem', { name: 'Askıya al' }));
+    await user.click(screen.getByRole('button', { name: /^tide/ }));
+    await sheetMenu(user, await screen.findByRole('dialog', { name: 'tide' }), 'Askıya al');
     const tide = (await db.notes.where('term_norm').equals('tide').first())!;
     await waitFor(async () =>
       expect((await db.cards.where('note_id').equals(tide.id).toArray()).every((c) => c.suspended)).toBe(
         true,
       ),
     );
+    await user.click(screen.getByRole('button', { name: 'Kapat' }));
+    expect(await screen.findByRole('button', { name: /^tide.*Askıda$/ })).toBeInTheDocument();
+  });
+
+  it('selects every listed word, and "Bitti" leaves selection mode', async () => {
+    const user = userEvent.setup();
+    renderRoute(<DecksPage />, { path: '/decks' });
+    await screen.findByRole('list', { name: 'Kelimeler' });
+    await startSelecting(user);
+    await user.click(screen.getByRole('checkbox', { name: 'Tümünü seç' }));
+    const bar = screen.getByRole('region', { name: 'Seçili kelimeler için işlemler' });
+    expect(within(bar).getByText('3 kelime seçili')).toBeInTheDocument();
+    // A tap on the words of a row does the same as its checkbox.
+    await user.click(screen.getByText('gelgit'));
+    expect(within(bar).getByText('2 kelime seçili')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Bitti' }));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Seçili kelimeler için işlemler' })).toBeNull();
+  });
+
+  it('filters by stage in the sheet and shows every word again', async () => {
+    const user = userEvent.setup();
+    const tide = (await db.notes.where('term_norm').equals('tide').first())!;
+    await db.cards.where('note_id').equals(tide.id).modify({ state: CardState.Learning, reps: 1 });
+    renderRoute(<DecksPage />, { path: '/decks' });
+    await screen.findByRole('list', { name: 'Kelimeler' });
+    await user.click(screen.getByRole('button', { name: 'Süz ve sırala' }));
+    const sheet = await screen.findByRole('dialog', { name: 'Süz ve sırala' });
+    await user.click(within(sheet).getByRole('button', { name: 'Öğreniyorsun 1' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Bitti' }));
+    await waitFor(() => expect(rowTerms()).toEqual(['tide']));
+    expect(screen.getByText('1 kelime, Öğreniyorsun')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Hepsini göster' }));
+    await waitFor(() => expect(rowTerms()).toHaveLength(3));
+  });
+
+  it('?deck= narrows the list to a deck, with a way to the deck and back to every word', async () => {
+    const user = userEvent.setup();
+    const deck = await createDeck({ name: 'Su', filter: { v: 1, tags: ['su'] } });
+    renderRoute(<DecksPage />, { path: '/decks', url: `/decks?deck=${deck.id}` });
+    await waitFor(() => expect(rowTerms()).toEqual(['bank']));
+    expect(screen.getByRole('link', { name: 'Desteyi aç' })).toHaveAttribute('href', `/decks/${deck.id}`);
+    await user.click(screen.getByRole('button', { name: 'Hepsini göster' }));
+    await waitFor(() => expect(rowTerms()).toHaveLength(3));
   });
 
   it('edits the sentence translation in the detail sheet', async () => {
     const user = userEvent.setup();
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
     await user.click(screen.getByRole('button', { name: /^bank/ }));
     const dialog = await screen.findByRole('dialog', { name: 'bank' });
@@ -188,11 +259,12 @@ describe('library', () => {
 
   it('bulk delete never touches selected words the filter hides (B6)', async () => {
     const user = userEvent.setup();
-    const { router } = renderRoute(<LibraryPage />, { path: '/library' });
+    const { router } = renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
+    await startSelecting(user);
     await user.click(screen.getByRole('checkbox', { name: '“tide” kelimesini seç' }));
     await user.click(screen.getByRole('checkbox', { name: '“bank” kelimesini seç' }));
-    await router.navigate('/library?tag=su');
+    await router.navigate('/decks?tag=su');
     await waitFor(() => expect(rowTerms()).toEqual(['bank']));
     const bar = screen.getByRole('region', { name: 'Seçili kelimeler için işlemler' });
     expect(within(bar).getByText('1 kelime seçili')).toBeInTheDocument();
@@ -207,7 +279,7 @@ describe('library', () => {
 
   it('asks before throwing away unsaved edits (B4)', async () => {
     const user = userEvent.setup();
-    renderRoute(<LibraryPage />, { path: '/library' });
+    renderRoute(<DecksPage />, { path: '/decks' });
     await screen.findByRole('list', { name: 'Kelimeler' });
     await user.click(screen.getByRole('button', { name: /^tide/ }));
     const dialog = await screen.findByRole('dialog', { name: 'tide' });

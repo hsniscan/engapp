@@ -6,7 +6,16 @@ import { useTranslation } from 'react-i18next';
 import { listKnownTerms, logError, markKnown, unmarkKnown } from '@/data';
 import { normalizeTerm } from '@/domain/normalize';
 import type { KnownTerm } from '@/domain/types';
-import { Button, EmptyState, ListGroup, ListRow, PageFrame, Skeleton, TextField, toast } from '@/ui';
+import {
+  Button,
+  EmptyState,
+  ListGroup,
+  ListRow,
+  PageFrame,
+  Skeleton,
+  TextField,
+  toast,
+} from '@/ui';
 
 export function KnownWordsPage() {
   const { t } = useTranslation();
@@ -52,7 +61,6 @@ export function KnownWordsPage() {
         toast({ title: t('knownWords.failed'), tone: 'danger' });
       });
   };
-
 
   return (
     <PageFrame
@@ -105,6 +113,7 @@ export function KnownWordsPage() {
               />
             ) : (
               <ListGroup
+                plain
                 label={t('knownWords.count', { count: words.length })}
                 data-testid="known-words"
               >

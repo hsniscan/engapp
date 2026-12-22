@@ -137,6 +137,8 @@ describe('ReaderPage', () => {
     // The word now shows as a card not studied yet.
     await user.keyboard('{Escape}');
     await waitFor(() => expect(word('serendipity')).toHaveAttribute('data-mark', 'fresh'));
+    // Escape gives the focus back to the word, so the keyboard goes on from there.
+    await waitFor(() => expect(word('serendipity')).toHaveFocus());
   });
 
   it('selects a phrase by growing the selection', async () => {
@@ -146,10 +148,71 @@ describe('ReaderPage', () => {
     await screen.findByTestId('reader-coverage');
     await user.click(word('walk'));
     const sheet = await screen.findByRole('dialog');
+    // Growing the selection is behind "Daha fazla", which stays open for the next word.
+    expect(within(sheet).queryByRole('button', { name: 'Sonrakiyle →' })).toBeNull();
+    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
     await user.click(within(sheet).getByRole('button', { name: 'Sonrakiyle →' }));
     await waitFor(() =>
       expect(screen.getByRole('dialog', { name: 'walk my' })).toBeInTheDocument(),
     );
+    expect(
+      within(screen.getByRole('dialog')).getByRole('button', { name: 'Daha az' }),
+    ).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  it('the top holds close, "Diğer" and listen only; the settings are in the menu', async () => {
+    const user = userEvent.setup();
+    const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
+    openReader(id);
+    const bar = (await screen.findByTestId('reader-listen')).closest('header')!;
+    await screen.findByTestId('reader-coverage');
+    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Okuyucuyu kapat',
+      'Diğer',
+      'Dinleyerek oku',
+    ]);
+    await user.click(within(bar).getByRole('button', { name: 'Diğer' }));
+    // A pasted text has no Turkish to show.
+    expect(screen.queryByRole('menuitem', { name: 'Türkçesini göster' })).toBeNull();
+    await user.click(await screen.findByRole('menuitem', { name: 'Okuma ayarları' }));
+    expect(await screen.findByRole('dialog', { name: 'Okuma ayarları' })).toBeInTheDocument();
+  });
+
+  it('several meanings: the first is shown, another can be put on the card', async () => {
+    const user = userEvent.setup();
+    await applyWordBankPage([
+      {
+        lemma_norm: 'cope',
+        pos: 'noun',
+        lemma: 'cope',
+        cefr: 'C2',
+        list_source: 'octanove',
+        zipf: 3.1,
+        lexicon_term_id: null,
+        senses: ['başa çıkmak', 'pelerin'].map((meaning_tr) => ({
+          meaning_tr,
+          example_en: 'An example.',
+          example_tr: 'Bir örnek.',
+          sense_id: null,
+        })),
+        retired: false,
+        server_seq: 2,
+      },
+    ]);
+    const id = await saveText({ kind: 'paste', title: 'A walk', body: BODY });
+    openReader(id);
+    await screen.findByTestId('reader-coverage');
+    await user.click(word('cope'));
+    const sheet = await screen.findByRole('dialog', { name: 'cope' });
+    expect(await within(sheet).findByText('başa çıkmak')).toBeInTheDocument();
+    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
+    const choices = within(sheet).getByRole('list', { name: 'Karta girecek anlam' });
+    await user.click(within(choices).getByRole('button', { name: /pelerin/ }));
+    await user.click(within(sheet).getByRole('button', { name: 'Kartlarıma ekle' }));
+    await within(sheet).findByText('Bu kelime kartlarında var.');
+    const note = (await db.notes.toArray()).find((n) => n.term_norm === 'cope')!;
+    const senses = await db.senses.where('note_id').equals(note.id).toArray();
+    expect(senses.map((s) => s.meaning_tr)).toEqual(['pelerin']);
   });
 
   it('finishing, "zordu" and reading again', async () => {
@@ -185,7 +248,9 @@ describe('ReaderPage', () => {
     await user.click(within(group).getByRole('button', { name: 'Uygundu' }));
     await waitFor(async () => expect((await getText(id))!.feedback).toBe('ok'));
     expect((await db.settings.get('settings'))!.reading_offset).toBe(0);
-    expect(within(group).getByRole('button', { name: 'Uygundu' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() =>
+      expect(within(group).getByRole('button', { name: 'Uygundu' })).toHaveAttribute('aria-pressed', 'true'),
+    );
     expect(await screen.findByText('Teşekkürler. Okuma zorluğun böyle kalacak.')).toBeInTheDocument();
     // Tapping the chosen answer again takes it back.
     await user.click(within(group).getByRole('button', { name: 'Uygundu' }));
@@ -255,7 +320,8 @@ describe('library texts in the reader', () => {
     expect(screen.queryByText('Bu metnin içeriği henüz bu cihazda yok.')).toBeNull();
     await waitFor(async () => expect((await getText(id))!.body).toBe(GRADED_BODY));
 
-    await user.click(screen.getByTestId('reader-translate'));
+    await user.click(screen.getByRole('button', { name: 'Diğer' }));
+    await user.click(await screen.findByRole('menuitem', { name: 'Türkçesini göster' }));
     const tr = screen.getAllByTestId('reader-translation');
     expect(tr.map((p) => p.textContent)).toEqual([
       'Tren geç kaldı. İstasyonda bekledik.',
@@ -265,6 +331,7 @@ describe('library texts in the reader', () => {
     // A tapped word's sheet offers its sentence's Turkish.
     await user.click(word('station'));
     const sheet = await screen.findByRole('dialog');
+    await user.click(within(sheet).getByRole('button', { name: 'Daha fazla' }));
     await user.click(within(sheet).getByRole('button', { name: 'Cümlenin Türkçesini göster' }));
     expect(within(sheet).getByTestId('reader-sentence-tr')).toHaveTextContent(
       'İstasyonda bekledik.',
@@ -504,6 +571,7 @@ describe('the lists of Oku and the line to read on Bugün', () => {
   });
 
   it('a library text I opened is listed once, as "%x okundu"', async () => {
+    const user = userEvent.setup();
     await seedGraded();
     const id = await saveText({
       kind: 'graded',
@@ -516,6 +584,9 @@ describe('the lists of Oku and the line to read on Bugün', () => {
     const mine = await screen.findByTestId('my-texts');
     const link = within(mine).getByRole('link', { name: /The Late Train/ });
     expect(link).toHaveTextContent(/Kitaplık · %\d+ okundu/);
+    // The whole library is closed until asked for.
+    expect(screen.queryByRole('list', { name: 'Metinler' })).toBeNull();
+    await user.click(await screen.findByRole('button', { name: /^Bütün metinler/ }));
     const library = await screen.findByRole('list', { name: 'Metinler' });
     await waitFor(() => expect(within(library).getAllByRole('listitem')).toHaveLength(1));
     expect(library).toHaveTextContent('Another Day');

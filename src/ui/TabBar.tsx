@@ -37,7 +37,7 @@ export function TabBar({ isActive, onAdd, addOpen, addSection }: TabBarProps) {
                     'flex min-w-0 flex-1 items-center justify-center rounded-full px-2 text-[min(0.9375rem,17px)] font-semibold whitespace-nowrap',
                     'transition-colors duration-(--duration-micro)',
                     isActive(item)
-                      ? 'bg-surface-raised text-accent-text shadow-sm'
+                      ? 'bg-tab-current text-accent-text dark:text-fg shadow-sm'
                       : 'text-fg-muted hover:text-fg',
                   )}
                 >
@@ -135,7 +135,7 @@ export function SideRail({ isActive, onAdd, addOpen, addSection, syncSlot }: Sid
                     'lg:min-h-11 lg:flex-row lg:justify-start lg:gap-3 lg:px-3 lg:text-ui',
                     'transition-colors duration-(--duration-micro)',
                     isActive(item)
-                      ? 'bg-selected font-semibold text-fg'
+                      ? 'bg-accent-soft font-semibold text-accent-text'
                       : 'text-fg-muted hover:bg-hover hover:text-fg',
                   )}
                 >

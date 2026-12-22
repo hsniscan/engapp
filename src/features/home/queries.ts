@@ -13,6 +13,7 @@ import {
   isValidTimeZone,
 } from '@/domain/day';
 import { availableAt } from '@/domain/leech';
+import { isStudiable } from '@/domain/queue';
 import type { StreakSummary } from '@/domain/streak';
 import { type Card, CardState, type CardType, type Millis, type Settings } from '@/domain/types';
 
@@ -27,7 +28,7 @@ export function cfgOf(s: Pick<Settings, 'timezone' | 'day_start_hour'>): DayConf
 
 // A resting card (rest_until, ADR 0071) stays studiable here, but every due comparison uses
 // availableAt: it comes back when its rest ends, not at its short relearning due.
-const studiable = (c: Card) => c.deleted_at === null && !c.suspended && c.unlocked;
+const studiable = (c: Card) => isStudiable(c);
 
 /** When the next card is waiting, once today's queue is empty. */
 export type NextDue =

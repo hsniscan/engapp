@@ -53,16 +53,16 @@ import {
   Button,
   buttonClasses,
   Card,
+  Chip,
   cn,
+  DropdownMenu,
   EmptyState,
-  Eyebrow,
   IconButton,
   Sheet,
   Skeleton,
   ThemeSwitcher,
   toast,
 } from '@/ui';
-import { useTextKindLabel } from './kindLabel';
 import { MARK_CLASS } from './marks';
 import { NewWordsSheet, type NewWordItem } from './NewWordsSheet';
 import { ReaderBody, type Selection } from './ReaderBody';
@@ -132,10 +132,9 @@ function LibraryRedirect({ id }: { id: string }) {
   if (state === 'opening') return <ReaderSkeleton />;
   return (
     <>
-      <TopBar title="" />
-      <div className="mx-auto max-w-(--page-reading) px-4 pt-10 sm:px-6">
+      <TopBar />
+      <div className="mx-auto max-w-(--page-reading) px-5 pt-6 sm:px-6">
         <EmptyState
-          tone="card"
           icon="sync-offline"
           title={t('reader.graded.unavailableTitle')}
           description={t('reader.graded.offline')}
@@ -173,7 +172,11 @@ function useReaderKnowledge(): ReaderKnowledge | null {
   return k;
 }
 
-function TopBar({ title, children }: { title: string; children?: React.ReactNode }) {
+/**
+ * Two round buttons, close on the left and listen on the right, with one quiet "Diğer" menu
+ * beside listen (ADR 0092). No title and no line: the text is the page.
+ */
+function TopBar({ children }: { children?: React.ReactNode }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   // Back where the user came from (Bugün, Oku, the add sheet); a direct link goes to Oku.
@@ -183,30 +186,31 @@ function TopBar({ title, children }: { title: string; children?: React.ReactNode
     else void navigate(READER_EXIT);
   };
   return (
-    <header className="safe-top sticky top-0 z-20 border-b border-border bg-canvas/95 backdrop-blur-md">
-      <div className="mx-auto flex h-14 max-w-(--page-reading) items-center gap-1 px-2">
-        <IconButton icon="arrow-left" label={t('reader.close')} onClick={close} />
-        <p
-          lang="en"
-          className="min-w-0 flex-1 truncate px-1 text-center text-ui font-semibold text-fg"
-        >
-          {title}
-        </p>
-        {children ?? <span aria-hidden="true" className="size-11 shrink-0" />}
+    <header className="safe-top sticky top-0 z-20 bg-canvas/95 backdrop-blur-md">
+      <div className="mx-auto flex h-16 max-w-(--page-reading) items-center gap-1 px-4 sm:px-6">
+        <IconButton
+          icon="x"
+          variant="secondary"
+          label={t('reader.close')}
+          tooltip={false}
+          onClick={close}
+          className="mr-auto"
+        />
+        {children}
       </div>
     </header>
   );
 }
 
-function ReaderSkeleton({ title = '' }: { title?: string }) {
+function ReaderSkeleton() {
   const { t } = useTranslation();
   return (
     <>
-      <TopBar title={title} />
-      <div className="mx-auto max-w-(--page-reading) px-5 pt-8" aria-busy="true">
+      <TopBar />
+      <div className="mx-auto max-w-(--page-reading) px-7 pt-5 sm:px-6" aria-busy="true">
         <span className="sr-only">{t('reader.loading')}</span>
-        <Skeleton className="mb-3 h-3 w-40" />
-        <Skeleton className="mb-8 h-7 w-2/3" />
+        <Skeleton className="mb-4 h-10 w-2/3" />
+        <Skeleton className="mb-8 h-4 w-40" />
         <Skeleton lines={10} />
       </div>
     </>
@@ -217,9 +221,9 @@ function NotFound() {
   const { t } = useTranslation();
   return (
     <>
-      <TopBar title="" />
+      <TopBar />
       <h1 className="sr-only">{t('reader.notFound.title')}</h1>
-      <div className="mx-auto max-w-(--page-reading) px-4 pt-10 sm:px-6">
+      <div className="mx-auto max-w-(--page-reading) px-5 pt-6 sm:px-6">
         <EmptyState
           icon="file"
           title={t('reader.notFound.title')}
@@ -293,13 +297,12 @@ function GradedReader({ text }: { text: ReaderText }) {
     return <Reader text={{ ...text, body: state.body }} graded={state.extras} />;
   // Not on the device yet but read before: the stored text, without its Turkish and audio.
   if (text.body.trim()) return <Reader text={text} graded={null} />;
-  if (state.status === 'loading') return <ReaderSkeleton title={text.title} />;
+  if (state.status === 'loading') return <ReaderSkeleton />;
   return (
     <>
-      <TopBar title={text.title} />
-      <div className="mx-auto max-w-(--page-reading) px-4 pt-10 sm:px-6">
+      <TopBar />
+      <div className="mx-auto max-w-(--page-reading) px-5 pt-6 sm:px-6">
         <EmptyState
-          tone="card"
           icon={state.reason === 'offline' ? 'sync-offline' : 'file'}
           title={t('reader.graded.unavailableTitle')}
           description={t(`reader.graded.${state.reason === 'offline' ? 'offline' : 'missing'}`)}
@@ -580,6 +583,13 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   }, []);
   const closeSheet = useCallback(() => {
     if (Date.now() - pressedWord.current < 600) return;
+    // The sheet is not modal, so nothing gives the focus back: return it to the word, or a
+    // keyboard user would start again at the top of the page.
+    const active = document.activeElement;
+    if (!active || active === document.body || active.closest('[role="dialog"]'))
+      document
+        .querySelector<HTMLElement>('[data-testid="reader-text"] button[aria-expanded="true"]')
+        ?.focus({ preventScroll: true });
     setSelection(null);
   }, []);
   const onWord = useCallback(
@@ -675,7 +685,6 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   }, [view, k, tokens, storyTargets]);
   const words = useMemo(() => wordCount(tokens), [tokens]);
   const minutes = Math.round(text.read_ms / 60_000);
-  const kindLabel = useTextKindLabel();
 
   // The tapped word stays in sight above its sheet (the sheet covers the lower part).
   useEffect(() => {
@@ -719,71 +728,81 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
   };
 
   const listening = listen.current !== null;
-  const meta = [
-    kindLabel(text),
-    t('reader.words', { count: words }),
-    minutes > 0 ? t('reader.readMinutes', { count: minutes }) : null,
-  ].filter(Boolean);
-
   return (
     <>
-      <TopBar title={text.title}>
+      <TopBar>
+        <DropdownMenu
+          label={t('reader.more')}
+          trigger={
+            <IconButton
+              icon="more"
+              label={t('reader.more')}
+              tooltip={false}
+              data-testid="reader-more"
+            />
+          }
+          items={[
+            ...(sentenceRows
+              ? [
+                  {
+                    label: showTr ? t('reader.translation.hide') : t('reader.translation.show'),
+                    onSelect: () => setShowTr((v) => !v),
+                  },
+                ]
+              : []),
+            ...(toAdd.length > 0
+              ? [{ label: t('reader.summary.cta'), onSelect: () => setNewWordsOpen(true) }]
+              : []),
+            { label: t('reader.options.open'), onSelect: () => setOptionsOpen(true) },
+          ]}
+        />
         <IconButton
-          icon={listening ? 'pause' : 'play'}
-          variant={listening ? 'tonal' : 'ghost'}
+          icon={listening ? 'pause' : 'speaker'}
+          variant={listening ? 'primary' : 'secondary'}
           label={listening ? t('reader.listen.stop') : t('reader.listen.start')}
+          tooltip={false}
           onClick={toggleListen}
           aria-pressed={listening}
           data-testid="reader-listen"
-        />
-        <IconButton
-          icon="settings"
-          label={t('reader.options.open')}
-          onClick={() => setOptionsOpen(true)}
         />
       </TopBar>
 
       <article
         className={cn(
-          'mx-auto max-w-(--page-reading) px-5 pt-8 sm:px-6 sm:pt-10',
+          'mx-auto max-w-(--page-reading) px-7 pt-5 sm:px-6 sm:pt-10',
           selection ? 'pb-[60dvh]' : 'pb-[max(3rem,env(safe-area-inset-bottom))]',
         )}
       >
-        <Eyebrow>{meta.join(' · ')}</Eyebrow>
-        <h1 lang="en" className="mt-2 font-serif text-heading font-semibold text-fg">
+        <h1
+          lang="en"
+          className={cn(
+            'font-serif font-normal text-balance text-ink [overflow-wrap:anywhere]',
+            // A long article headline takes the smaller size, so it stays two or three lines.
+            text.title.length > 40 ? 'text-sheet' : 'text-page',
+          )}
+        >
           {text.title}
         </h1>
-        <div className="mt-3 mb-8 flex flex-wrap items-center gap-x-3 gap-y-1">
-          {coverage !== null ? (
-            <p className="text-ui text-fg-muted" data-testid="reader-coverage">
-              {t(storyTargets?.length ? 'reader.coverageStory' : 'reader.coverage', {
-                pct: coverage,
-                suffix: possessiveAccusativeSuffix(coverage),
-              })}
-            </p>
-          ) : (
-            <Skeleton className="h-5 w-48" />
+        <p className="mt-3 mb-7 text-ui text-fg-muted">
+          {t('reader.words', { count: words })}
+          {coverage !== null && (
+            <>
+              <span aria-hidden="true"> · </span>
+              <span data-testid="reader-coverage">
+                {t(storyTargets?.length ? 'reader.coverageStory' : 'reader.coverage', {
+                  pct: coverage,
+                  suffix: possessiveAccusativeSuffix(coverage),
+                })}
+              </span>
+            </>
           )}
           {resumed && (
-            <span className="flex items-center gap-3 text-ui text-fg-muted">
-              <span aria-hidden="true">·</span>
+            <>
+              <span aria-hidden="true"> · </span>
               <span>{t('reader.resumed')}</span>
-            </span>
+            </>
           )}
-          {sentenceRows && (
-            <Button
-              variant="ghost"
-              size="sm"
-              leadingIcon="globe"
-              aria-expanded={showTr}
-              onClick={() => setShowTr((v) => !v)}
-              data-testid="reader-translate"
-              className="-ml-3"
-            >
-              {showTr ? t('reader.translation.hide') : t('reader.translation.show')}
-            </Button>
-          )}
-        </div>
+        </p>
 
         {highlight && <FirstLegend />}
 
@@ -808,98 +827,103 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
 
         {text.story && <StoryEnd story={text.story} />}
 
-        {newWords && newWords.length > 0 && (
-          <Card
-            as="section"
-            tone="accent"
-            aria-labelledby="reader-summary"
-            className="mt-12 flex flex-col gap-4"
-            data-testid="reader-summary"
-          >
-            <div className="flex flex-col gap-1">
-              <Eyebrow>{t('reader.summary.eyebrow')}</Eyebrow>
-              <h2 id="reader-summary" className="text-title font-semibold text-fg">
-                {addedCount > 0
-                  ? t('reader.summary.line', {
-                      count: newWords.length,
-                      added: addedCount,
-                      suffix: possessiveAccusativeSuffix(addedCount),
-                    })
-                  : t('reader.summary.lineNone', { count: newWords.length })}
-              </h2>
-            </div>
-            {toAdd.length > 0 ? (
-              <Button
-                variant={finished ? 'primary' : 'secondary'}
-                leadingIcon="plus"
-                className="self-start"
-                onClick={() => setNewWordsOpen(true)}
-                data-testid="reader-new-words-open"
-              >
-                {t('reader.summary.cta')}
-              </Button>
-            ) : (
-              <Link
-                to="/study"
-                className={buttonClasses({
-                  variant: finished ? 'primary' : 'secondary',
-                  className: 'self-start',
-                })}
-                data-testid="reader-study-new"
-              >
-                {t('reader.summary.study')}
-              </Link>
-            )}
-          </Card>
-        )}
-
-        <footer className="mt-12 flex flex-col items-center gap-4 border-t border-border pt-8 text-center">
-          {finished ? (
-            <>
-              <p className="text-title font-semibold text-fg">{t('reader.finished.title')}</p>
+        <footer className="mt-14 flex flex-col gap-8">
+          {finished && (
+            <div className="flex flex-col gap-5">
               <div className="flex flex-col gap-1">
-                <p className="text-ui text-fg-muted">{t('reader.feedback.question')}</p>
-                <p className="text-meta text-fg-subtle">{t('reader.feedback.optional')}</p>
+                <h2 className="font-serif text-sheet font-normal text-ink">
+                  {t('reader.finished.title')}
+                </h2>
+                {minutes > 0 && (
+                  <p className="text-ui text-fg-muted">
+                    {t('reader.readMinutes', { count: minutes })}
+                  </p>
+                )}
               </div>
-              <div
-                className="grid w-full max-w-md grid-cols-3 gap-2"
-                role="group"
-                aria-label={t('reader.feedback.question')}
+              <div className="flex flex-col gap-3">
+                <div className="flex flex-col gap-0.5">
+                  <p className="text-body font-medium text-fg">{t('reader.feedback.question')}</p>
+                  <p className="text-meta text-fg-muted">{t('reader.feedback.optional')}</p>
+                </div>
+                <div
+                  className="flex flex-wrap gap-2"
+                  role="group"
+                  aria-label={t('reader.feedback.question')}
+                >
+                  {TEXT_FEEDBACKS.map((f) => (
+                    <Chip key={f} selected={text.feedback === f} onClick={() => void feedback(f)}>
+                      {t(`reader.feedback.${f}`)}
+                    </Chip>
+                  ))}
+                </div>
+                {text.feedback && (
+                  <p role="status" className="text-meta text-fg-muted">
+                    {t(
+                      text.feedback === 'ok' ? 'reader.feedback.thanksOk' : 'reader.feedback.thanks',
+                    )}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+          <div className="flex flex-col gap-2.5">
+            {newWords && newWords.length > 0 && (
+              <section
+                aria-labelledby="reader-summary"
+                className="flex flex-col gap-4"
+                data-testid="reader-summary"
               >
-                {TEXT_FEEDBACKS.map((f) => (
+                <h2 id="reader-summary" className="text-body font-normal text-fg-muted">
+                  {addedCount > 0
+                    ? t('reader.summary.line', {
+                        count: newWords.length,
+                        added: addedCount,
+                        suffix: possessiveAccusativeSuffix(addedCount),
+                      })
+                    : t('reader.summary.lineNone', { count: newWords.length })}
+                </h2>
+                {toAdd.length > 0 ? (
                   <Button
-                    key={f}
-                    variant={text.feedback === f ? 'tonal' : 'secondary'}
-                    aria-pressed={text.feedback === f}
-                    leadingIcon={text.feedback === f ? 'check' : undefined}
+                    size="lg"
+                    fullWidth
                     wrap
-                    className="gap-1.5 px-2"
-                    onClick={() => void feedback(f)}
+                    variant={finished ? 'primary' : 'secondary'}
+                    onClick={() => setNewWordsOpen(true)}
+                    data-testid="reader-new-words-open"
                   >
-                    {t(`reader.feedback.${f}`)}
+                    {t('reader.summary.cta')}
                   </Button>
-                ))}
-              </div>
-              {text.feedback && (
-                <p role="status" className="text-meta text-fg-muted">
-                  {t(text.feedback === 'ok' ? 'reader.feedback.thanksOk' : 'reader.feedback.thanks')}
-                </p>
-              )}
-              <Button variant="ghost" leadingIcon="refresh" onClick={() => void finish(false)}>
+                ) : (
+                  <Link
+                    to="/study"
+                    className={buttonClasses({
+                      variant: finished ? 'primary' : 'secondary',
+                      size: 'lg',
+                      fullWidth: true,
+                      wrap: true,
+                    })}
+                    data-testid="reader-study-new"
+                  >
+                    {t('reader.summary.study')}
+                  </Link>
+                )}
+              </section>
+            )}
+            {finished ? (
+              <Button variant="ghost" size="lg" fullWidth onClick={() => void finish(false)}>
                 {t('reader.finished.again')}
               </Button>
-            </>
-          ) : (
-            <Button
-              size="lg"
-              fullWidth
-              className="max-w-sm"
-              onClick={() => void finish(true)}
-              data-testid="reader-finish"
-            >
-              {t('reader.finished.cta')}
-            </Button>
-          )}
+            ) : (
+              <Button
+                size="lg"
+                fullWidth
+                onClick={() => void finish(true)}
+                data-testid="reader-finish"
+              >
+                {t('reader.finished.cta')}
+              </Button>
+            )}
+          </div>
         </footer>
       </article>
 
@@ -932,16 +956,14 @@ function Reader({ text, graded = null }: { text: ReaderText; graded?: GradedExtr
             <ThemeSwitcher />
             <ListenSpeedPicker value={prefs.rate} onChange={(rate) => setPrefs({ rate })} />
           </div>
-          <div className="flex flex-col gap-4 border-t border-border pt-5">
+          <div className="flex flex-col gap-4 pt-2">
             <HighlightSwitch />
             {highlight && (
-              <Card tone="sunken" padding="sm" className="px-4">
-                <Legend />
-              </Card>
+              <Legend />
             )}
             <AlwaysGuessSwitch />
           </div>
-          <div className="border-t border-border pt-5">
+          <div className="pt-2">
             <DifficultyPicker />
           </div>
         </div>
@@ -974,7 +996,7 @@ function FirstLegend() {
       data-testid="reader-legend"
     >
       <div className="-mt-1 -mr-2 flex items-center justify-between gap-2">
-        <h2 id="reader-legend" className="text-ui font-semibold text-fg">
+        <h2 id="reader-legend" className="font-serif text-word font-normal text-ink">
           {t('reader.legend.title')}
         </h2>
         <IconButton
@@ -1003,8 +1025,8 @@ function Legend() {
     <ul className="flex flex-col gap-2.5">
       {items.map(([key, cls]) => (
         <li key={key} className="flex items-center gap-3 text-meta text-fg-muted">
-          <span className="w-16 shrink-0">
-            <span lang="en" className={cn('rounded-xs font-serif text-body text-fg', cls)}>
+          <span className="w-18 shrink-0 pl-1">
+            <span lang="en" className={cn('font-serif text-title text-fg', cls)}>
               {t('reader.legend.sample')}
             </span>
           </span>

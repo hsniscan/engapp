@@ -40,7 +40,7 @@ describe('Oku', () => {
     open();
     const card = await screen.findByRole('region', { name: 'A walk' });
     expect(card).toBe(screen.getByTestId('read-continue'));
-    expect(card).toHaveTextContent('Açtın, henüz okumaya başlamadın');
+    expect(card).toHaveTextContent(/\d+ kelime, henüz başlamadın/);
     // The opening of the text, without its title a second time.
     expect(within(card).getByText(BODY)).toHaveAttribute('lang', 'en');
     expect(within(card).queryByRole('progressbar')).toBeNull();
@@ -53,8 +53,11 @@ describe('Oku', () => {
     open();
     const card = await screen.findByTestId('read-continue');
     expect(card).toHaveTextContent(/%\d+ okundu/);
-    const bar = within(card).getByRole('progressbar', { name: 'Kaldığın yerden oku' });
-    expect(Number(bar.getAttribute('aria-valuenow'))).toBeGreaterThan(0);
+    // How far, once and in words: more than nothing, less than all of it.
+    const pct = Number(/%(\d+) okundu/.exec(card.textContent ?? '')![1]);
+    expect(pct).toBeGreaterThan(0);
+    expect(pct).toBeLessThan(100);
+    expect(within(card).queryByRole('progressbar')).toBeNull();
     expect(within(card).getByRole('link', { name: 'Kaldığın yerden oku' })).toHaveAttribute(
       'href',
       `/oku/${id}`,

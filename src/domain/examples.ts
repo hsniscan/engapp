@@ -184,6 +184,14 @@ export function buildSenseExamples(
   return { contexts: [...selected, ...others], byContext };
 }
 
+/**
+ * Whether an example's Turkish shows without a tap: yes, unless the user turned it off
+ * ("Türkçesini hemen göster", ADR 0094).
+ */
+export function showsExampleTr(settings: { example_tr_visible?: boolean | null }): boolean {
+  return settings.example_tr_visible !== false;
+}
+
 /** A sentence a card can show on its front (and repeat on its back). */
 export interface CardSentence {
   text: string;
@@ -193,7 +201,7 @@ export interface CardSentence {
   /** null = the sense's own (source) sentence. */
   exampleId: Id | null;
   context: string | null;
-  /** Show the translation only on tap (example sentences, unless settings say otherwise). */
+  /** Show the translation only on tap (example sentences, when the user chose that). */
   trOnTap?: boolean;
   /**
    * v0.5 İP10: 'text' = a sentence from one of the user's own reading texts (device only).

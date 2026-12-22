@@ -177,7 +177,7 @@ function SheetBody({
   return (
     <div className="flex flex-col gap-4 pb-1">
       <ul
-        className="flex max-h-[50dvh] flex-col divide-y divide-border overflow-y-auto rounded-card border border-border bg-surface px-4"
+        className="flex max-h-[50dvh] flex-col divide-y divide-border overflow-y-auto px-1"
         data-testid="reader-new-words"
       >
         {rows.map((r) => (
@@ -195,7 +195,7 @@ function SheetBody({
               }
               label={
                 <span className="flex flex-wrap items-baseline gap-x-2">
-                  <span lang="en" className="font-serif text-lead font-medium text-fg">
+                  <span lang="en" className="font-serif text-title text-ink">
                     {r.term}
                   </span>{' '}
                   <span className={r.meaning ? 'text-ui text-fg' : 'text-ui text-fg-muted'}>
@@ -221,7 +221,6 @@ function SheetBody({
       <Button
         size="lg"
         fullWidth
-        leadingIcon="plus"
         loading={busy === 'adding'}
         disabled={count === 0 || busy === 'looking'}
         onClick={() => void add()}

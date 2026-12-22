@@ -30,9 +30,14 @@
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-sunken: var(--surface-sunken);
+  --color-field: var(--field);
+  --color-track: var(--track);
+  --color-tab-current: var(--tab-current);
+  --color-field-hover: color-mix(in oklab, var(--field) 94%, var(--fg));
   --color-border: var(--border);
   --color-border-strong: var(--border-strong);
   --color-fg: var(--fg);
+  --color-ink: var(--ink);
   --color-fg-muted: var(--fg-muted);
   --color-fg-subtle: var(--fg-subtle);
   --color-fg-inverse: var(--fg-inverse);
@@ -87,7 +92,7 @@
   --color-stage-mastered: var(--stage-mastered);
   /* Interaction overlays: ink at low alpha, so they read on any surface in both themes */
   --color-hover: color-mix(in oklab, var(--fg) 6%, transparent);
-  --color-selected: color-mix(in oklab, var(--fg) 9%, transparent);
+  --color-selected: color-mix(in oklab, var(--accent-soft) 94%, var(--fg));
   --color-surface-hover: color-mix(in oklab, var(--surface) 95%, var(--fg));
   --color-transparent: transparent;
   --color-current: currentColor;
@@ -101,6 +106,8 @@
   --shadow-e2: 0 1px 2px var(--shadow-color), 0 6px 16px -6px var(--shadow-color-strong);
   --shadow-e3: 0 2px 6px var(--shadow-color), 0 18px 40px -14px var(--shadow-color-strong);
   --shadow-e4: 0 4px 10px var(--shadow-color), 0 32px 64px -20px var(--shadow-color-strong);
+  /* Bottom sheets throw their shadow upwards. */
+  --shadow-sheet: 0 -14px 44px var(--shadow-color-strong);
   --shadow-xs: var(--shadow-e1);
   --shadow-sm: var(--shadow-e1);
   --shadow: var(--shadow-e2);
@@ -121,7 +128,7 @@
 
   /*
    * Type scale (named roles; Tailwind's xs…9xl stay available for legacy code).
-   * caption 12 · meta 13 · ui 15 · body 16 · lead 17 · title 20 · heading 26 · page 40 · display 56 · numeral 48
+   * caption 12 · meta 13 · ui 15 · body 16 · lead 17 · title 20 · word 23 · heading 26 · sheet 32 · page 40 · display 56 · numeral 48
    */
   --text-caption: 0.75rem;
   --text-caption--line-height: 1rem;
@@ -136,18 +143,27 @@
   --text-title: 1.25rem;
   --text-title--line-height: 1.625rem;
   --text-title--letter-spacing: -0.01em;
+  /* An English word in a list row; the heading of a section (serif). */
+  --text-word: 1.4375rem;
+  --text-word--line-height: 1.75rem;
+  --text-word--letter-spacing: -0.01em;
   --text-heading: 1.625rem;
   --text-heading--line-height: 2rem;
   --text-heading--letter-spacing: -0.015em;
-  --text-page: 2.5rem;
-  --text-page--line-height: 2.75rem;
+  /* Title of a sheet or a text (serif). */
+  --text-sheet: 2rem;
+  --text-sheet--line-height: 2.375rem;
+  --text-sheet--letter-spacing: -0.015em;
+  /* At large text sizes on a phone a title stops growing before it fills the row. */
+  --text-page: min(2.5rem, 12.5vw);
+  --text-page--line-height: 1.1;
   --text-page--letter-spacing: -0.02em;
   --text-page-lg: 3rem;
   --text-page-lg--line-height: 3.25rem;
   --text-page-lg--letter-spacing: -0.02em;
   /* Reader body (Newsreader): 19 px on a 1.75 line, ~66 characters a line at 40rem. */
-  --text-reading: 1.1875rem;
-  --text-reading--line-height: 1.75;
+  --text-reading: 1.3125rem;
+  --text-reading--line-height: 1.667;
   --text-display: 3.5rem;
   --text-display--line-height: 1.08;
   --text-display--letter-spacing: -0.025em;

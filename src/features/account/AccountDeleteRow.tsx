@@ -32,7 +32,6 @@ export function AccountDeleteRow({ deps }: { deps?: DeleteDialogProps['deps'] })
       >
         <Button
           variant="secondary"
-          leadingIcon="trash"
           className="shrink-0 text-danger-text"
           onClick={() => setOpen(true)}
         >

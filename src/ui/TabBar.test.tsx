@@ -18,8 +18,8 @@ describe('TabBar (ADR 0092)', () => {
     ]);
     expect(links.map((l) => l.getAttribute('aria-current'))).toEqual([null, 'page', null]);
     // The current place is the raised pill; the others are not.
-    expect(classes(links[1]!)).toContain('bg-surface-raised');
-    expect(classes(links[0]!)).not.toContain('bg-surface-raised');
+    expect(classes(links[1]!)).toContain('bg-tab-current');
+    expect(classes(links[0]!)).not.toContain('bg-tab-current');
   });
 
   it('the (+) opens the sheet and says whether it is open', () => {

@@ -25,12 +25,20 @@ approved the flow below ("tamam tasarımı yenileyebilirsin"). Samples: the owne
 3. **Bugün is one thing to do:** the block with "Bugün 24 kelime" and one button, then quiet
    lines (at most one note, the text to read, last week's report, "Başka türlü çalış"), the
    streak and the day's goal. Word counts, the word bank and goals are in İlerleme / Kelimeler.
-4. **Study:** no framed card; the word keeps its place when the answer shows.
+4. **Study:** no framed card, and nothing above the word. The question (word and sentence, meaning,
+   sentence with a blank) keeps its place when the answer shows; the answer comes under it in one
+   pale field, the same in all four modes, with one round speaker. Stage, level and the
+   "zorlanıyor" marker are in the card menu, "Kelime bilgisi". On a small screen or at large text
+   sizes the card scrolls just far enough to show the meaning.
 5. **Two answers.** The learner says "Bilemedim" or "Bildim"; no intervals, no colours to weigh.
    Bilemedim = Tekrar. Bildim becomes Zor, İyi or Kolay from the answer's own pace, on the device,
-   without AI (`domain/pace.ts` `knewItRating`): slower than twice the user's median for that card
-   type (at least 8 s) = Zor; at most a quarter of it (0.4–2.5 s, needs 20 own answers, only words
-   already in review) = Kolay; else İyi. 60 s or more means "away" and counts as İyi. After a
+   without AI (`domain/pace.ts` `knewItRating`), measured against the user's median for that card
+   type and way of answering (at least 20 answers): slower than twice it (8–45 s; 8 s before there
+   is a median) = Zor; at most 0.4 of it (0.4–2.5 s, only words already in review) = Kolay; else
+   İyi. Typed answers are never Kolay: typing time says nothing about recall. An answer has no
+   pace (İyi) after 60 s, after an undo, and when the page was hidden or a sheet or menu was open.
+   A tap within 400 ms of a new face is ignored, so a double tap on "Cevabı göster" cannot answer
+   (`domain/tapGuard.ts`; keys are not held back). After a
    typed or chosen answer there is one "Devam", and "Aslında bildim / bilemedim" corrects it.
    The keys 1–4 still give the exact rating.
 

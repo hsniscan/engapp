@@ -27,8 +27,8 @@ export function PlaceRow({
         <span
           lang={term ? 'en' : undefined}
           className={cn(
-            'truncate',
-            term ? 'font-serif text-[1.375rem] leading-7 text-accent-text' : 'text-lead font-semibold text-fg',
+            'line-clamp-2 wrap-break-word',
+            term ? 'font-serif text-[1.375rem] leading-7 text-ink' : 'text-lead font-semibold text-fg',
           )}
         >
           {title}

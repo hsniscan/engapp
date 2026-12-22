@@ -40,7 +40,10 @@ test('main tabs at 160 % text: no sideways scroll, tab labels inside the screen'
   for (const url of [
     '/',
     '/decks',
-    '/kesfet',
+    '/decks?tab=ready',
+    '/decks?tab=bank',
+    '/oku',
+    '/study',
     '/progress',
     '/progress?tab=gelisim',
     '/profile',
@@ -51,13 +54,33 @@ test('main tabs at 160 % text: no sideways scroll, tab labels inside the screen'
     await page.waitForLoadState('networkidle');
     expect(await sideways(page), url).toBeLessThanOrEqual(0);
   }
-  // Every label is fully inside the viewport and inside the bar (nothing cut at the bottom).
-  const bar = (await nav.boundingBox())!;
-  for (const label of ['Bugün', 'Kelimelerim', 'Ekle', 'Keşfet', 'Profil']) {
-    const box = (await nav.getByText(label, { exact: true }).boundingBox())!;
-    expect(box.x, label).toBeGreaterThanOrEqual(0);
-    expect(box.x + box.width, label).toBeLessThanOrEqual(360);
-    expect(box.y + box.height, label).toBeLessThanOrEqual(bar.y + bar.height);
+  // Every label (and the (+)) is fully inside the viewport and inside the bar (nothing cut at
+  // the bottom); Profil is the round button at the top of the three places (ADR 0092).
+  for (const url of ['/', '/decks', '/oku']) {
+    await page.goto(url);
+    await expect(nav).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    const bar = (await nav.boundingBox())!;
+    for (const [label, item] of [
+      ['Bugün', nav.getByText('Bugün', { exact: true })],
+      ['Kelimeler', nav.getByText('Kelimeler', { exact: true })],
+      ['Oku', nav.getByText('Oku', { exact: true })],
+      ['Ekle', nav.getByRole('button', { name: 'Ekle', exact: true })],
+    ] as const) {
+      const box = (await item.boundingBox())!;
+      expect(box.x, `${url} ${label}`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${url} ${label}`).toBeLessThanOrEqual(360);
+      expect(box.y + box.height, `${url} ${label}`).toBeLessThanOrEqual(bar.y + bar.height);
+    }
+    // The words stay on one line each: no label is cut inside its pill.
+    for (const link of await nav.getByRole('link').all())
+      expect(
+        await link.evaluate((el) => el.scrollWidth - el.clientWidth),
+        `${url} ${await link.textContent()}`,
+      ).toBeLessThanOrEqual(0);
+    const profile = (await page.getByTestId('nav-profile').boundingBox())!;
+    expect(profile.x + profile.width, url).toBeLessThanOrEqual(360);
+    expect(profile.width, url).toBeGreaterThanOrEqual(44);
   }
 });
 
@@ -65,7 +88,8 @@ test('the (+) is visible on an add page in the light theme', async ({ page }) =>
   await page.emulateMedia({ colorScheme: 'light' });
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/add');
-  const pill = page.getByTestId('nav-add').locator('span').first();
+  const pill = page.getByTestId('nav-add');
+  await expect(pill).toBeInViewport({ ratio: 1 });
   const [bg, fg] = await pill.evaluate((el) => {
     const s = getComputedStyle(el);
     return [s.backgroundColor, s.color];

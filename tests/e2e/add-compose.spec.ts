@@ -66,7 +66,7 @@ const bankRow = (lemma: string, meaning: string, seq: number): BankRowSeed => ({
   server_seq: seq,
 });
 
-test('Add sheet: four groups; a typed word is looked up and becomes a card in the sheet', async ({
+test('Add sheet: one field, the other ways; a typed word is looked up and becomes a card in the sheet', async ({
   page,
 }) => {
   await serveWordBank(page, [bankRow('postpone', 'ertelemek', 1)]);
@@ -76,10 +76,23 @@ test('Add sheet: four groups; a typed word is looked up and becomes a card in th
   await page.goto('/');
   await page.getByTestId('nav-add').click();
   const sheet = page.getByRole('dialog', { name: 'Ekle' });
-  await expect(sheet.getByRole('heading', { level: 3 })).toHaveText([
-    'Kelime ekle',
-    'Metin ekle',
-    'İçe aktar',
+  // One field for everything; below it the text sources, the rest behind "Diğer yollar".
+  await expect(sheet.getByRole('textbox')).toHaveCount(1);
+  await expect(sheet.getByRole('heading', { level: 3 })).toHaveText(['Ya da bir metinden']);
+  await expect(sheet.getByRole('link')).toHaveText(['Fotoğraf', 'PDF', 'Bağlantı', 'Dosya']);
+  await sheet.getByTestId('add-other-ways').click();
+  await expect(sheet.getByTestId('add-other-ways')).toHaveAttribute('aria-expanded', 'true');
+  await expect(sheet.getByRole('link')).toHaveText([
+    'Fotoğraf',
+    'PDF',
+    'Bağlantı',
+    'Dosya',
+    'Elle ekle',
+    'Hazır desteler',
+    'Metin oluştur',
+    'Anki destesi',
+    'Kelime listesi (CSV)',
+    'Yedek dosyası',
   ]);
   await noSideScroll(page);
   await shot(page, 'ekle-sheet', true);
@@ -95,13 +108,14 @@ test('Add sheet: four groups; a typed word is looked up and becomes a card in th
   expect(senses).toEqual([expect.objectContaining({ meaning_tr: 'ertelemek' })]);
   await axe(page, 'add sheet');
 
-  // The same word again: the owned meaning is not picked, the button says so (ekle.md #8).
+  // The same word again: the owned meaning is shown as such and cannot be added twice (ekle.md #8).
   await sheet.getByRole('button', { name: 'Başka kelime ekle' }).click();
   await sheet.getByTestId('add-word-input').fill('postpone');
   await sheet.getByRole('button', { name: 'Anlamını bul' }).click();
-  await expect(sheet.getByTestId('quick-sense')).toBeDisabled();
-  await expect(sheet.getByTestId('add-word-save')).toHaveText('Hepsi kartlarında');
+  await expect(sheet.getByTestId('quick-mine')).toContainText('ertelemek');
   await expect(sheet.getByText('Kartlarında var')).toBeVisible();
+  await expect(sheet.getByTestId('quick-sense')).toHaveCount(0);
+  await expect(sheet.getByTestId('add-word-save')).toHaveCount(0);
   await noSideScroll(page);
   await shot(page, 'ekle-word-owned', true);
   await axe(page, 'add sheet, owned word');

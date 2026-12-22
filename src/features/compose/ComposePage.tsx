@@ -36,10 +36,8 @@ import { storyError, type StoryError } from '@/features/story/storyError';
 import { AddFlowPage, StickyBar } from '@/features/add/ui';
 import {
   Button,
-  Card,
   Chip,
   EmptyState,
-  Eyebrow,
   Icon,
   SegmentedControl,
   Skeleton,
@@ -133,15 +131,9 @@ export function ComposePage() {
     return (
       <AddFlowPage title={t('compose.title')} description={t('compose.lead')}>
         <EmptyState
-          tone="card"
-          icon="cards"
           title={t('compose.fewTitle')}
           description={t('compose.fewBody', { count: MIN_PICKS })}
-          action={
-            <Button onClick={() => openAddSheet('word')} leadingIcon="plus">
-              {t('compose.fewCta')}
-            </Button>
-          }
+          action={<Button onClick={() => openAddSheet('word')}>{t('compose.fewCta')}</Button>}
         />
       </AddFlowPage>
     );
@@ -187,40 +179,19 @@ function Steps({ step }: { step: 1 | 2 }) {
   const { t } = useTranslation();
   const items = [t('compose.step1'), t('compose.step2'), t('compose.step3')];
   return (
-    <ol className="mb-6 flex items-center gap-2 text-meta" aria-label={t('compose.steps')}>
-      {items.map((label, i) => {
-        const n = i + 1;
-        const current = n === step;
-        const done = n < step;
-        return (
-          <li
-            key={label}
-            aria-current={current ? 'step' : undefined}
-            className={cn(
-              'flex min-w-0 items-center gap-1.5',
-              current ? 'font-semibold text-fg' : 'text-fg-muted',
-            )}
-          >
-            <span
-              aria-hidden="true"
-              className={cn(
-                'tabular flex size-6 shrink-0 items-center justify-center rounded-full text-caption',
-                current
-                  ? 'bg-accent text-accent-fg'
-                  : done
-                    ? 'bg-accent-soft text-accent-text'
-                    : 'bg-surface-sunken text-fg-muted',
-              )}
-            >
-              {done ? <Icon name="check" size={14} strokeWidth={2.4} /> : n}
-            </span>
-            <span className="truncate">{label}</span>
-            {n < items.length && (
-              <span aria-hidden="true" className="mx-0.5 h-px w-3 shrink-0 bg-border-strong/50" />
-            )}
-          </li>
-        );
-      })}
+    <ol
+      className="mb-6 flex flex-wrap gap-x-5 gap-y-1 px-2 text-ui"
+      aria-label={t('compose.steps')}
+    >
+      {items.map((label, i) => (
+        <li
+          key={label}
+          aria-current={i + 1 === step ? 'step' : undefined}
+          className={i + 1 === step ? 'font-semibold text-fg' : 'text-fg-muted'}
+        >
+          <span className="tabular">{i + 1}</span> {label}
+        </li>
+      ))}
     </ol>
   );
 }
@@ -244,28 +215,25 @@ function WordChip({
       onClick={onToggle}
       data-testid="compose-word"
       className={cn(
-        'flex min-h-12 max-w-full items-center gap-2.5 rounded-control border px-3 py-1.5 text-left',
+        'flex min-h-12 max-w-full items-center gap-3 rounded-inner px-5 py-2.5 text-left',
         'transition-colors duration-(--duration-micro) disabled:opacity-45',
         on
-          ? 'border-accent bg-accent-soft text-fg'
-          : 'border-border bg-surface text-fg hover:border-border-strong/60 hover:bg-surface-hover',
+          ? 'bg-accent-soft text-ink hover:bg-selected'
+          : 'bg-field text-fg hover:bg-field-hover',
       )}
     >
-      <span
-        aria-hidden="true"
-        className={cn(
-          'flex size-5 shrink-0 items-center justify-center rounded-full border',
-          on ? 'border-accent bg-accent text-accent-fg' : 'border-border-strong',
-        )}
-      >
-        {on && <Icon name="check" size={14} strokeWidth={2.4} />}
-      </span>
       <span className="flex min-w-0 flex-col">
-        <span lang="en" className="truncate font-serif text-lead font-semibold">
+        <span lang="en" className="truncate font-serif text-title">
           {word.term}
         </span>
-        {word.meaning && <span className="truncate text-meta text-fg-muted">{word.meaning}</span>}
+        {word.meaning && (
+          <span className="truncate text-meta text-fg-muted">
+            {word.meaning}
+          </span>
+        )}
       </span>
+      {/* Never colour alone: a picked word also carries a tick. */}
+      {on && <Icon name="check" size={18} className="shrink-0" />}
     </button>
   );
 }
@@ -288,9 +256,9 @@ function WordList({
   const full = picks.length >= MAX_PICKS;
   return (
     <section aria-labelledby={id} className="flex flex-col gap-3" data-testid={testId}>
-      <Eyebrow as="h2" className="px-1">
-        <span id={id}>{title}</span>
-      </Eyebrow>
+      <h2 id={id} className="px-2 font-serif text-word font-normal text-ink">
+        {title}
+      </h2>
       <ul className="flex flex-wrap gap-2">
         {words.map((w) => (
           <li key={w.note_id} className="max-w-full">
@@ -320,7 +288,7 @@ function PickedTray({
   return (
     <StickyBar className="mt-8 flex flex-col gap-3" testId="compose-tray">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-meta text-fg-muted" aria-live="polite">
+        <p className="px-2 text-ui text-fg-muted" aria-live="polite">
           {t('compose.picked', { count: picks.length, max: MAX_PICKS })}
           {picks.length < MIN_PICKS &&
             ` · ${t('compose.pickMore', { count: MIN_PICKS - picks.length })}`}
@@ -429,7 +397,6 @@ function PickStep({
         <Button
           size="lg"
           fullWidth
-          trailingIcon="arrow-right"
           disabled={!validPick(picks.length)}
           onClick={onNext}
           data-testid="compose-next"
@@ -509,15 +476,15 @@ function OptionsStep({
 
   if (run.status === 'loading')
     return (
-      <Card
+      <div
         role="status"
-        className="flex flex-col items-center gap-3 py-10 text-center"
+        className="flex flex-col items-start gap-3 px-2 py-4"
         data-testid="compose-loading"
       >
         <Spinner size={24} />
-        <p className="text-title font-semibold text-fg">{t('compose.writing')}</p>
-        <p className="max-w-xs text-ui text-fg-muted">{t('compose.writingHint')}</p>
-      </Card>
+        <p className="font-serif text-sheet font-normal text-ink">{t('compose.writing')}</p>
+        <p className="text-body text-fg-muted">{t('compose.writingHint')}</p>
+      </div>
     );
 
   const atLimit = today >= DAILY || (run.status === 'error' && run.error === 'used');
@@ -549,7 +516,7 @@ function OptionsStep({
           onValueChange={setDifficulty}
         />
         <fieldset className="flex flex-col gap-2">
-          <legend className="mb-2 text-meta font-medium text-fg">{t('compose.topic')}</legend>
+          <legend className="mb-2 px-2 text-ui text-fg-muted">{t('compose.topic')}</legend>
           {data.interests.length ? (
             <>
               <ul className="flex flex-wrap gap-2">
@@ -557,23 +524,19 @@ function OptionsStep({
                   const on = topics.includes(k);
                   return (
                     <li key={k}>
-                      <Chip
-                        selected={on}
-                        icon={on ? 'check' : undefined}
-                        onClick={() => toggleTopic(k)}
-                      >
+                      <Chip selected={on} onClick={() => toggleTopic(k)}>
                         {t(`topics.${k}`, { defaultValue: k })}
                       </Chip>
                     </li>
                   );
                 })}
               </ul>
-              <p className="text-meta text-fg-muted">
+              <p className="px-2 text-ui text-fg-muted">
                 {topics.length ? t('compose.topicHint') : t('compose.topicNone')}
               </p>
             </>
           ) : (
-            <p className="text-meta text-fg-muted">
+            <p className="px-2 text-ui text-fg-muted">
               {t('compose.noInterests')}{' '}
               <Link
                 to="/settings/ilgi-alanlari"
@@ -604,14 +567,13 @@ function OptionsStep({
         )}
         {auth.status === 'signed_in' ? (
           <>
-            <div className="flex gap-2">
-              <Button variant="secondary" size="lg" onClick={onBack} leadingIcon="arrow-left">
+            <div className="flex flex-wrap gap-2">
+              <Button variant="secondary" size="lg" onClick={onBack}>
                 {t('compose.back')}
               </Button>
               <Button
                 size="lg"
                 className="flex-1"
-                leadingIcon="pencil"
                 disabled={!validPick(picks.length) || atLimit}
                 onClick={() => void make()}
                 data-testid="compose-make"
@@ -633,11 +595,10 @@ function OptionsStep({
             onClick={onBack}
             className={buttonClasses({ variant: 'secondary', size: 'lg', className: 'self-start' })}
           >
-            <Icon name="arrow-left" size={20} />
             {t('compose.back')}
           </button>
         ) : auth.status === 'unavailable' ? (
-          <p className="text-meta text-fg-muted">{t('compose.unavailable')}</p>
+          <p className="px-2 text-ui text-fg-muted">{t('compose.unavailable')}</p>
         ) : null}
       </PickedTray>
     </>

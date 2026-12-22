@@ -45,10 +45,9 @@ export function MnemonicSection({ termNorm, senses, headingId, requestDeps }: Mn
   if (!sense) return null;
   return (
     <section aria-labelledby={hId} aria-live="off" className="flex flex-col gap-2" data-testid="mnemonic-section">
-      <h3 id={hId} className="text-ui font-semibold text-fg">
+      <h3 id={hId} className="font-serif text-word font-normal text-ink">
         {t('mnemonic.title')}
       </h3>
-      <p className="-mt-1 text-sm text-fg-muted">{t('mnemonic.intro')}</p>
       {senses.length > 1 && (
         <div role="group" aria-label={t('mnemonic.senseLabel')} className="flex flex-wrap gap-1.5">
           {senses.map((s, i) => {
@@ -60,10 +59,10 @@ export function MnemonicSection({ termNorm, senses, headingId, requestDeps }: Mn
                 aria-pressed={on}
                 onClick={() => setSenseId(s.id)}
                 className={cn(
-                  'inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-full border px-3 text-sm transition-colors duration-(--duration-micro)',
+                  'inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-full px-4 text-ui transition-colors duration-(--duration-micro)',
                   on
-                    ? 'border-accent bg-accent-soft text-accent-text'
-                    : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
+                    ? 'bg-accent text-accent-fg'
+                    : 'bg-field text-fg hover:bg-field-hover',
                 )}
               >
                 <span className="tabular font-serif font-semibold">{i + 1}.</span>
@@ -116,7 +115,7 @@ function SenseMnemonics({
   const [note, setNote] = useState<Note>(null);
   const [editing, setEditing] = useState<Editing>(null);
 
-  if (view === undefined) return <p className="text-sm text-fg-muted">{t('common.loading')}</p>;
+  if (view === undefined) return <p className="text-ui text-fg-muted">{t('common.loading')}</p>;
   if (view === null) return null;
 
   const signedIn = auth.status === 'signed_in';
@@ -182,26 +181,25 @@ function SenseMnemonics({
   return (
     <div className="flex flex-col gap-3">
       {chosen && (
-        <div className="flex flex-col gap-2 rounded-control border border-accent/40 bg-accent-soft px-3 py-3" data-testid="mnemonic-chosen">
+        <div className="flex flex-col gap-2 rounded-card bg-accent-soft px-5 py-4" data-testid="mnemonic-chosen">
           <div className="flex flex-wrap items-center gap-1.5">
-            <p className="text-sm font-medium text-accent-text">{t('mnemonic.yours')}</p>
+            <p className="text-ui font-medium text-accent-text">{t('mnemonic.yours')}</p>
             {chosen.fromId === null && <Badge tone="neutral">{t('mnemonic.own')}</Badge>}
             {chosen.edited && <Badge tone="neutral">{t('mnemonic.edited')}</Badge>}
           </div>
-          <p lang="tr" className="text-[0.9375rem] leading-relaxed text-fg">
+          <p lang="tr" className="text-body text-fg">
             {chosen.text}
           </p>
           <div className="flex flex-wrap gap-1">
             <Button
               size="sm"
               variant="ghost"
-              leadingIcon="pencil"
               className="px-2.5"
               onClick={() => setEditing({ mode: 'edit', text: chosen.text, fromId: chosen.fromId })}
             >
               {t('mnemonic.edit')}
             </Button>
-            <Button size="sm" variant="ghost" leadingIcon="x" className="px-2.5" onClick={() => void remove()}>
+            <Button size="sm" variant="ghost" className="px-2.5" onClick={() => void remove()}>
               {t('mnemonic.remove')}
             </Button>
           </div>
@@ -213,15 +211,15 @@ function SenseMnemonics({
           {view.suggestions.map((s) => {
             const picked = chosen?.fromId === s.id && !chosen.edited;
             return (
-              <li key={s.id} className="flex flex-col gap-1.5 rounded-control bg-surface-sunken px-3 py-3" data-testid="mnemonic-suggestion">
+              <li key={s.id} className="flex flex-col gap-1.5 rounded-card bg-surface px-5 py-4" data-testid="mnemonic-suggestion">
                 <Badge tone="neutral" className="self-start">
                   {t(`mnemonic.types.${s.type}`)}
                 </Badge>
-                <p lang="tr" className="text-[0.9375rem] leading-relaxed text-fg">
+                <p lang="tr" className="text-body text-fg">
                   {s.text}
                 </p>
                 {s.why && (
-                  <p lang="tr" className="text-sm text-fg-muted">
+                  <p lang="tr" className="text-ui text-fg-muted">
                     {s.why}
                   </p>
                 )}
@@ -229,7 +227,6 @@ function SenseMnemonics({
                   <Button
                     size="sm"
                     variant={picked ? 'ghost' : 'secondary'}
-                    leadingIcon="check"
                     aria-pressed={picked}
                     disabled={picked}
                     className={cn('px-2.5', picked && 'text-accent-text')}
@@ -240,13 +237,12 @@ function SenseMnemonics({
                   <Button
                     size="sm"
                     variant="ghost"
-                    leadingIcon="pencil"
                     className="px-2.5"
                     onClick={() => setEditing({ mode: 'edit', text: s.text, fromId: s.id })}
                   >
                     {t('mnemonic.edit')}
                   </Button>
-                  <Button size="sm" variant="ghost" leadingIcon="x" className="px-2.5" onClick={() => void reject(s)}>
+                  <Button size="sm" variant="ghost" className="px-2.5" onClick={() => void reject(s)}>
                     {t('mnemonic.reject')}
                   </Button>
                 </div>
@@ -256,9 +252,9 @@ function SenseMnemonics({
         </ul>
       )}
 
-      {status && <p className="text-sm text-fg-muted">{status}</p>}
+      {status && <p className="text-ui text-fg-muted">{status}</p>}
       {view.rejected > 0 && view.suggestions.length > 0 && (
-        <p className="text-sm text-fg-muted">{t('mnemonic.rejectedCount', { count: view.rejected })}</p>
+        <p className="text-ui text-fg-muted">{t('mnemonic.rejectedCount', { count: view.rejected })}</p>
       )}
 
       <div className="flex flex-wrap gap-2">
@@ -273,13 +269,13 @@ function SenseMnemonics({
           </Button>
         )}
         {!chosen && (
-          <Button size="sm" variant="ghost" leadingIcon="pencil" onClick={() => setEditing({ mode: 'write' })}>
+          <Button size="sm" variant="secondary" onClick={() => setEditing({ mode: 'write' })}>
             {t('mnemonic.write')}
           </Button>
         )}
       </div>
-      {view.asked && view.exhausted && <p className="text-sm text-fg-muted">{t('mnemonic.exhausted')}</p>}
-      <p role="status" className={cn('text-sm empty:hidden', note?.kind === 'warn' ? 'text-warn-text' : 'text-fg-muted')}>
+      {view.asked && view.exhausted && <p className="text-ui text-fg-muted">{t('mnemonic.exhausted')}</p>}
+      <p role="status" className={cn('text-ui empty:hidden', note?.kind === 'warn' ? 'text-warn-text' : 'text-fg-muted')}>
         {note?.text ?? ''}
       </p>
 

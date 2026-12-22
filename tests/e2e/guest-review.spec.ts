@@ -9,7 +9,9 @@ test('first open: add 3 words, review with the keyboard (Space, 1–4, Z), strea
   await expect(page.getByRole('heading', { name: 'Hoş geldin' })).toBeVisible();
   // The welcome button opens the Add sheet; "Kelime yaz" leads to the add form.
   await page.getByRole('button', { name: 'İlk kelimeni ekle' }).click();
-  await page.getByRole('dialog', { name: 'Ekle' }).getByTestId('add-way-word').click();
+  const sheet = page.getByRole('dialog', { name: 'Ekle' });
+  await sheet.getByTestId('add-other-ways').click();
+  await sheet.getByTestId('add-way-word').click();
   await expect(page).toHaveURL(/\/add$/);
 
   for (const w of WORDS) await addWord(page, w);
@@ -35,8 +37,9 @@ test('first open: add 3 words, review with the keyboard (Space, 1–4, Z), strea
 
   const answered = await reviewAll(page, '3');
   expect(answered).toBeGreaterThanOrEqual(WORDS.length);
-  await expect(page.getByRole('heading', { name: 'Oturum tamamlandı' })).toBeVisible();
-  await expect(page.getByText('Bugün serine eklendi.')).toBeVisible();
+  await expect(page.locator('#summary-title')).toHaveText(/^Bugünlük\s+bu kadar$/);
+  // Today joined the streak.
+  await expect(page.getByTestId('summary-quiet')).toContainText('1 günlük seri');
 
   await page.goto('/');
   const streak = page.getByTestId('today-streak');

@@ -37,21 +37,21 @@ export function PrivacyPage({ lang }: { lang: 'tr' | 'en' }) {
     <PublicLayout t={t} lang={lang}>
       <article className="flex flex-col gap-8">
         <header className="flex flex-col gap-3">
-          <h1 className="text-page font-semibold text-fg md:text-page-lg">
+          <h1 className="font-serif text-page text-balance text-ink">
             {doc.title}
           </h1>
           <p className="text-meta text-fg-muted">
             {t('legal.updated', { date: formatDate(doc.updated, lang) })}
           </p>
           {contactVariants(doc.intro, !!email).map((p) => (
-            <p key={p} className="text-lead leading-relaxed text-fg">
+            <p key={p} className="text-body leading-relaxed text-fg">
               <LegalText text={p} email={email} missingEmail={missing} />
             </p>
           ))}
         </header>
 
-        <nav aria-label={t('legal.contents')} className="rounded-card border border-border bg-surface p-4 sm:p-5">
-          <h2 className="mb-1 text-meta text-fg-muted">{t('legal.contents')}</h2>
+        <nav aria-label={t('legal.contents')} className="rounded-card bg-surface px-6 py-5">
+          <h2 className="mb-1 text-ui text-fg-muted">{t('legal.contents')}</h2>
           <ol className="grid text-ui">
             {doc.sections.map((s, i) => (
               <li key={s.id}>
@@ -67,7 +67,7 @@ export function PrivacyPage({ lang }: { lang: 'tr' | 'en' }) {
           <section key={s.id} id={s.id} aria-labelledby={`${s.id}-h`} className="scroll-mt-6">
             <h2
               id={`${s.id}-h`}
-              className="mb-3 text-title font-semibold text-fg"
+              className="mb-3 font-serif text-heading text-ink"
             >
               {i + 1}. {s.heading}
             </h2>

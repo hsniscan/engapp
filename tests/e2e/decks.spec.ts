@@ -24,7 +24,11 @@ test('phone: bulk tag two words, make a deck of them, filter Cards and practise 
   expect(await reviewAll(page, '4')).toBe(4);
 
   // Bulk tag: select two notes, "Etiket", create "iş", apply.
-  await page.goto('/library');
+  await page.goto('/decks');
+  // Checkboxes only after "Kelime seç" (ADR 0092).
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+  await page.getByRole('menuitem', { name: 'Kelime seç' }).click();
   await page.getByRole('checkbox', { name: '“deadline” kelimesini seç' }).click();
   await page.getByRole('checkbox', { name: '“colleague” kelimesini seç' }).click();
   const bar = page.getByRole('region', { name: 'Seçili kelimeler için işlemler' });
@@ -42,9 +46,14 @@ test('phone: bulk tag two words, make a deck of them, filter Cards and practise 
     .map((n) => n.term);
   expect(tagged.sort()).toEqual(['colleague', 'deadline']);
 
-  // Deck: Desteler → "Yeni deste · Kurallarla", name + tag, live count, create.
+  // Deck: Kelimeler → "Destelerim" → "Yeni deste · Kurallarla", name + tag, live count, create.
   await page.goto('/decks');
-  await page.getByRole('button', { name: /Kurallarla/ }).click();
+  await page.getByRole('button', { name: 'Destelerim' }).click();
+  await page
+    .getByRole('dialog', { name: 'Destelerim' })
+    .getByRole('button', { name: 'Yeni deste' })
+    .click();
+  await page.getByRole('menuitem', { name: 'Kurallarla' }).click();
   const editor = page.getByRole('dialog', { name: 'Yeni deste' });
   await editor.getByRole('textbox', { name: 'Adı' }).fill('İş kelimeleri');
   await expect(editor.getByText('Şu an 4 kelime bu desteye giriyor.')).toBeVisible();
@@ -65,13 +74,16 @@ test('phone: bulk tag two words, make a deck of them, filter Cards and practise 
   await expect(words.getByRole('listitem')).toHaveCount(2);
   await expect(words.getByText('thrive')).toHaveCount(0);
 
-  // Destelerim lists it; "Tüm kelimelerim" filtered to the deck shows the same two words.
+  // Destelerim lists it; the word list filtered to the deck shows the same two words (and the
+  // old /library address keeps its ?deck=).
   await page.goto('/decks');
+  await page.getByRole('button', { name: '1 deste' }).click();
   await expect(page.getByRole('link', { name: /^İş kelimeleri/ })).toHaveAttribute(
     'href',
     new URL(deckUrl).pathname,
   );
   await page.goto(`/library?deck=${new URL(deckUrl).pathname.split('/').pop()}`);
+  await expect(page).toHaveURL(/\/decks\?deck=[^&]+$/);
   const list = page.getByRole('list', { name: 'Kelimeler' });
   await expect(list.getByRole('listitem')).toHaveCount(2);
   await expect(page.getByRole('link', { name: 'Desteyi aç' })).toBeVisible();
@@ -89,11 +101,12 @@ test('phone: bulk tag two words, make a deck of them, filter Cards and practise 
   await expect(page.getByRole('button', { name: 'Cevabı göster', disabled: false })).toBeVisible();
   await expect(page.getByText('harsh', { exact: true }).first()).toBeVisible();
 
-  // A practice round over the deck (Tüm kelimelerim filtered to it): only its two words.
-  await page.goto(`/library?deck=${new URL(deckUrl).pathname.split('/').pop()}`);
-  await page.getByRole('link', { name: 'Pratik yap' }).click();
+  // A practice round over the deck (from the deck page's menu): only its two words.
+  await page.goto(deckUrl);
+  await page.getByRole('button', { name: 'Deste işlemleri' }).click();
+  await page.getByRole('menuitem', { name: 'Pratik yap' }).click();
   await expect(page).toHaveURL(/\/practice\?source=deck&size=10&deck=/);
-  const done = page.getByRole('heading', { name: 'Pratik bitti' });
+  const done = page.getByTestId('practice-summary').locator('#summary-title');
   let answers = 0;
   for (; answers < 10; answers++) {
     const show = page.getByRole('button', { name: 'Cevabı göster', disabled: false });
@@ -112,7 +125,7 @@ test('phone: bulk tag two words, make a deck of them, filter Cards and practise 
     .toEqual(['deck', 'deck']);
 
   // No horizontal scroll at phone width on the screens touched here.
-  for (const path of ['/library', '/decks']) {
+  for (const path of ['/decks', deckUrl]) {
     await page.goto(path);
     await expect(page.locator('main')).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
@@ -143,7 +156,8 @@ test('themes: preview, rename, remove a word, reject a group → tags, with only
   for (const w of THEME_WORDS) await addWord(page, w);
 
   await page.goto('/decks');
-  await page.getByRole('link', { name: /temalara ayır/ }).click();
+  await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+  await page.getByRole('menuitem', { name: 'Temalara ayır' }).click();
   await expect(page).toHaveURL(/\/decks\/themes$/);
   await expect(page.getByText('Etiketi olmayan 9 kelimen var.')).toBeVisible();
   await expect(page.getByText('Günlük yapay zekâ hakkından 1 kullanım düşer.')).toBeVisible();
@@ -176,7 +190,8 @@ test('themes: preview, rename, remove a word, reject a group → tags, with only
 
   // The preview survives leaving the page.
   await page.goto('/decks');
-  await page.getByRole('link', { name: /Bekleyen bir önerin var/ }).click();
+  await page.getByRole('button', { name: 'Diğer işlemler' }).click();
+  await page.getByRole('menuitem', { name: 'Bekleyen temaları aç' }).click();
   await expect(page.getByRole('region', { name: /His ve duygu/ })).toBeVisible();
   expect(backend.count('ai-themes')).toBe(1);
 

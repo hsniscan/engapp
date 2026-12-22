@@ -1,5 +1,6 @@
 // v0.5 İP9 (ADR 0051): Dikte and the remembered answer modes of Üretim and Boşluk doldurma.
 import type { Page } from '@playwright/test';
+import { TAP_GUARD_MS } from '../../src/domain/tapGuard.ts';
 import { expect, test } from './support/app.ts';
 import { restoreSeed } from './support/restore.ts';
 
@@ -101,7 +102,8 @@ test('Dikte: a shared sentence with the blank, replay buttons, a kind check, sta
   await input.fill(term.slice(0, 2) + term.slice(3));
   await input.press('Enter');
   await expect(page.locator('[data-verdict="close"]')).toBeVisible();
-  await expect(page.getByText(/Önerimiz:/)).toContainText('Zor');
+  // "Devam" would store the suggestion.
+  await expect(page.getByTestId('rating-continue')).toHaveAttribute('data-rating', 'hard');
   await page.locator('body').press('2');
 
   // The dictation answer moved its own card only: the word's recognition card is as it was.
@@ -150,9 +152,12 @@ test('typed answers: Üretim can be answered without typing, Boşluk doldurma re
   await expect(page.getByTestId('answer-input')).toBeVisible();
   await page.getByTestId('answer-mode-toggle').click();
   await expect(page.getByTestId('answer-input')).toHaveCount(0);
+  await page.waitForTimeout(TAP_GUARD_MS);
   await page.getByRole('button', { name: 'Cevabı göster' }).click();
   await expect(page.getByTestId('right-answer')).toBeVisible();
-  await expect(page.getByText(/Önerimiz:/)).toHaveCount(0);
+  // No check, so no suggestion: the learner judges alone.
+  await expect(page.getByRole('group', { name: 'Hatırladın mı?' })).toBeVisible();
+  await expect(page.getByTestId('rating-continue')).toHaveCount(0);
   await page.locator('body').press('3');
   // Remembered on this device.
   await page.goto('/study?mode=production');

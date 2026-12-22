@@ -12,15 +12,11 @@ import {
   HeatStrip,
   ListGroup,
   ListRow,
-  ProgressRing,
   SectionHeader,
   StageBar,
-  StagePill,
-  StatRow,
   StatTile,
   TabHeader,
   Term,
-  ratingLook,
   stageBg,
   uiStages,
   Checkbox,
@@ -28,13 +24,11 @@ import {
   DialogClose,
   DropdownMenu,
   EmptyState,
-  FlipCard,
   Icon,
   IconButton,
   Kbd,
   Logo,
   ProgressBar,
-  RatingButton,
   SegmentedControl,
   Select,
   Skeleton,
@@ -52,13 +46,17 @@ import {
   colorTokens,
   iconNames,
   isThemePreference,
-  ratings,
   toast,
 } from '@/ui';
 import { Rating } from '@/domain/types';
 import { RatingBar } from '@/features/review/RatingBar';
-import { CardBack, CardFront } from '../pages/ReviewPage';
-import { sampleCards } from '../pages/sampleCards';
+
+const WORDS = [
+  { term: 'meticulous', meaning: 'titiz' },
+  { term: 'reluctant', meaning: 'isteksiz' },
+  { term: 'thorough', meaning: 'kapsamlı' },
+];
+const EXAMPLE = 'She kept meticulous notes on every experiment.';
 
 function Section({ title, children, id }: { title: string; children: ReactNode; id: string }) {
   return (
@@ -115,12 +113,10 @@ export function UiGallery() {
     if (isThemePreference(forced)) applyTheme(forced);
   }, [forced]);
 
-  const [flipped, setFlipped] = useState(params.has('flipped'));
   const [segment, setSegment] = useState<'manual' | 'paste' | 'pdf'>('manual');
   const [limit, setLimit] = useState(10);
   const [dialogOpen, setDialogOpen] = useState(params.get('open') === 'dialog');
   const [sheetOpen, setSheetOpen] = useState(params.get('open') === 'sheet');
-  const card = sampleCards[0];
 
   if (params.has('split')) return <Split />;
 
@@ -199,7 +195,7 @@ export function UiGallery() {
               <Eyebrow>Newsreader</Eyebrow>
               <Term size="display">meticulous</Term>
               <Term italic className="text-fg-muted">
-                {card.example}
+                {EXAMPLE}
               </Term>
             </Card>
           </div>
@@ -208,12 +204,12 @@ export function UiGallery() {
         <Section id="type" title={t('dev.typography')}>
           <div className="flex flex-col gap-4">
             <Term size="display" as="p">
-              meticulous · display 40
+              meticulous · display 56
             </Term>
-            <p className="text-page-lg font-semibold">{t('home.title')} · page-lg 32</p>
-            <p className="text-page font-semibold">{t('nav.decks')} · page 28</p>
-            <p className="text-heading font-semibold">{t('dev.dialogTitle')} · heading 24</p>
-            <p className="text-title font-semibold">{card.meaning} · title 20</p>
+            <p className="text-page-lg font-semibold">{t('home.title')} · page-lg 48</p>
+            <p className="text-page font-semibold">{t('nav.decks')} · page 40</p>
+            <p className="text-heading font-semibold">{t('dev.dialogTitle')} · heading 26</p>
+            <p className="text-title font-semibold">{WORDS[0]!.meaning} · title 20</p>
             <p className="text-lead">{t('dev.dialogBody')} · lead 17</p>
             <p className="text-body">{t('dev.dialogBody')} · body 16</p>
             <p className="text-ui">{t('library.emptyHint')} · ui 15</p>
@@ -232,11 +228,6 @@ export function UiGallery() {
 
         <Section id="stages" title={t('dev.stages')}>
           <div className="flex flex-col gap-5">
-            <div className="flex flex-wrap gap-2">
-              {uiStages.map((st) => (
-                <StagePill key={st} stage={st} count={[34, 52, 61, 70, 31][uiStages.indexOf(st)]} />
-              ))}
-            </div>
             <StageBar
               counts={{ new: 34, learning: 52, consolidating: 61, learned: 70, mastered: 31 }}
             />
@@ -251,27 +242,16 @@ export function UiGallery() {
           </div>
         </Section>
 
-        <Section id="ratingmap" title={t('dev.ratingMap')}>
-          <div className="mb-5 flex flex-wrap gap-4">
-            {ratings.map((r) => (
-              <span key={r} className="flex items-center gap-2 text-ui">
-                <span className={`size-3 rounded-full ${ratingLook[r].dot}`} />
-                <span className={ratingLook[r].text + ' font-semibold'}>{t(`rating.${r}`)}</span>
-              </span>
-            ))}
-          </div>
-        </Section>
-
         <Section id="radii" title={t('dev.radii')}>
           <div className="flex flex-wrap items-end gap-4">
             {(
               [
                 ['xs 4', 'rounded-xs'],
                 ['sm 8', 'rounded-sm'],
-                ['control 12', 'rounded-control'],
-                ['inner 16', 'rounded-inner'],
-                ['card 20', 'rounded-card'],
-                ['sheet 28', 'rounded-sheet'],
+                ['control 22', 'rounded-control'],
+                ['inner 20', 'rounded-inner'],
+                ['card 28', 'rounded-card'],
+                ['sheet 36', 'rounded-sheet'],
                 ['full', 'rounded-full'],
               ] as const
             ).map(([label, cls]) => (
@@ -319,76 +299,35 @@ export function UiGallery() {
             <Card tone="outline">{t('dev.cardOutline')}</Card>
             <Card tone="placeholder">{t('dev.cardPlaceholder')}</Card>
           </div>
-          <div className="mt-6 grid gap-3 sm:grid-cols-[auto_1fr]">
-            <Card className="flex items-center gap-4">
-              <ProgressRing
-                value={12}
-                max={30}
-                label={t('dev.preview.today.ring')}
-                valueText={t('dev.preview.today.ringValue')}
-              >
-                <span className="tabular text-title font-semibold">18</span>
-              </ProgressRing>
-              <ProgressRing value={30} max={30} size={44} label={t('dev.preview.today.ring')}>
-                <Icon name="check" size={18} className="text-accent-text" />
-              </ProgressRing>
-            </Card>
-            <StatRow>
-              <StatTile bare value="248" label={t('dev.preview.words.allUnit')} />
-              <StatTile
-                bare
-                value="5"
-                unit={t('stats.daysUnit', { count: 5 })}
-                label={t('dev.streak')}
-              />
-              <StatTile bare value="%91" label={t('dev.retention')} hint="+2" />
-            </StatRow>
+          <div className="mt-6 grid grid-cols-3 gap-3">
+            <StatTile value="248" label={t('nav.decks')} />
+            <StatTile value="5" unit={t('stats.daysUnit', { count: 5 })} label={t('dev.streak')} />
+            <StatTile value="%91" label={t('dev.retention')} hint="+2" />
           </div>
         </Section>
 
         <Section id="lists" title={t('dev.lists')}>
           <div className="grid gap-6 sm:grid-cols-2">
-            <ListGroup label={t('dev.preview.today.shortcuts')}>
-              <ListRow
-                to="/"
-                leadingIcon="alert"
-                leadingTone="warn"
-                title={t('dev.preview.today.hard')}
-                description={t('dev.preview.today.hardDesc')}
-                meta="7"
-              />
-              <ListRow
-                to="/"
-                leadingIcon="layers"
-                leadingTone="accent"
-                title={t('dev.preview.today.bank')}
-                description={t('dev.preview.today.bankDesc')}
-              />
-              <Switch label={t('dev.sound')} defaultChecked className="min-h-14 px-4" />
+            <ListGroup label={t('dev.lists')}>
+              <ListRow to="/" title={t('settings.title')} description={t('dev.sampleDesc')} meta="7" />
+              <ListRow to="/" title={t('dev.sound')} />
+              <Switch label={t('dev.sound')} defaultChecked className="px-5" />
             </ListGroup>
-            <ListGroup label={t('dev.preview.words.all')}>
-              {sampleCards.map((c, i) => (
-                <ListRow
-                  key={c.term}
-                  to="/"
-                  term
-                  title={c.term}
-                  description={c.meaning}
-                  trailing={<StagePill stage={uiStages[i + 1]!} />}
-                />
+            <ListGroup label={t('dev.sampleHint')}>
+              {WORDS.map((w) => (
+                <ListRow key={w.term} to="/" term title={w.term} description={w.meaning} />
               ))}
             </ListGroup>
           </div>
         </Section>
 
         <Section id="chips" title={t('dev.chips')}>
-          <ChipRow label={t('dev.preview.today.modes')}>
+          <ChipRow label={t('dev.chips')}>
             <Chip selected count={12}>
-              {t('dev.preview.today.review')}
+              {t('dev.badgeReview')}
             </Chip>
-            <Chip count={6}>{t('dev.preview.today.new')}</Chip>
-            <Chip count={3}>{t('dev.preview.today.cloze')}</Chip>
-            <Chip icon="plus">{t('dev.preview.words.newDeck')}</Chip>
+            <Chip count={6}>{t('dev.badgeNew')}</Chip>
+            <Chip icon="plus">{t('common.add')}</Chip>
           </ChipRow>
         </Section>
 
@@ -437,11 +376,11 @@ export function UiGallery() {
               tone="placeholder"
               compact
               icon="cards"
-              title={t('dev.preview.words.emptyTitle')}
-              description={t('dev.preview.words.emptyBody')}
+              title={t('library.empty')}
+              description={t('library.emptyHint')}
               action={
                 <Button variant="secondary" size="sm" leadingIcon="plus">
-                  {t('dev.preview.words.newDeck')}
+                  {t('common.add')}
                 </Button>
               }
             />
@@ -720,29 +659,10 @@ export function UiGallery() {
           </Row>
         </Section>
 
-        <Section id="flip" title={t('dev.flipCard')}>
-          <div className="mx-auto flex max-w-md flex-col gap-4">
-            <FlipCard
-              flipped={flipped}
-              onFlip={() => setFlipped((f) => !f)}
-              front={<CardFront card={card} />}
-              back={<CardBack card={card} />}
-              minHeight="22rem"
-            />
-            <Button variant="secondary" onClick={() => setFlipped((f) => !f)}>
-              {t('dev.flip')}
-            </Button>
-          </div>
-        </Section>
-
         <Section id="ratings" title={t('dev.ratings')}>
           <div className="mx-auto flex max-w-md flex-col gap-6">
             <RatingBar knew={Rating.Good} onAnswer={() => {}} />
             <RatingBar knew={Rating.Good} suggested={Rating.Again} onAnswer={() => {}} />
-            <div role="group" aria-label={t('practice.group')} className="grid grid-cols-2 gap-2">
-              <RatingButton rating="again" label={t('practice.dontKnow')} shortcut="1" />
-              <RatingButton rating="good" label={t('practice.know')} shortcut="2" />
-            </div>
           </div>
         </Section>
 

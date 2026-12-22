@@ -1,4 +1,5 @@
 import AxeBuilder from '@axe-core/playwright';
+import type { Page } from '@playwright/test';
 import { dumpTables, expect, test } from './support/app.ts';
 
 // v0.5 graded library (decision 0047): a guest opens /kitaplik, the public catalogue comes down
@@ -26,16 +27,29 @@ const text = (n: number, level: string, topic: string, title: string) => ({
   glosses: [],
 });
 
+/** "Bütün metinler" is closed until asked for (ADR 0092); whether it is open is in the address. */
+async function openLibrary(page: Page) {
+  await page.getByTestId('library-all').click();
+  await expect(page.getByTestId('library-all')).toHaveAttribute('aria-expanded', 'true');
+}
+
+/** "Türkçesini göster" sits in the reader's "Diğer" menu. */
+async function toggleTranslation(page: Page) {
+  await page.getByTestId('reader-more').click();
+  await page.getByRole('menuitem', { name: 'Türkçesini göster' }).click();
+}
+
 test('Okuma kitaplığı: catalogue, filters, coverage chip, open and cache', async ({ page, backend }) => {
   backend.graded.push(
     text(1, 'A2', 'travel', 'The Late Train'),
     text(2, 'B1', 'science', 'Why the Sky Is Blue'),
     text(3, 'B2', 'business', 'A Meeting That Went Well'),
   );
-  // The library is Keşfet's "Okuma" filter (v0.5.1); the old /kitaplik redirects there.
+  // The library is part of Oku (ADR 0092); the old /kitaplik redirects there.
   await page.goto('/kitaplik');
-  await expect(page).toHaveURL(/\/kesfet\?f=okuma$/);
-  await expect(page.getByRole('heading', { level: 1, name: 'Keşfet' })).toBeVisible();
+  await expect(page).toHaveURL(/\/oku$/);
+  await expect(page.getByRole('heading', { level: 1, name: 'Oku' })).toBeVisible();
+  await openLibrary(page);
 
   const list = page.getByRole('list', { name: 'Metinler', exact: true });
   await expect(list.getByRole('listitem')).toHaveCount(3);
@@ -43,12 +57,12 @@ test('Okuma kitaplığı: catalogue, filters, coverage chip, open and cache', as
   await expect(list.getByRole('listitem').first()).toContainText('The Late Train');
   await expect(list.getByTestId('coverage-chip')).toHaveCount(3);
   await expect(list.getByTestId('coverage-chip').first()).toHaveText(/^%\d+ anlaşılır · (Kolay|Uygun|Zor)$/);
-  await expect(list.getByRole('listitem').first()).toContainText('A2 · Seyahat · 2 dk');
+  await expect(list.getByRole('listitem').first()).toContainText('A2 · Seyahat');
 
-  // "Sana uygun" comes first: either suggestions or the note that none fits right now.
-  await expect(page.getByRole('heading', { name: 'Sana uygun' })).toBeVisible();
+  // "Seviyene uygun" comes first: either suggestions or the note that none fits right now.
+  await expect(page.getByRole('heading', { name: 'Seviyene uygun' })).toBeVisible();
   await expect(
-    page.getByRole('list', { name: 'Sana uygun metinler' }).or(page.getByText(/tam uyan metin yok/)),
+    page.getByRole('list', { name: 'Seviyene uygun metinler' }).or(page.getByText(/tam uyan metin yok/)),
   ).toBeVisible();
 
   // Filters: level, then topic; an empty combination offers to clear them.
@@ -79,7 +93,7 @@ test('Okuma kitaplığı: catalogue, filters, coverage chip, open and cache', as
   await expect(reader).toContainText('The train was late. We waited at the station.');
   await expect(reader.getByText('station', { exact: true })).toBeVisible();
   await expect(page.getByText('Bu metnin içeriği henüz bu cihazda yok.')).toHaveCount(0);
-  await page.getByTestId('reader-translate').click();
+  await toggleTranslation(page);
   await expect(page.getByTestId('reader-translation')).toHaveText('Tren geç kaldı. İstasyonda bekledik.');
   await page.getByTestId('reader-listen').click();
   await expect
@@ -107,6 +121,7 @@ test('Okuma kitaplığı: catalogue, filters, coverage chip, open and cache', as
   // (decision 0089), and opens from the device with the same reading row.
   backend.offline = true;
   await page.goto('/kitaplik');
+  await openLibrary(page);
   await expect(list.getByRole('listitem')).toHaveCount(3);
   await expect(page.getByTestId('my-texts')).toHaveCount(0);
   await list.getByRole('button', { name: /^The Late Train/ }).click();
@@ -121,6 +136,7 @@ test('Okuma: an opened library text is listed once, with its progress, and a sug
   backend.graded.push(text(1, 'A2', 'travel', 'The Late Train'), text(2, 'B1', 'science', 'Why the Sky Is Blue'));
   // A link by library id (Bugün / Keşfet suggestions) opens the text and makes its reading row.
   await page.goto('/kitaplik');
+  await openLibrary(page);
   await expect(page.getByRole('list', { name: 'Metinler', exact: true }).getByRole('listitem')).toHaveCount(2);
   await page.goto(`/oku/${ID(1)}`);
   await expect(page.getByTestId('reader-text')).toContainText('The train was late.');
@@ -128,11 +144,12 @@ test('Okuma: an opened library text is listed once, with its progress, and a sug
     // Pictures for the owner: the library text at phone width, light with the legend and the
     // Turkish, then dark.
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByTestId('reader-translate').click();
+    await toggleTranslation(page);
     await expect(page.getByTestId('reader-translation')).toBeVisible();
     await page.screenshot({ path: `${process.env.SCREENSHOTS_DIR}/kitaplik-metni-turkcesi.png` });
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.getByTestId('reader-text').getByText('station', { exact: true }).click();
+    await page.getByTestId('reader-word-more').click();
     await page.getByRole('button', { name: 'Cümlenin Türkçesini göster' }).click();
     await page.screenshot({ path: `${process.env.SCREENSHOTS_DIR}/kelime-sayfasi-koyu.png` });
     await page.keyboard.press('Escape');
@@ -141,7 +158,8 @@ test('Okuma: an opened library text is listed once, with its progress, and a sug
   await expect(page).not.toHaveURL(new RegExp(`/oku/${ID(1)}$`));
   // Opened for a moment but not started: it stays in the library and is not in Metinlerim
   // (decision 0089).
-  await page.goto('/decks?tab=reading');
+  await page.goto('/oku');
+  await openLibrary(page);
   const library = page.getByRole('list', { name: 'Metinler', exact: true });
   await expect(library.getByRole('listitem')).toHaveCount(2);
   await expect(library).toContainText('The Late Train');
@@ -165,6 +183,7 @@ test('Okuma: the full library (360 texts, A1 to C1) lists in pages, filters by A
   expect(backend.graded).toHaveLength(360);
 
   await page.goto('/kitaplik');
+  await openLibrary(page);
   const list = page.getByRole('list', { name: 'Metinler', exact: true });
   await expect(list.getByRole('listitem')).toHaveCount(30);
   await expect(page.getByRole('button', { name: 'Daha fazla göster (330)' })).toBeVisible();

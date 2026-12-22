@@ -16,7 +16,7 @@ import {
   splitTargets,
 } from '../domain/leech';
 import { deriveUnlocked } from '../domain/recompute';
-import type { Card, Id, Millis, Note, Sense } from '../domain/types';
+import { type Card, type Id, isRemovedCard, type Millis, type Note, type Sense } from '../domain/types';
 import { syncFromPrimary } from './actions';
 import { leechAutoSuspend } from '../domain/studyOptions';
 import { setSuspended } from './actions';
@@ -128,7 +128,10 @@ export async function listLeechCards(): Promise<LeechListItem[]> {
   return db.transaction('r', [db.cards, db.review_logs, db.notes, db.senses], async () => {
     // Only cards that FSRS already counts six lapses for can be leeches (card.lapses = replay
     // of the logs, invariant 3); their logs decide.
-    const candidates = await scanWhere(db.cards, (c) => c.deleted_at === null && !c.suspended && isLeech(c.lapses));
+    const candidates = await scanWhere(
+      db.cards,
+      (c) => c.deleted_at === null && !c.suspended && !isRemovedCard(c) && isLeech(c.lapses),
+    );
     if (candidates.length === 0) return [];
     const logs = await logsByCard(candidates.map((c) => c.id));
     const entries = listLeeches(candidates, logs);
@@ -161,7 +164,7 @@ export async function listLeechCards(): Promise<LeechListItem[]> {
 export async function lapsesByNote(): Promise<Map<Id, number>> {
   const out = new Map<Id, number>();
   await db.cards.each((c) => {
-    if (c.deleted_at !== null || c.lapses === 0) return;
+    if (c.deleted_at !== null || c.lapses === 0 || isRemovedCard(c)) return;
     out.set(c.note_id, (out.get(c.note_id) ?? 0) + c.lapses);
   });
   return out;

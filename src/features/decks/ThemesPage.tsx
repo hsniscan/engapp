@@ -56,9 +56,7 @@ export function ThemesPage() {
       description={t('themes.description')}
     >
       {preview === undefined ? (
-        <Card aria-busy="true">
-          <Skeleton lines={4} />
-        </Card>
+        <Skeleton lines={4} />
       ) : preview ? (
         <PreviewView preview={preview} />
       ) : (
@@ -131,58 +129,51 @@ function StartView() {
 
   if (auth.status === 'loading' || source === undefined) {
     return (
-      <Card aria-busy="true">
+      <div aria-busy="true">
         <Skeleton lines={3} />
-      </Card>
+      </div>
     );
   }
   if (auth.status !== 'signed_in') {
     return (
-      <Card>
-        <EmptyState
-          icon="user"
-          title={t('decks.themes.title')}
-          description={t('themes.signIn')}
-          action={
-            auth.status === 'guest' ? (
-              <Link to="/auth" className={buttonClasses({ variant: 'secondary' })}>
-                {t('themes.signInAction')}
-              </Link>
-            ) : undefined
-          }
-        />
-      </Card>
+      <EmptyState
+        title={t('themes.signInTitle')}
+        description={t('themes.signIn')}
+        action={
+          auth.status === 'guest' ? (
+            <Link to="/auth" className={buttonClasses({ variant: 'primary' })}>
+              {t('themes.signInAction')}
+            </Link>
+          ) : undefined
+        }
+      />
     );
   }
 
   if (progress) {
     return (
-      <Card
-        padding="lg"
-        className="flex flex-col items-center gap-4 py-10 text-center"
-        aria-live="polite"
-      >
+      <div className="flex flex-col items-start gap-4 px-2 py-6" aria-live="polite">
         <Spinner size={24} />
-        <p className="text-title font-semibold text-fg">{t('themes.running')}</p>
+        <p className="font-serif text-heading text-ink">{t('themes.running')}</p>
         {progress.total > 1 && (
           <p className="tabular text-meta text-fg-muted">
             {t('themes.runningStep', { done: progress.done + 1, total: progress.total })}
           </p>
         )}
         {progress.total > 1 && (
-          <Button variant="ghost" onClick={() => (cancelled.current = true)}>
+          <Button variant="secondary" onClick={() => (cancelled.current = true)}>
             {t('themes.cancel')}
           </Button>
         )}
-      </Card>
+      </div>
     );
   }
 
   const tooFew = n < MIN_THEME_WORDS;
   return (
-    <Card as="section" className="flex flex-col gap-5">
+    <section className="flex flex-col gap-6 px-2">
       <div className="flex flex-col gap-1">
-        <p className="text-ui text-fg">
+        <p className="text-body text-fg">
           {t('themes.untagged', { count: untagged ?? 0 })}
           {includeTagged && <> {t('themes.selected', { count: source.total })}</>}
         </p>
@@ -196,14 +187,11 @@ function StartView() {
         checked={includeTagged}
         onCheckedChange={setIncludeTagged}
       />
-      <p className="flex gap-2 rounded-control bg-surface-sunken px-3 py-2.5 text-meta text-fg-muted">
-        <Icon name="info" size={18} className="mt-px shrink-0" />
-        <span>{t('themes.privacy')}</span>
-      </p>
+      <p className="text-meta text-fg-muted">{t('themes.privacy')}</p>
       {error && (
         <p
           role="alert"
-          className="rounded-control bg-danger-soft px-3 py-2.5 text-meta text-danger-text"
+          className="text-ui text-danger-text"
         >
           {error}
         </p>
@@ -218,7 +206,7 @@ function StartView() {
             : t('themes.calls', { count: calls })}
         </p>
       </div>
-    </Card>
+    </section>
   );
 }
 
@@ -267,12 +255,10 @@ function PreviewView({ preview }: { preview: ThemePreview }) {
   return (
     <div className="flex flex-col gap-4">
       {visible.length === 0 ? (
-        <Card>
-          <EmptyState icon="info" title={t('themes.noGroups')} />
-        </Card>
+        <EmptyState title={t('themes.noGroups')} />
       ) : (
         <>
-          <p className="text-ui text-fg-muted">
+          <p className="px-2 text-ui text-fg-muted">
             {t('themes.summary', { count: visible.length })}
           </p>
           <ul aria-label={t('themes.groupsLabel')} className="flex flex-col gap-3">
@@ -295,7 +281,7 @@ function PreviewView({ preview }: { preview: ThemePreview }) {
         </>
       )}
 
-      <div className="sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 mt-2 grid grid-cols-2 gap-2 rounded-card border border-border bg-surface-raised p-2 shadow-overlay sm:flex sm:items-center sm:justify-end md:bottom-4">
+      <div className="sticky bottom-[calc(var(--nav-height)+var(--nav-fab-rise)+env(safe-area-inset-bottom)+0.5rem)] z-20 mt-2 grid grid-cols-2 gap-2 rounded-full bg-surface-raised p-1.5 shadow-overlay sm:flex sm:items-center sm:justify-end md:bottom-4">
         <Button variant="ghost" onClick={() => setDiscard(true)} disabled={busy}>
           {t('themes.discard')}
         </Button>
@@ -351,19 +337,18 @@ function GroupCard({
         <div className="flex items-start justify-between gap-3">
           <h2
             id={headingId}
-            className="min-w-0 pt-1 text-title font-semibold text-fg"
+            className="min-w-0 pt-0.5 font-serif text-word text-ink"
           >
             <span className={cn(group.rejected && 'text-fg-muted line-through decoration-1')}>
               {clean || group.suggested}
             </span>
-            <span className="tabular block text-meta font-normal text-fg-muted sm:ml-2 sm:inline">
+            <span className="tabular block font-sans text-meta tracking-normal text-fg-muted sm:ml-2 sm:inline">
               {t('themes.words', { count: kept.length })}
             </span>
           </h2>
           <Button
             variant="ghost"
             size="sm"
-            leadingIcon={group.rejected ? 'undo' : 'x'}
             onClick={() => onEdit((g) => ({ ...g, rejected: !g.rejected }))}
             className="-mr-2 shrink-0"
           >
@@ -388,7 +373,7 @@ function GroupCard({
               {kept.map((id) => (
                 <li
                   key={id}
-                  className="inline-flex h-9 items-center gap-0.5 rounded-sm bg-surface-sunken pr-0.5 pl-2.5"
+                  className="inline-flex h-10 items-center gap-0.5 rounded-full bg-field pr-1 pl-4"
                 >
                   <span lang="en" className="font-serif text-ui text-fg">
                     {terms.get(id)}
@@ -397,7 +382,7 @@ function GroupCard({
                     type="button"
                     aria-label={t('themes.removeWord', { term: terms.get(id) })}
                     onClick={() => onEdit((g) => ({ ...g, removed: [...g.removed, id] }))}
-                    className="relative inline-flex size-8 items-center justify-center rounded-xs text-fg-muted after:absolute after:-inset-1 after:content-[''] hover:bg-hover hover:text-fg"
+                    className="relative inline-flex size-8 items-center justify-center rounded-full text-fg-muted after:absolute after:-inset-1 after:content-[''] hover:bg-hover hover:text-fg"
                   >
                     <Icon name="x" size={16} />
                   </button>

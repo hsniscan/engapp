@@ -16,17 +16,7 @@ import {
 } from '@/domain/wordList';
 import { locateTerm } from '@/features/cards/locateTerm';
 import { AddFlowPage, StickyBar } from '@/features/add/ui';
-import {
-  Button,
-  Card,
-  Eyebrow,
-  Icon,
-  ProgressBar,
-  Term,
-  TextArea,
-  buttonClasses,
-  toast,
-} from '@/ui';
+import { Button, Card, ProgressBar, Term, TextArea, buttonClasses, toast } from '@/ui';
 
 /** Larger files are not word lists. */
 const MAX_FILE_BYTES = 2 * 1024 * 1024;
@@ -93,12 +83,11 @@ export function CsvImportPage() {
   if (result)
     return (
       <AddFlowPage title={t('wordList.title')}>
-        <Card className="flex flex-col gap-3" role="status" data-testid="word-list-done">
-          <p className="flex items-center gap-2 text-title font-semibold text-fg">
-            <Icon name="check" size={22} className="text-success-text" />
+        <div className="flex flex-col gap-3 px-2" role="status" data-testid="word-list-done">
+          <p className="font-serif text-sheet font-normal text-ink">
             {t('wordList.done', { count: result.created })}
           </p>
-          <ul className="flex flex-col gap-1 text-meta text-fg-muted">
+          <ul className="flex flex-col gap-1 text-body text-fg-muted">
             {result.addedSenses > 0 && (
               <li>{t('wordList.addedSenses', { count: result.addedSenses })}</li>
             )}
@@ -107,7 +96,7 @@ export function CsvImportPage() {
             )}
             {result.failed > 0 && <li>{t('wordList.failedRows', { count: result.failed })}</li>}
           </ul>
-          <div className="mt-1 flex flex-col gap-2 sm:flex-row">
+          <div className="-mx-2 mt-4 flex flex-col gap-2 sm:flex-row">
             <Link to="/library" className={buttonClasses({})}>
               {t('wordList.toWords')}
             </Link>
@@ -115,7 +104,7 @@ export function CsvImportPage() {
               {t('wordList.again')}
             </Button>
           </div>
-        </Card>
+        </div>
       </AddFlowPage>
     );
 
@@ -135,37 +124,32 @@ export function CsvImportPage() {
           />
           <Button
             variant="secondary"
-            size="lg"
-            leadingIcon="upload"
             onClick={() => fileRef.current?.click()}
             className="self-start"
           >
             {fileName ? t('wordList.otherFile') : t('wordList.pickFile')}
           </Button>
-          {fileName && <p className="text-meta text-fg-muted">{fileName}</p>}
+          {fileName && <p className="px-2 text-ui wrap-anywhere text-fg-muted">{fileName}</p>}
           {fileError && (
-            <p role="alert" className="text-meta text-danger-text">
+            <p role="alert" className="px-2 text-ui text-danger-text">
               {fileError}
             </p>
           )}
         </div>
         {(reversed || swapped) && (
           <Card
-            tone="sunken"
             inset
-            padding="sm"
+            padding="none"
             role="status"
-            className="flex flex-col items-start gap-2 px-4"
+            className="flex flex-col items-start gap-3 px-5 py-4"
             data-testid="word-list-reversed"
           >
-            <p className="flex items-start gap-2 text-ui text-fg">
-              <Icon name="info" size={18} className="mt-0.5 shrink-0 text-accent-text" />
+            <p className="text-ui text-fg">
               {swapped ? t('wordList.swapped') : t('wordList.reversed')}
             </p>
             <Button
-              variant={swapped ? 'ghost' : 'secondary'}
+              variant="tonal"
               size="sm"
-              leadingIcon={swapped ? 'undo' : 'refresh'}
               onClick={() => setSwapped((v) => !v)}
               data-testid="word-list-swap"
             >
@@ -185,23 +169,23 @@ export function CsvImportPage() {
           }}
           rows={8}
           spellCheck={false}
-          className="font-mono text-ui"
+          className="text-body"
         />
 
         {rows.length > 0 && (
-          <section aria-labelledby="word-list-preview" className="flex flex-col gap-2">
-            <Eyebrow as="h2" className="px-1">
-              <span id="word-list-preview">{t('wordList.preview', { count: rows.length })}</span>
-            </Eyebrow>
-            <ul className="flex flex-col divide-y divide-border overflow-hidden rounded-card border border-border bg-surface">
+          <section aria-labelledby="word-list-preview" className="flex flex-col gap-2 px-2">
+            <h2 id="word-list-preview" className="font-serif text-word font-normal text-ink">
+              {t('wordList.preview', { count: rows.length })}
+            </h2>
+            <ul className="flex flex-col divide-y divide-border">
               {rows.slice(0, SHOWN).map((r, i) => (
-                <li key={i} className="flex min-h-14 flex-col justify-center gap-0.5 px-4 py-3">
+                <li key={i} className="flex min-h-14 flex-col justify-center gap-0.5 py-3">
                   <span className="flex flex-wrap items-baseline gap-x-2">
-                    <Term className="font-semibold text-fg">{r.term}</Term>
+                    <Term>{r.term}</Term>
                     <span className="text-ui text-fg">{r.meaning}</span>
                   </span>
                   {r.sentence && (
-                    <span lang="en" className="font-serif text-meta text-fg-muted italic">
+                    <span lang="en" className="font-serif text-ui text-fg-muted">
                       {r.sentence}
                     </span>
                   )}
@@ -209,19 +193,17 @@ export function CsvImportPage() {
               ))}
             </ul>
             {rows.length > SHOWN && (
-              <p className="px-1 text-meta text-fg-muted">
+              <p className="text-ui text-fg-muted">
                 {t('wordList.more', { count: rows.length - SHOWN })}
               </p>
             )}
             {parsed.skipped > 0 && (
-              <p className="px-1 text-meta text-fg-muted">
+              <p className="text-ui text-fg-muted">
                 {t('wordList.skipped', { count: parsed.skipped })}
               </p>
             )}
             {parsed.truncated && (
-              <p className="px-1 text-meta text-warn-text">
-                {t('wordList.truncated', { max: MAX_LIST_ROWS })}
-              </p>
+              <p className="text-ui text-fg">{t('wordList.truncated', { max: MAX_LIST_ROWS })}</p>
             )}
           </section>
         )}
@@ -244,7 +226,6 @@ export function CsvImportPage() {
             <Button
               size="lg"
               fullWidth
-              leadingIcon="plus"
               disabled={rows.length === 0}
               onClick={() => void run()}
               data-testid="word-list-add"

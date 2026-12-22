@@ -11,7 +11,8 @@ import { LEECH_LAPSES } from '@/domain/leech';
 import type { Id } from '@/domain/types';
 import { cardTypeLabel } from '@/features/cards/labels';
 import { MAX_LIST_NOTES, practiceHref } from '@/features/extra/links';
-import { Badge, buttonClasses, Card, Dialog } from '@/ui';
+import { KeySection } from '@/features/stats/KeySection';
+import { buttonClasses, Dialog } from '@/ui';
 import { ContrastEditor } from './ContrastEditor';
 import { useFamilyOf } from './hooks';
 import { LeechSheet, PairList } from './LeechSheet';
@@ -34,50 +35,53 @@ export function LeechStatsSection() {
 
   const notes = [...new Set(items.map((i) => i.note_id))].slice(0, MAX_LIST_NOTES);
   return (
-    <Card as="section" aria-labelledby="leech-title" padding="lg" data-testid="leech-stats">
-      <div className="mb-4 flex flex-col gap-1">
-        <h2 id="leech-title" className="text-title font-semibold">
-          {t('leech.stats.title')}
-        </h2>
-        <p className="text-meta text-fg-muted">
-          {items.length
-            ? t('leech.stats.lead', { count: LEECH_LAPSES })
-            : t('leech.stats.empty', { count: LEECH_LAPSES })}
-        </p>
-      </div>
+    <KeySection
+      id="leech-title"
+      testId="leech-stats"
+      title={t('leech.stats.title')}
+      value={items.length ? items.length : undefined}
+      unit={t('leech.stats.unit')}
+      note={
+        items.length
+          ? t('leech.stats.lead', { count: LEECH_LAPSES })
+          : t('leech.stats.empty', { count: LEECH_LAPSES })
+      }
+    >
       {items.length > 0 && (
-        <ul className="-mx-2 mb-4 flex flex-col">
+        <ul className="divide-y divide-border">
           {items.slice(0, SHOWN).map((i) => (
             <li key={i.card_id}>
               <button
                 type="button"
                 onClick={() => setSheet(i.card_id)}
-                className="flex min-h-12 w-full flex-wrap items-center gap-x-3 gap-y-1 rounded-control px-2 py-2 text-left hover:bg-surface-sunken"
+                className="flex min-h-16 w-full flex-wrap items-center gap-x-3 gap-y-1 py-2.5 text-left hover:bg-hover"
               >
                 <span className="flex min-w-0 flex-1 flex-col">
-                  <span lang="en" className="truncate font-serif text-lead font-semibold text-fg">
+                  <span lang="en" className="truncate font-serif text-word text-ink">
                     {i.term}
                   </span>
                   <span className="truncate text-meta text-fg-muted">
                     {[i.meaning, cardTypeLabel(t, i.card_type)].filter(Boolean).join(' · ')}
                   </span>
                 </span>
-                <Badge tone="warn">{t('leech.stats.lapses', { count: i.lapses })}</Badge>
+                <span className="tabular text-meta text-fg-muted">
+                  {t('leech.stats.lapses', { count: i.lapses })}
+                </span>
               </button>
             </li>
           ))}
           {items.length > SHOWN && (
-            <li className="px-2 pt-1 text-meta text-fg-muted">
+            <li className="py-3 text-meta text-fg-muted">
               {t('leech.stats.more', { count: items.length - SHOWN })}
             </li>
           )}
         </ul>
       )}
-      <div className="flex flex-wrap gap-2">
+      {(notes.length > 0 || !!hard) && (<div className="flex flex-wrap gap-2">
         {notes.length > 0 && (
           <Link
             to={practiceHref({ source: 'list', size: 10, tag: null, notes })}
-            className={buttonClasses({ size: 'md' })}
+            className={buttonClasses({ variant: 'secondary' })}
           >
             {t('leech.stats.practice')}
           </Link>
@@ -94,19 +98,19 @@ export function LeechStatsSection() {
             {t('leech.stats.allHard')}
           </Link>
         )}
-      </div>
+      </div>)}
 
       {pairs && pairs.length > 0 && (
-        <div className="mt-6 flex flex-col gap-1 border-t border-border pt-5">
-          <h3 className="text-ui font-semibold">{t('leech.stats.pairsTitle')}</h3>
-          <p className="text-meta text-fg-muted">{t('leech.stats.pairsLead')}</p>
+        <div className="mt-5 flex flex-col gap-1">
+          <h3 className="text-body font-semibold text-fg">{t('leech.stats.pairsTitle')}</h3>
+          <p className="text-ui text-fg-muted">{t('leech.stats.pairsLead')}</p>
           <PairList pairs={pairs} onContrast={setContrast} />
         </div>
       )}
 
       <LeechSheet cardId={sheet} onOpenChange={(o) => !o && setSheet(null)} />
       <ContrastDialog pair={contrast} onOpenChange={(o) => !o && setContrast(null)} />
-    </Card>
+    </KeySection>
   );
 }
 

@@ -5,8 +5,8 @@ import { addMorphemeCard, addNoteWithSenses, db, ensureSettings, getCardView } f
 import { pairNoteTargetId } from '@/data/family';
 import { feedbackRowId } from '@/domain/examples';
 import type { Note } from '@/domain/types';
-import { CardBack } from '@/features/review/CardFaces';
 import { resetDb } from '@/test/db';
+import { StudyBack } from '@/test/studyCard';
 import { renderRoute } from '@/test/ui';
 import { FamilySection } from './FamilySection';
 import { resetFamilyLoaders } from './loaders';
@@ -34,14 +34,14 @@ beforeEach(async () => {
 });
 
 describe('false-friend strip on the card back', () => {
-  it('warns with icon and text, and "Gizle" hides it for good', async () => {
+  it('warns in words, and "Gizle" hides it for good', async () => {
     const note = await add('actually', 'aslında');
-    renderRoute(<CardBack view={await backOf(note)} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await backOf(note)} speech={speech} />);
     const strip = await screen.findByTestId('false-friend');
     expect(within(strip).getByText('Yanıltıcı benzer')).toBeInTheDocument();
     expect(within(strip).getByText('aktüel')).toHaveAttribute('lang', 'tr');
     expect(strip).toHaveTextContent('= güncel');
-    expect(strip.querySelector('svg')).not.toBeNull();
+    expect(strip).toHaveAccessibleName('Yanıltıcı benzer');
     fireEvent.click(within(strip).getByRole('button', { name: 'Gizle' }));
     await waitFor(() => expect(screen.queryByTestId('false-friend')).not.toBeInTheDocument());
     const hidden = await db.content_feedback.get(
@@ -53,7 +53,7 @@ describe('false-friend strip on the card back', () => {
   it('"Hatalı" reports it; words without a pair get no strip', async () => {
     const note = await add('jest', 'şaka');
     const other = await add('table', 'masa');
-    renderRoute(<CardBack view={await backOf(note)} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await backOf(note)} speech={speech} />);
     fireEvent.click(await screen.findByRole('button', { name: 'Bu uyarı hatalı, bildir' }));
     await waitFor(() => expect(screen.queryByTestId('false-friend')).not.toBeInTheDocument());
     const reported = await db.content_feedback.get(
@@ -61,7 +61,7 @@ describe('false-friend strip on the card back', () => {
     );
     expect(reported).toMatchObject({ verdict: 'reject' });
 
-    renderRoute(<CardBack view={await backOf(other)} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await backOf(other)} speech={speech} />);
     await screen.findAllByText('masa');
     expect(screen.queryByTestId('false-friend')).not.toBeInTheDocument();
   });
@@ -143,7 +143,7 @@ describe('root card', () => {
     await add('respect', 'saygı');
     const spect = file.morphemes.find((m) => m.id === 'spect')!;
     const { note } = await addMorphemeCard(spect, T);
-    renderRoute(<CardBack view={await backOf(note)} isNew={false} speech={speech} />);
+    renderRoute(<StudyBack view={await backOf(note)} speech={speech} />);
     const back = await screen.findByTestId('affix-back');
     expect(back).toHaveTextContent('Kelimelerinde: inspect · respect');
     expect(screen.queryByRole('button', { name: 'Sesli dinle' })).not.toBeInTheDocument();

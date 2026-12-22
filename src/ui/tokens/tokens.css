@@ -26,6 +26,12 @@
   --surface: light-dark(#f1f4fa, #181f35);
   --surface-raised: light-dark(#ffffff, #1f2742);
   --surface-sunken: light-dark(#e4e9f5, #0a0e1b);
+  /* Inputs, chips, quiet buttons: shows on the page, on cards and in dialogs without a line */
+  --field: light-dark(#eaeff8, #263050);
+  /* The empty part of a progress bar, on the page and on cards */
+  --track: light-dark(#dbe2f0, #35416c);
+  /* The place you are in, on the pale tab pill: always lighter than the pill */
+  --tab-current: light-dark(#ffffff, #465694);
 
   /* Lines */
   --border: light-dark(#dbe2f0, #2a3452);
@@ -35,6 +41,8 @@
   --fg: light-dark(#141a2e, #e8ebf5);
   --fg-muted: light-dark(#4e566f, #abb3cc);
   --fg-subtle: light-dark(#59617b, #969fbc);
+  /* Headlines and English words: night blue on white, pale blue at night */
+  --ink: light-dark(#1b2547, #dde4fb);
   --fg-inverse: light-dark(#ffffff, #0f1424);
 
   /* The one accent: night blue */

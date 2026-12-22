@@ -23,7 +23,10 @@ describe('level test offer', () => {
     const user = userEvent.setup();
     renderRoute(<LevelTestOffer />);
     const offer = await screen.findByTestId('level-offer');
-    expect(within(offer).getByRole('link', { name: 'Teste başla' })).toHaveAttribute('href', '/level-test');
+    expect(within(offer).getByRole('link', { name: 'Teste başla' })).toHaveAttribute(
+      'href',
+      '/level-test',
+    );
     await user.click(within(offer).getByRole('button', { name: 'Gerek yok' }));
     await waitFor(() => expect(screen.queryByTestId('level-offer')).toBeNull());
   });
@@ -47,7 +50,9 @@ describe('level test offer', () => {
     );
     const tile = await screen.findByTestId('level-tile');
     expect(screen.queryByTestId('level-offer')).toBeNull();
-    expect(screen.getByTestId('level-next')).toHaveTextContent(/^C1 kelimelerinin %\d+ kadarını biliyorsun$/);
+    expect(screen.getByTestId('level-next')).toHaveTextContent(
+      /^C1 kelimelerinin %\d+ kadarını biliyorsun$/,
+    );
     // Only the level and shares: no word-count estimate.
     expect(tile).not.toHaveTextContent(/~\d/);
   });
@@ -72,17 +77,35 @@ describe('level change note', () => {
       level: 'B2',
       level_source: 'auto',
       level_updated_at: Date.now(),
-      level_change: { from: 'B1', to: 'B2', week: 0, band: 'B2', ratio: 0.84, ratio_prev: 0.81, known: 46, unknown: 7, dismissed: false },
+      level_change: {
+        from: 'B1',
+        to: 'B2',
+        week: 0,
+        band: 'B2',
+        ratio: 0.84,
+        ratio_prev: 0.81,
+        known: 46,
+        unknown: 7,
+        dismissed: false,
+      },
     });
     renderRoute(<LevelChangeLine />);
     const line = await screen.findByTestId('level-change');
     expect(line).toHaveTextContent('Seviyen B1 → B2 oldu.');
     await user.click(within(line).getByRole('button', { name: 'Neden?' }));
     const dialog = await screen.findByRole('dialog', { name: 'Seviyen B1 → B2 oldu' });
-    expect(dialog).toHaveTextContent('B2 kelimelerinin %84 kadarını biliyorsun (bir önceki hafta %81)');
+    expect(dialog).toHaveTextContent(
+      'B2 kelimelerinin %84 kadarını biliyorsun (bir önceki hafta %81)',
+    );
     expect(dialog).toHaveTextContent('46 bildiğin, 7 zorlandığın');
     await user.click(within(dialog).getByRole('button', { name: 'Geri al (B1 kalsın)' }));
-    await waitFor(async () => expect(await getSettings()).toMatchObject({ level: 'B1', level_source: 'manual', level_change: null }));
+    await waitFor(async () =>
+      expect(await getSettings()).toMatchObject({
+        level: 'B1',
+        level_source: 'manual',
+        level_change: null,
+      }),
+    );
     await waitFor(() => expect(screen.queryByTestId('level-change')).toBeNull());
   });
 
@@ -93,7 +116,17 @@ describe('level change note', () => {
       ...s,
       level: 'A2',
       level_source: 'auto',
-      level_change: { from: 'B1', to: 'A2', week: 0, band: 'B1', ratio: 0.5, ratio_prev: 0.55, known: 5, unknown: 9, dismissed: false },
+      level_change: {
+        from: 'B1',
+        to: 'A2',
+        week: 0,
+        band: 'B1',
+        ratio: 0.5,
+        ratio_prev: 0.55,
+        known: 5,
+        unknown: 9,
+        dismissed: false,
+      },
     });
     renderRoute(<LevelChangeLine />);
     const line = await screen.findByTestId('level-change');

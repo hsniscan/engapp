@@ -305,3 +305,14 @@ export function suggestRating(verdict: AnswerVerdict, usedHint: boolean, opts: S
   if (verdict === 'close') return Rating.Hard;
   return Rating.Again;
 }
+
+/**
+ * "Aslında bildim" on a "neredeyse" (one typing slip): what the answer would have been without
+ * the slip. Null when there is nothing to raise (another verdict, or a hint or a slow answer
+ * makes it Zor anyway).
+ */
+export function raisedRating(verdict: AnswerVerdict, usedHint: boolean, opts: SuggestOptions = {}): RatingValue | null {
+  if (verdict !== 'close') return null;
+  const raised = suggestRating('correct', usedHint, opts);
+  return raised > suggestRating('close', usedHint, opts) ? raised : null;
+}

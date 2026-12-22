@@ -4,6 +4,7 @@
 // the hyphenated word joined, and that "Okuyucuda aç" saves an 'ocr' text and opens /oku/:id.
 // The Android path (ML Kit) is the same screen with another recogniser.
 import { expect, test, dumpTables } from './support/app.ts';
+import { SUPABASE_URL } from './support/backend.ts';
 
 test.use({ viewport: { width: 360, height: 740 } });
 
@@ -22,7 +23,12 @@ test('a page photo is read on the device and opens in the reader', async ({ page
   const foreign: string[] = [];
   page.on('request', (r) => {
     const u = new URL(r.url());
-    if (u.protocol.startsWith('http') && u.hostname !== 'localhost') foreign.push(r.url());
+    // Not OCR's: a guest's start-up download of the public word bank (ADR 0072), answered by
+    // the fixture (support/app.ts). Only that bodiless read is left out; anything else counts.
+    const bankRead =
+      u.origin === SUPABASE_URL && u.pathname === '/rest/v1/word_bank' && r.postData() === null;
+    if (u.protocol.startsWith('http') && u.hostname !== 'localhost' && !bankRead)
+      foreign.push(r.url());
   });
 
   await page.goto('/');

@@ -4,8 +4,9 @@
 // Dexie, so guests and offline answers count too.
 import Dexie from 'dexie';
 import { availableAt } from '../domain/leech';
+import { isStudiable } from '../domain/queue';
 import { REMINDER_HORIZON_DAYS } from '../domain/reminderSchedule';
-import { CardState, type Card, type Millis, type ReviewLog, type Settings } from '../domain/types';
+import { CardState, type Millis, type ReviewLog, type Settings } from '../domain/types';
 import { db } from './db';
 import { getSettings } from './settings';
 
@@ -21,8 +22,6 @@ export interface ReminderFacts {
   /** Median answer time in seconds over 30 days (answers capped at 60 s); null without history. */
   secPerCard: number | null;
 }
-
-const studiable = (c: Card) => c.deleted_at === null && !c.suspended && c.unlocked;
 
 export function medianSeconds(logs: readonly Pick<ReviewLog, 'duration_ms'>[]): number | null {
   const xs = logs
@@ -60,7 +59,7 @@ export async function getReminderFacts(now: Millis = Date.now()): Promise<Remind
     lastReviewAt: last?.reviewed_at ?? null,
     dueTimes: dueParts
       .flat()
-      .filter(studiable)
+      .filter((c) => isStudiable(c))
       // A resting card (ADR 0071) is due when its rest ends; past the horizon it drops out.
       .map(availableAt)
       .filter((t) => t < until)

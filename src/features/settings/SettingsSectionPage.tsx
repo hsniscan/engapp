@@ -51,14 +51,14 @@ export function SettingsSectionPage() {
       }
     >
       <SoloSectionContext.Provider value={!!solo}>
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-10">
           {parts.map((Part, i) => (
             <Part key={i} />
           ))}
         </div>
       </SoloSectionContext.Provider>
       {!noSavedNote && (
-        <p className="mt-6 px-1 text-center text-meta text-fg-muted">
+        <p className="mt-6 px-2 text-meta text-fg-muted">
           {t('settings.index.savedNote')}
         </p>
       )}
