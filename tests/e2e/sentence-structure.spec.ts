@@ -154,7 +154,10 @@ test('a round: found by tap and by key, shown after two misses, shown at once; n
   const answered = await lettersOf(page.getByTestId('sentence-pair').locator('p').first());
   expect(answered.length).toBe(asked.length);
   for (const [k, [x, y]] of asked.entries()) {
-    expect(Math.abs(answered[k]![0]! - x!)).toBeLessThanOrEqual(1);
+    // Sideways a coloured run ends the kerning across its edge: up to 1.2 px was measured, and the
+    // exact value depends on the machine's font renderer. 2 px is still not visible; a word that
+    // moved to another line shows in the next line's check.
+    expect(Math.abs(answered[k]![0]! - x!)).toBeLessThanOrEqual(2);
     expect(Math.abs(answered[k]![1]! - y!)).toBeLessThanOrEqual(1);
   }
   await check(page, 'cumle-cozuldu');
